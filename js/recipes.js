@@ -10,7 +10,6 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
   var IMAGE_KEY = "pantryRecipes:images";
   var LIST_TTL = 30 * 60 * 1000;
   var IMAGE_BUDGET = 200 * 1024;
-  var TILE_COLORS = ["#14532d", "#1e3a8a", "#7f1d1d", "#3f3f46", "#134e4a", "#581c87"];
 
   function safeHttpUrl(url) {
     if (typeof url !== "string") return "";
@@ -89,18 +88,6 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     });
   }
 
-  function hashSlug(slug) {
-    var total = 0;
-    var text = String(slug || "");
-    for (var i = 0; i < text.length; i++) total = (total * 31 + text.charCodeAt(i)) >>> 0;
-    return total;
-  }
-
-  function firstLetter(title) {
-    var match = String(title || "").match(/[A-Za-z0-9]/);
-    return match ? match[0].toUpperCase() : "";
-  }
-
   function sourceInfo(source) {
     if (!source || typeof source !== "object") return null;
     var url = safeHttpUrl(source.url);
@@ -116,25 +103,27 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     return { name: name, url: url };
   }
 
-  function potIcon() {
+  function recipeIconName(recipe) {
+    if (window.PantryRecipeIcons) return window.PantryRecipeIcons.pick(recipe);
+    return "pot";
+  }
+
+  function recipeIcon(name) {
+    if (window.PantryRecipeIcons) return window.PantryRecipeIcons.draw(name);
     var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 64 64");
     svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    var body = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    body.setAttribute("d", "M14 26h36v6a18 18 0 0 1-36 0v-6z");
-    body.setAttribute("fill", "none");
-    body.setAttribute("stroke", "currentColor");
-    body.setAttribute("stroke-width", "4");
-    var lid = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    lid.setAttribute("d", "M12 26h40M32 14v8M22 18h20");
-    lid.setAttribute("fill", "none");
-    lid.setAttribute("stroke", "currentColor");
-    lid.setAttribute("stroke-width", "4");
-    lid.setAttribute("stroke-linecap", "round");
-    svg.appendChild(body);
-    svg.appendChild(lid);
     return svg;
+  }
+
+  function iconTile(recipe) {
+    var name = recipeIconName(recipe);
+    var tile = document.createElement("span");
+    tile.className = "recipe-tile";
+    tile.setAttribute("data-icon", name);
+    tile.setAttribute("aria-hidden", "true");
+    tile.appendChild(recipeIcon(name));
+    return tile;
   }
 
   function rememberImage(slug, payload) {
@@ -188,7 +177,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
       rememberImage(slug, payload);
       showCardImage(card, payload);
     }).catch(function () {
-      /* keep the colored tile */
+      /* keep the ingredient icon */
     });
   }
 
@@ -240,14 +229,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
 
     var media = document.createElement("span");
     media.className = "recipe-media";
-    var color = TILE_COLORS[hashSlug(slug) % TILE_COLORS.length];
-    var tile = document.createElement("span");
-    tile.className = "recipe-tile";
-    tile.style.background = color;
-    tile.style.color = "#ffffff";
-    var letter = firstLetter(recipe.title);
-    if (letter) tile.textContent = letter;
-    else tile.appendChild(potIcon());
+    var tile = iconTile(recipe);
     media.appendChild(tile);
     var img = document.createElement("img");
     img.alt = "";
@@ -366,6 +348,13 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     var slug = typeof recipe.slug === "string" ? recipe.slug : "";
     article.hidden = false;
     article.textContent = "";
+    var mark = document.createElement("div");
+    mark.className = "recipe-mark";
+    mark.setAttribute("data-icon", recipeIconName(recipe));
+    mark.setAttribute("aria-hidden", "true");
+    mark.appendChild(recipeIcon(recipeIconName(recipe)));
+    if (recipe.hasImage) mark.hidden = true;
+    article.appendChild(mark);
     if (typeof recipe.title === "string" && recipe.title.trim()) {
       var heading = document.createElement("h1");
       heading.textContent = recipe.title.trim();
@@ -397,10 +386,12 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
       var apply = function (payload) {
         if (!usableImage(payload)) {
           frame.remove();
+          mark.hidden = false;
           return;
         }
         photo.src = "data:" + payload.mime + ";base64," + payload.data;
         frame.hidden = false;
+        mark.hidden = true;
       };
       if (saved) apply(saved);
       else if (!usesPlaceholder()) {
@@ -409,8 +400,12 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
           apply(payload);
         }).catch(function () {
           frame.remove();
+          mark.hidden = false;
         });
-      } else frame.remove();
+      } else {
+        frame.remove();
+        mark.hidden = false;
+      }
     }
 
     var ingredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
@@ -586,7 +581,8 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     loadRecipeData: loadRecipeData,
     loadRecipeList: loadRecipeList,
     renderRecipeCards: renderRecipeCards,
-    renderRecipe: renderRecipe
+    renderRecipe: renderRecipe,
+    pickIcon: recipeIconName
   };
 
   if (document.getElementById("recipe-list")) loadAndRender(false);

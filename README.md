@@ -42,6 +42,8 @@ Do not edit below the line that says STOP.
 
 To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format; it shows up within an hour.
 
+A recipe with no photo shows a small picture of the main ingredient. To choose it yourself, add a line `Icon: chicken`. Names: chicken, turkey, cow, pig, fish, beans, greens, potato, rice, pasta, egg, corn, carrot, apple, bread, pot.
+
 ## More help
 
 The More help page is `/more-help`. The list of groups is in `js/more-help-data.js`. Edit that file to change a phone number, address, link, or county. Do not add another food pantry. Do not add the senior food box.

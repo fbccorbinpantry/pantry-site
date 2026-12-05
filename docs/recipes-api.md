@@ -10,7 +10,7 @@ Base URL: the existing `/exec` URL of the deployment (`RECIPES_API` on the site)
 
 | Request | Returns |
 |---|---|
-| `?recipes=list` | Array of cards: `[{id, slug, title, summary?, source?, hasImage}]`, sorted by file name |
+| `?recipes=list` | Array of cards: `[{id, slug, title, summary?, source?, hasImage, icon?}]`, sorted by file name |
 | `?recipe=<slug or id>` | One full recipe, or `{"error":"not found"}` |
 | `?img=<slug or id>` | `{mime, data}`: a small thumbnail as base64 (under about 150 KB), or `{"error":"no image"}` |
 | (no params) | `{"ok":true,"service":"pantry-signup"}` (health check, same as before) |
@@ -100,7 +100,8 @@ Rules:
 6. **Notes:** a leading `Pantry note:` is removed, since the site labels the section.
 7. **Credit:** `Adapted from [Name](url)` is preferred. `Source: url`, `Credit: …`, `Original recipe: url` work too, and they can go anywhere. With only a URL, the site name is the domain.
 8. **Image (optional):** put the image file in the same folder and either name it like the recipe (`Example Bean Soup.jpg` or `example-bean-soup.png`) or add a line `Image: file-name.jpg` (or `![](file-name.jpg)`). Use only photos the pantry took or owns: no recipe-website photos and no photos of people.
-9. Steps must be in Alice's own words (not pasted from the source site). Ingredient lists may match the source.
+9. **Icon (optional):** a line `Icon: chicken` picks the picture on the card when there is no photo. Names: chicken, turkey, cow, pig, fish, beans, greens, potato, rice, pasta, egg, corn, carrot, apple, bread, pot. The site uses that name when the list or recipe JSON includes `"icon": "chicken"`. This feed does not send `icon` or the ingredients list on `?recipes=list` yet. Until it does, the card matches the title, then the summary, and does not fetch the full recipe. The recipe page matches the title, then the ingredients. If nothing matches, the card shows a cooking pot. A real photo still replaces the icon.
+10. Steps must be in Alice's own words (not pasted from the source site). Ingredient lists may match the source.
 
 ## Deploying (later, with James's go; not done yet)
 - The recipe feed adds a **Drive read permission** to the project, so the pantry account has to approve a new consent screen once. Use the same incognito, pantry-account-only method as before. To keep the permission read-only, set the scopes explicitly in `appsscript.json` (Project Settings → "Show appsscript.json"), keeping whatever else is already there:

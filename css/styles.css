@@ -746,14 +746,29 @@ select[aria-invalid="true"] {
 }
 
 .recipe-tile {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1;
+  background: #f6f1e4;
+  color: #14532d;
 }
 
 .recipe-tile svg {
-  width: 4rem;
-  height: 4rem;
+  width: min(46%, 168px);
+  height: auto;
+}
+
+.recipe-mark svg {
+  width: 64px;
+  height: 64px;
+}
+
+.recipe-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 0 0.75rem;
+  border-radius: 12px;
+  background: #f6f1e4;
 }
 
 .recipe-summary,

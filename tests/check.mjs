@@ -973,6 +973,25 @@ try {
   check((await recipes.page.locator(".recipe-card").getAttribute("href")) === "/recipe?r=example-bean-soup", "card links to the recipe");
   check((await recipes.page.locator("body").innerText()).includes("Adapted from Example Recipe Site"), "card credits the example source as text");
   check((await recipes.page.locator(".recipe-card a").count()) === 0, "card has no nested link");
+  const picked = await recipes.page.evaluate(() => {
+    const pick = window.PantryRecipes.pickIcon;
+    return {
+      oxtail: pick({ title: "Oxtail Soup" }),
+      beans: pick({ title: "Slow Cooker White Beans" }),
+      greens: pick({ title: "Collard Greens", summary: "With pork neck bones" }),
+      override: pick({ title: "Slow Cooker White Beans", icon: "chicken" }),
+      fallback: pick({ title: "Example Mystery Dish" }),
+      summary: pick({ title: "Example Skillet", summary: "A tuna supper" }),
+      ingredients: pick({ title: "Example Skillet", ingredients: ["1 pound chicken thighs"] })
+    };
+  });
+  check(picked.oxtail === "cow" && picked.beans === "beans" && picked.greens === "greens", "recipe icons follow the title keywords");
+  check(picked.override === "chicken", "an Icon name wins over the title");
+  check(picked.fallback === "pot", "an unknown recipe uses the pot icon");
+  check(picked.summary === "fish" && picked.ingredients === "chicken", "cards use the summary and the recipe page can use ingredients");
+  check((await recipes.page.locator(".recipe-tile").getAttribute("data-icon")) === "beans", "the example bean card uses the bean icon");
+  check((await recipes.page.locator(".recipe-tile").innerText()).trim() === "", "the icon tile has no letter");
+  check((await recipes.page.locator(".recipe-tile svg").getAttribute("aria-hidden")) === "true", "the recipe icon is decorative");
   await recipes.page.setViewportSize({ width: 1280, height: 800 });
   const columns = await recipes.page.locator(".recipe-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
   check(columns >= 2, "recipe cards use more than one column on a wide screen");
@@ -988,11 +1007,14 @@ try {
   await imageRecipes.page.locator(".recipe-card img").waitFor();
   const imageSrc = await imageRecipes.page.locator(".recipe-card img").getAttribute("src");
   check(imageSrc && imageSrc.startsWith("data:image/gif;base64,"), "card image comes from the example thumbnail");
+  check(await imageRecipes.page.locator(".recipe-tile").isHidden(), "a photo replaces the icon");
   await imageRecipes.page.close();
 
   const recipePage = await open("/recipe?r=example-bean-soup", "recipes-example");
   await recipePage.page.getByRole("heading", { name: "Example Bean Soup", level: 1 }).waitFor();
   const recipeText = await recipePage.page.locator("body").innerText();
+  check((await recipePage.page.locator(".recipe-mark").getAttribute("data-icon")) === "beans", "the recipe page uses the bean icon when there is no photo");
+  check((await recipePage.page.locator(".recipe-mark svg").getAttribute("aria-hidden")) === "true", "the recipe page icon is decorative");
   check(recipeText.includes("Serves 4"), "recipe shows servings");
   check(recipeText.includes("Prep 10 min"), "recipe shows prep time");
   check(recipeText.includes("Soak 1 hour"), "recipe shows soak time");
