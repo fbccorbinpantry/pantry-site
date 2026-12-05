@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1740" width="1024" height="1740" role="img" aria-labelledby="t d" font-family="'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif">
 <title id="t">Map to the First Baptist Food Pantry, Corbin, Kentucky</title>
-<desc id="d">Overhead map, north is up. The church sits at the corner of N Laurel Ave and Roy Kidd Ave. Red lines show the drive: from either direction on Roy Kidd Ave, turn onto N Bell Ave and go north to the parking lot at the end of the street. A yellow dashed line shows the walk: from the lot, cross N Bell Ave west to the pantry door on the south side of the Food Pantry building. The Post Office is across Roy Kidd Ave from the church.</desc>
+<desc id="d">Overhead map, north is up. The church sits at the corner of N Laurel Ave and Roy Kidd Ave. Red lines show the drive: from either direction on Roy Kidd Ave, turn onto N Bell Ave and go north to the parking lot at the end of the street. A yellow dashed line shows the walk: from the lot, cross N Bell Ave west to the pantry door on the south side of the Family Life Center, where the food pantry is. The Post Office is across Roy Kidd Ave from the church.</desc>
 <rect width="1024" height="1740" fill="#fff"/>
 <clipPath id="mapclip"><rect width="1024" height="1290"/></clipPath><g clip-path="url(#mapclip)">
 <rect width="1024" height="1290" fill="#f5f4f0"/>
@@ -22,8 +22,9 @@
 <path d="M265,200 L487,180 L502,380 L280,398 Z" fill="#fbe3df" stroke="#e0766d" stroke-width="6" stroke-linejoin="round"/>
 <path d="M290,712 L360,696 L405,690 L405,600 L487,596 L535,775 L318,840 Z" fill="#dfe0f2" stroke="#9aa0cc" stroke-width="6" stroke-linejoin="round"/>
 <path d="M420,1085 L650,1062 L676,1235 L446,1262 Z" fill="#d9ebe3" stroke="#8fc0ac" stroke-width="6" stroke-linejoin="round"/>
-<text x="378" y="262" font-size="46" font-weight="800" fill="#8a2a22" text-anchor="middle">Food</text>
-<text x="378" y="312" font-size="46" font-weight="800" fill="#8a2a22" text-anchor="middle">Pantry</text>
+<text x="384" y="264" font-size="37" font-weight="800" fill="#8a2a22" text-anchor="middle">Family Life</text>
+<text x="386" y="306" font-size="37" font-weight="800" fill="#8a2a22" text-anchor="middle">Center</text>
+<text x="384" y="350" font-size="30" font-weight="700" fill="#8a2a22" text-anchor="middle">Food Pantry</text>
 <path d="M446,606 h20 v22 h22 v20 h-22 v34 h-20 v-34 h-22 v-20 h22 z" fill="#5560a8"/>
 <text x="396" y="729" font-size="34" font-weight="800" fill="#2f376f" text-anchor="middle">First</text>
 <text x="396" y="765" font-size="34" font-weight="800" fill="#2f376f" text-anchor="middle">Baptist</text>
