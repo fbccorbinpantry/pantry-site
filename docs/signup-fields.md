@@ -1,6 +1,6 @@
 # Sign-up fields (intake version 2)
 
-The page is `/signup`. `Code-intake.gs` is the matching server. The site posts to the same Apps Script address in `SIGNUP_URL` at the top of `js/signup.js`. The hidden field `form_version` is `2`.
+The page is `/signup`. `Code-intake.gs` is the matching server. The site posts to the same Apps Script address in `SIGNUP_URL` at the top of `js/signup.js`. The hidden field `form_version` is `2`. `form_lang` is `en` or `es`. The words on the page can change language. The values sent for choices stay English.
 
 Do not put a real person's answers in this repo. Use example data only.
 

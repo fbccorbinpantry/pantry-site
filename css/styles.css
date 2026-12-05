@@ -1087,6 +1087,36 @@ a.button-secondary:visited {
   padding-left: 1.25rem;
 }
 
+.lang-toggle {
+  display: flex;
+  margin: 0 0 1rem;
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lang-toggle button {
+  flex: 1 1 50%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  background: #ffffff;
+  color: #14532d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lang-toggle button + button {
+  border-left: 2px solid #14532d;
+}
+
+.lang-toggle button[aria-pressed="true"] {
+  background: #14532d;
+  color: #ffffff;
+}
+
 .help-jump {
   margin: 0 0 1.25rem;
 }

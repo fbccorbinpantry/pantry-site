@@ -308,7 +308,7 @@ try {
   check(signupHtml.includes('name="form_version" value="2"'), "sign-up sends form version 2");
   const signupNames = [...signupHtml.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map((match) => match[1]);
   const expectedNames = [
-    "website", "form_version", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
+    "website", "form_version", "form_lang", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
     "street", "apt", "city", "state", "zip", "mailing_address", "household_size", "household_disability", "household_military",
     "income_monthly", "certify_read", "benefits", "other_concerns", "dietary", "cooks_holiday_meals",
     "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
@@ -881,6 +881,7 @@ try {
   check(!String(post.headers["content-type"] || "").includes("application/json"), "body is not JSON");
   const params = new URLSearchParams(post.body);
   check(params.get("form_version") === "2", "form version 2 was sent");
+  check(params.get("form_lang") === "en", "form language was sent");
   check(params.get("first_name") === "Example", "example first name was sent");
   check(params.get("last_name") === "Test", "example last name was sent");
   check(params.get("dob") === "01/31/1990", "example date was sent");
@@ -933,6 +934,47 @@ try {
   check((await network.page.locator("#signup-form").count()) === 1, "form stays on a network error");
   check(network.traffic.posts.length === 1, "network failure was still only a blocked mock");
   await network.page.close();
+
+  const spanish = await open("/signup?lang=es", "block");
+  await spanish.page.locator("#step-status").getByText("Paso 1 de 6").waitFor();
+  check((await spanish.page.locator("#lang-es").getAttribute("aria-pressed")) === "true", "Spanish starts when the link asks for it");
+  check((await spanish.page.locator("html").getAttribute("lang")) === "es", "the page language is Spanish");
+  check((await spanish.page.locator("#dob-hint").innerText()) === "MM/DD/AAAA", "Spanish birth dates still use month then day");
+  await spanish.page.locator("#first_name").fill("Example");
+  await spanish.page.locator("#lang-en").click();
+  await spanish.page.locator("#lang-es").click();
+  check((await spanish.page.locator("#first_name").inputValue()) === "Example", "switching language keeps what was typed");
+  const sameChoices = await spanish.page.evaluate(() => {
+    function choiceValues() {
+      return [...document.querySelectorAll("#signup-form select option, #signup-form input[type='radio'], #signup-form input[type='checkbox'][data-group]")].map((el) => el.value).join("|");
+    }
+    const inSpanish = choiceValues();
+    document.getElementById("lang-en").click();
+    const inEnglish = choiceValues();
+    document.getElementById("lang-es").click();
+    return inSpanish === inEnglish && inSpanish.includes("Tree nut allergy") && inSpanish.includes("KY");
+  });
+  check(sameChoices, "choice values stay English in both languages");
+  await spanish.page.setViewportSize({ width: 390, height: 844 });
+  await axe(spanish.page, "signup spanish");
+  await spanish.page.screenshot({ path: path.join(artifacts, "signup_step1_es_390.png"), fullPage: false });
+  await spanish.page.locator("#last_name").fill("Test");
+  await spanish.page.locator("#step-next").click();
+  await spanish.page.locator("#street").fill("1 Example St");
+  await spanish.page.locator("#zip").fill("40701");
+  await spanish.page.locator("#step-next").click();
+  await spanish.page.locator("#household_size").fill("1");
+  await spanish.page.locator("#step-next").click();
+  await spanish.page.locator("#step-next").click();
+  await spanish.page.locator("#dietary-group").waitFor();
+  check((await spanish.page.locator("#dietary-group input[value='Tree nut allergy'] + span").innerText()).includes("nueces"), "food choices are shown in Spanish");
+  check((await spanish.page.locator("#dietary-group input[value='Tree nut allergy']").inputValue()) === "Tree nut allergy", "the food choice value stays English");
+  await axe(spanish.page, "signup spanish food");
+  await spanish.page.locator("#food-needs").count().catch(() => 0);
+  await spanish.page.locator("#dietary-group").scrollIntoViewIfNeeded();
+  await spanish.page.screenshot({ path: path.join(artifacts, "signup_food_es_390.png"), fullPage: false });
+  await spanish.page.evaluate(() => localStorage.removeItem("signupLang"));
+  await spanish.page.close();
 
   const moreHelp = await open("/more-help", "block");
   await moreHelp.page.locator("#call-211").waitFor();

@@ -5,24 +5,96 @@
   var SIGNUP_URL =
     "https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec";
 
-  var STEP_TITLES = [
-    "About you",
-    "Where you live",
-    "Your household",
-    "Income and help",
-    "Food needs",
-    "More about you"
-  ];
+  var currentLang = "en";
 
-  var REQUIRED_MSG = {
-    first_name: "Please enter your first name.",
-    last_name: "Please enter your last name.",
-    street: "Please enter your street address.",
-    city: "Please enter your city.",
-    state: "Please choose your state.",
-    zip: "Please enter a 5-digit ZIP code.",
-    household_size: "Please enter a whole number from 1 to 30."
-  };
+  function t() {
+    return window.signupStrings ? window.signupStrings(currentLang) : { errors: {}, steps: [], confirm: {}, labels: {}, options: {} };
+  }
+
+  function fillKeepingNote(el, text) {
+    if (!el) return;
+    var note = null;
+    for (var i = 0; i < el.children.length; i++) {
+      if (el.children[i].classList && el.children[i].classList.contains("note")) note = el.children[i];
+    }
+    if (el.firstChild && el.firstChild.nodeType === 3) {
+      el.firstChild.textContent = text + (note ? " " : "");
+      return;
+    }
+    el.insertBefore(document.createTextNode(text + (note ? " " : "")), el.firstChild);
+  }
+
+  function optionGroup(select, strings) {
+    var key = select.getAttribute("data-key");
+    if (key && strings.options[key]) return strings.options[key];
+    var name = select.name || "";
+    if (strings.options[name]) return strings.options[name];
+    var match = /^member\d+_(.+)$/.exec(name);
+    if (match && strings.options[match[1]]) return strings.options[match[1]];
+    return null;
+  }
+
+  function applyCopy() {
+    var strings = t();
+    document.documentElement.lang = currentLang;
+    if (form) form.lang = currentLang;
+    var heading = document.getElementById("signup-heading");
+    if (heading && document.getElementById("signup-form")) document.title = strings.docTitle;
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute("data-i18n");
+      if (strings[key]) nodes[i].textContent = strings[key];
+    }
+    var statement = document.getElementById("income-statement");
+    if (statement) statement.textContent = strings.statement;
+    var dobHint = document.getElementById("dob-hint");
+    if (dobHint) dobHint.textContent = strings.dobHint;
+    var sizeHint = document.getElementById("household_size-hint");
+    if (sizeHint) sizeHint.textContent = strings.sizeHint;
+    var incomeHint = document.getElementById("income_monthly-hint");
+    if (incomeHint) incomeHint.textContent = strings.incomeHint;
+    var memberHints = document.querySelectorAll("[data-hint='dob']");
+    for (var h = 0; h < memberHints.length; h++) memberHints[h].textContent = strings.dobHint;
+    var notes = document.querySelectorAll("[data-note]");
+    for (var n = 0; n < notes.length; n++) {
+      notes[n].textContent = notes[n].getAttribute("data-note") === "required" ? strings.required : strings.optional;
+    }
+    var ids = Object.keys(strings.labels);
+    for (var a = 0; a < ids.length; a++) {
+      var labels = document.querySelectorAll('label[for="' + ids[a] + '"], label[data-for="' + ids[a] + '"]');
+      for (var b = 0; b < labels.length; b++) fillKeepingNote(labels[b], strings.labels[ids[a]]);
+    }
+    ["household_disability", "benefits", "other_concerns", "dietary", "cooks_holiday_meals", "ethnicity"].forEach(function (id) {
+      var group = document.getElementById(id + "-group");
+      if (group && strings.labels[id]) fillKeepingNote(group.querySelector("legend"), strings.labels[id]);
+    });
+    var stepHeads = document.querySelectorAll(".step-heading");
+    for (var s = 0; s < stepHeads.length; s++) stepHeads[s].textContent = strings.steps[s];
+    var selects = document.querySelectorAll("#signup-form select, #member-template select");
+    for (var c = 0; c < selects.length; c++) {
+      var group = optionGroup(selects[c], strings);
+      var options = selects[c].options;
+      for (var o = 0; o < options.length; o++) {
+        if (!options[o].value) options[o].textContent = strings.selectPlaceholder;
+        else if (group && group[options[o].value]) options[o].textContent = group[options[o].value];
+      }
+    }
+    var choices = document.querySelectorAll("#signup-form input[type='checkbox'][data-group], #signup-form input[type='radio']");
+    for (var r = 0; r < choices.length; r++) {
+      var choiceName = choices[r].getAttribute("data-group") || choices[r].name;
+      var choiceDict = strings.options[choiceName];
+      var choiceLabel = choices[r].nextElementSibling;
+      if (choiceDict && choiceLabel && choiceDict[choices[r].value]) choiceLabel.textContent = choiceDict[choices[r].value];
+    }
+    var removes = document.querySelectorAll(".member-remove");
+    for (var m = 0; m < removes.length; m++) removes[m].textContent = strings.remove;
+    var add = document.getElementById("add-member");
+    if (add) add.textContent = strings.addPerson;
+    var langLabel = document.getElementById("lang-label");
+    if (langLabel) langLabel.textContent = strings.langLabel;
+    var summary = document.getElementById("step-summary");
+    if (summary) summary.textContent = strings.summary;
+  }
 
   var LIMITS = {
     first_name: 100,
@@ -43,7 +115,6 @@
     income_monthly: "income_monthly-hint"
   };
 
-  var DOB_MSG = "Please enter a real birth date in the past.";
   var MEMBER_KEYS = ["first", "last", "dob", "relationship", "gender"];
   var TOP_FIELDS = [
     "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
@@ -197,7 +268,7 @@
     for (var i = 0; i < people.length; i++) {
       var n = i + 1;
       var legend = people[i].querySelector("legend");
-      if (legend) legend.textContent = "Person " + n;
+      if (legend) legend.textContent = t().person.replace("{n}", n);
       var inputs = people[i].querySelectorAll("[data-key]");
       for (var j = 0; j < inputs.length; j++) {
         var key = inputs[j].getAttribute("data-key");
@@ -241,7 +312,7 @@
     var max = LIMITS[name];
     if (!max) return;
     if (fieldValue(name).length > max) {
-      errors.push({ name: name, message: "Please use " + max + " characters or fewer." });
+      errors.push({ name: name, message: t().errors.limit.replace("{n}", max) });
     }
   }
 
@@ -251,13 +322,13 @@
       var n = i + 1;
       if (!memberFilled(n)) continue;
       if (!fieldValue("member" + n + "_first")) {
-        errors.push({ name: "member" + n + "_first", message: "Please enter this person's first name." });
+        errors.push({ name: "member" + n + "_first", message: t().errors.memberFirst });
       }
       var dob = fieldValue("member" + n + "_dob");
-      if (dob && !isValidDob(dob)) errors.push({ name: "member" + n + "_dob", message: DOB_MSG });
+      if (dob && !isValidDob(dob)) errors.push({ name: "member" + n + "_dob", message: t().errors.dob });
       ["first", "last"].forEach(function (key) {
         if (fieldValue("member" + n + "_" + key).length > 100) {
-          errors.push({ name: "member" + n + "_" + key, message: "Please use 100 characters or fewer." });
+          errors.push({ name: "member" + n + "_" + key, message: t().errors.limit.replace("{n}", 100) });
         }
       });
     }
@@ -266,30 +337,30 @@
   function validateNames(errors, names) {
     for (var i = 0; i < names.length; i++) {
       var name = names[i];
-      if (REQUIRED_MSG[name] && !fieldValue(name)) {
-        errors.push({ name: name, message: REQUIRED_MSG[name] });
+      if (t().errors[name] && name !== "dob" && name !== "phone" && !fieldValue(name)) {
+        errors.push({ name: name, message: t().errors[name] });
         continue;
       }
       if (name === "zip" && !/^\d{5}(-\d{4})?$/.test(fieldValue(name))) {
-        errors.push({ name: name, message: REQUIRED_MSG.zip });
+        errors.push({ name: name, message: t().errors.zip });
       }
       if (name === "household_size") {
         var size = fieldValue(name);
         if (!/^(?:[1-9]|[12]\d|30)$/.test(size)) {
-          errors.push({ name: name, message: REQUIRED_MSG.household_size });
+          errors.push({ name: name, message: t().errors.household_size });
         }
       }
       if (name === "dob") {
         var dob = fieldValue(name);
-        if (dob && !isValidDob(dob)) errors.push({ name: name, message: DOB_MSG });
+        if (dob && !isValidDob(dob)) errors.push({ name: name, message: t().errors.dob });
       }
       if (name === "phone" && !phoneOk(fieldValue(name))) {
-        errors.push({ name: name, message: "Please enter a 10-digit phone number." });
+        errors.push({ name: name, message: t().errors.phone });
       }
       if (name === "income_monthly" && !parseIncome(fieldValue(name)).ok) {
-        errors.push({ name: name, message: "Please enter a number from 0 to 100000." });
+        errors.push({ name: name, message: t().errors.income });
       }
-      if (!selectOk(name)) errors.push({ name: name, message: "Please check this answer." });
+      if (!selectOk(name)) errors.push({ name: name, message: t().errors.check });
       pushLimit(errors, name);
     }
   }
@@ -406,8 +477,8 @@
 
   function updateSkip() {
     if (!nextButton) return;
-    if (current === 5 && stepEmpty(5)) nextButton.textContent = "Skip this step";
-    else nextButton.textContent = "Next";
+    if (current === 5 && stepEmpty(5)) nextButton.textContent = t().skip;
+    else nextButton.textContent = t().next;
   }
 
   function showStep(n, focusHeading) {
@@ -416,7 +487,7 @@
     for (var i = 0; i < steps.length; i++) {
       steps[i].hidden = Number(steps[i].getAttribute("data-step")) !== n;
     }
-    var title = "Step " + n + " of 6: " + STEP_TITLES[n - 1];
+    var title = t().stepLine.replace("{n}", n).replace("{title}", t().steps[n - 1]);
     var status = document.getElementById("step-status");
     var meter = document.getElementById("step-meter");
     var fill = document.getElementById("step-meter-fill");
@@ -426,7 +497,10 @@
       meter.setAttribute("aria-valuetext", title);
     }
     if (fill) fill.style.width = (n / 6 * 100) + "%";
-    if (backButton) backButton.hidden = n === 1;
+    if (backButton) {
+      backButton.hidden = n === 1;
+      backButton.textContent = t().back;
+    }
     if (nextButton) nextButton.hidden = n === 6;
     if (button) button.hidden = n !== 6;
     var note = document.getElementById("privacy-note");
@@ -473,10 +547,7 @@
     var data = window.PANTRY || {};
     box.hidden = false;
     box.textContent = "";
-    addParagraph(
-      box,
-      "We could not save your sign-up. Please try again. If it still does not work, call us and we will help you."
-    );
+    addParagraph(box, t().errors.save);
     var phoneLine = document.createElement("p");
     var link = document.createElement("a");
     link.className = "stack-link";
@@ -492,22 +563,23 @@
     var data = window.PANTRY || {};
     var title = document.querySelector("main h1");
     if (title) {
-      title.textContent = "You're signed up";
+      title.textContent = t().confirm.title;
       title.tabIndex = -1;
     }
-    document.title = "You're signed up | First Baptist Food Pantry";
+    document.title = t().confirm.title + " | First Baptist Food Pantry";
 
     var box = document.createElement("div");
     box.className = "confirmation";
-    addParagraph(box, "Thank you.");
-    addLead(box, "At the pantry now?", "Wait for your number. When it's called, come to the office. We'll finish your sign-up there and give you your ticket.");
-    addLead(box, "Signed up from home?", "Come during open hours. In the office, we'll finish your sign-up and give you your ticket.");
+    var copy = t().confirm;
+    addParagraph(box, copy.thanks);
+    addLead(box, copy.hereLead, copy.hereBody);
+    addLead(box, copy.homeLead, copy.homeBody);
 
     if (data.hours) {
       var hours = document.createElement("p");
       hours.className = "easy-read";
       var hoursLabel = document.createElement("strong");
-      hoursLabel.textContent = "Hours: ";
+      hoursLabel.textContent = t().confirm.hours;
       hours.appendChild(hoursLabel);
       hours.appendChild(document.createTextNode(data.hours));
       box.appendChild(hours);
@@ -517,7 +589,7 @@
       var where = document.createElement("p");
       where.className = "easy-read";
       var whereLabel = document.createElement("strong");
-      whereLabel.textContent = "Where: ";
+      whereLabel.textContent = t().confirm.where;
       where.appendChild(whereLabel);
       where.appendChild(document.createTextNode(data.locationName));
       box.appendChild(where);
@@ -531,7 +603,7 @@
       maps.className = "stack-link";
       maps.href = data.mapsUrl || "#map";
       maps.referrerPolicy = "no-referrer";
-      maps.textContent = "Open this address in maps";
+      maps.textContent = t().confirm.maps;
       address.appendChild(maps);
       box.appendChild(address);
     }
@@ -541,7 +613,7 @@
       var phone = document.createElement("a");
       phone.className = "stack-link";
       phone.href = data.phoneHref || "#phone";
-      phone.textContent = "Call " + data.phone;
+      phone.textContent = t().confirm.call + data.phone;
       call.appendChild(phone);
       box.appendChild(call);
     }
@@ -550,7 +622,7 @@
     var home = document.createElement("a");
     home.className = "stack-link";
     home.href = "/";
-    home.textContent = "Back to home";
+    home.textContent = t().confirm.back;
     back.appendChild(home);
     box.appendChild(back);
 
@@ -564,6 +636,7 @@
     renumberMembers();
     var params = new URLSearchParams();
     params.append("form_version", "2");
+    params.append("form_lang", currentLang);
     params.append("website", fieldValue("website"));
     for (var i = 0; i < TOP_FIELDS.length; i++) {
       params.append(TOP_FIELDS[i], fieldValue(TOP_FIELDS[i]));
@@ -585,7 +658,7 @@
     if (!button) return;
     button.disabled = isSending;
     button.setAttribute("aria-busy", isSending ? "true" : "false");
-    button.textContent = isSending ? "Sending…" : "Sign up";
+    button.textContent = isSending ? t().sending : t().submit;
   }
 
   function onGroupChange(event) {
@@ -676,6 +749,7 @@
       var tmpl = document.getElementById("member-template");
       memberList.appendChild(tmpl.content.cloneNode(true));
       renumberMembers();
+      applyCopy();
       var people = memberList.querySelectorAll(".member");
       var first = people[people.length - 1].querySelector("input");
       if (first) first.focus();
@@ -732,7 +806,7 @@
           return;
         }
         if (data && data.field && form.elements[data.field]) {
-          showErrors([{ name: data.field, message: "Please check this answer." }]);
+          showErrors([{ name: data.field, message: t().errors.check }]);
           return;
         }
         showFailure();
@@ -746,5 +820,30 @@
       });
   });
 
-  showStep(1, false);
+  function setLang(lang) {
+    currentLang = lang === "es" ? "es" : "en";
+    var hidden = document.getElementById("form_lang");
+    if (hidden) hidden.value = currentLang;
+    var enBtn = document.getElementById("lang-en");
+    var esBtn = document.getElementById("lang-es");
+    if (enBtn) enBtn.setAttribute("aria-pressed", currentLang === "en" ? "true" : "false");
+    if (esBtn) esBtn.setAttribute("aria-pressed", currentLang === "es" ? "true" : "false");
+    applyCopy();
+    renumberMembers();
+    showStep(current, false);
+    try { localStorage.setItem("signupLang", currentLang); } catch (error) { /* storage off */ }
+  }
+
+  var startLang = "en";
+  try {
+    var asked = new URLSearchParams(window.location.search).get("lang");
+    var saved = localStorage.getItem("signupLang");
+    if (asked === "es" || asked === "en") startLang = asked;
+    else if (saved === "es" || saved === "en") startLang = saved;
+  } catch (error) { /* keep English */ }
+  setLang(startLang);
+  var enButton = document.getElementById("lang-en");
+  var esButton = document.getElementById("lang-es");
+  if (enButton) enButton.addEventListener("click", function () { setLang("en"); });
+  if (esButton) esButton.addEventListener("click", function () { setLang("es"); });
 })();

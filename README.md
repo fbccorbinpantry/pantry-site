@@ -52,7 +52,9 @@ The sign-up page is `/signup`. It has 6 steps. Answers go to a private Google Sh
 
 Only pantry volunteers see the answers. They are used only to sign someone up for food. They are never sold. A person can skip any question that is not marked required.
 
-The form address is the `SIGNUP_URL` line at the top of `js/signup.js`. Change that line only if the church makes a new form. The field list is in `docs/signup-fields.md`. The hidden `form_version` is `2`. Option lists are in `signup/index.html`.
+The form address is the `SIGNUP_URL` line at the top of `js/signup.js`. Change that line only if the church makes a new form. The field list is in `docs/signup-fields.md`. The hidden `form_version` is `2`. Option lists are in `signup/index.html`. The words people see, in English and Spanish, are in `js/i18n-signup.js`.
+
+Spanish text needs review by a fluent volunteer before launch. The file to review is `js/i18n-signup.js`. Birth dates stay in US order on purpose (month, then day, then year, like the Kentucky form). In Spanish the hint says MM/DD/AAAA, and the saved date is still MM/DD/YYYY.
 
 ## Donate button
 
