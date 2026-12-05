@@ -99,7 +99,7 @@ window.MORE_HELP = {
             "855-306-8959"
           ],
           "lines": [
-            "31 S. Laurel Road, London"
+            "31 S. Laurel Road, London, KY 40744"
           ]
         },
         {

@@ -132,6 +132,20 @@
     return digits.slice(0, 2);
   }
 
+  function formatDobDigits(digits) {
+    if (!digits) return "";
+    if (digits.length === 1 && digits.charAt(0) > "1") return "0" + digits.charAt(0) + "/";
+    var month = digits.slice(0, Math.min(2, digits.length));
+    if (digits.length < 2) return month;
+    var rest = digits.slice(2);
+    if (!rest) return month + "/";
+    if (rest.length === 1 && rest.charAt(0) > "3") return month + "/0" + rest.charAt(0) + "/";
+    var day = rest.slice(0, Math.min(2, rest.length));
+    if (rest.length < 2) return month + "/" + day;
+    var year = rest.slice(2, 6);
+    return month + "/" + day + "/" + year;
+  }
+
   function formatDob(value, previous) {
     var raw = String(value || "");
     var prev = String(previous || "");
@@ -153,39 +167,67 @@
         return pad2(chunks[0]) + "/" + pad2(chunks[1]) + "/" + chunks[2].slice(0, 4);
       }
     }
-    var digits = trimmed.replace(/\D/g, "").slice(0, 8);
-    if (!digits) return "";
-    var out = digits.slice(0, Math.min(2, digits.length));
-    if (digits.length >= 2) out += "/";
-    if (digits.length > 2) out += digits.slice(2, Math.min(4, digits.length));
-    if (digits.length >= 4) out += "/";
-    if (digits.length > 4) out += digits.slice(4);
-    return out;
+    return formatDobDigits(trimmed.replace(/\D/g, "").slice(0, 8));
+  }
+
+  function calendarDate(year, month, day) {
+    var date = new Date(0);
+    date.setHours(0, 0, 0, 0);
+    date.setFullYear(year, month - 1, day);
+    return date;
+  }
+
+  function dayFitsMonth(month, day, year) {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    var probe = year === undefined ? (month === 2 ? 2024 : 2001) : year;
+    var date = calendarDate(probe, month, day);
+    return date.getFullYear() === probe && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+
+  function dobIssue(value, now) {
+    var text = String(value || "").trim();
+    if (!text) return "";
+    var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (iso) text = iso[2] + "/" + iso[3] + "/" + iso[1];
+    var parts = /^(\d{1,2})(?:\/(\d{0,2})(?:\/(\d{0,4}))?)?$/.exec(text);
+    if (!parts) return "incomplete";
+    var monthText = parts[1];
+    var dayText = parts[2];
+    var yearText = parts[3];
+    if (monthText.length < 2) return "incomplete";
+    var month = Number(monthText);
+    if (month < 1 || month > 12) return "month";
+    if (dayText === undefined || dayText.length < 2) return "incomplete";
+    var day = Number(dayText);
+    if (yearText === undefined || yearText.length < 4) {
+      return dayFitsMonth(month, day) ? "incomplete" : "day";
+    }
+    var year = Number(yearText);
+    if (!dayFitsMonth(month, day, year)) return "day";
+    var today = now instanceof Date ? now : new Date();
+    var currentYear = today.getFullYear();
+    if (year < 1900 || year > currentYear) return "year";
+    var date = calendarDate(year, month, day);
+    var end = calendarDate(today.getFullYear(), today.getMonth() + 1, today.getDate());
+    if (date.getTime() > end.getTime()) return "future";
+    return "";
   }
 
   function isValidDob(value, now) {
     var text = String(value || "").trim();
-    var month;
-    var day;
-    var year;
-    var written = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
-    var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-    if (written) {
-      month = Number(written[1]);
-      day = Number(written[2]);
-      year = Number(written[3]);
-    } else if (iso) {
-      year = Number(iso[1]);
-      month = Number(iso[2]);
-      day = Number(iso[3]);
-    } else return false;
-    var date = new Date(year, month - 1, day);
-    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return false;
-    var today = now instanceof Date ? now : new Date();
-    var end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    if (date.getTime() > end.getTime()) return false;
-    var oldest = new Date(end.getFullYear() - 120, end.getMonth(), end.getDate());
-    return date.getTime() > oldest.getTime();
+    if (!text) return false;
+    return dobIssue(text, now) === "";
+  }
+
+  function dobMessage(value, now) {
+    var issue = dobIssue(value, now);
+    if (!issue) return "";
+    var errors = t().errors;
+    if (issue === "month") return errors.dobMonth;
+    if (issue === "day") return errors.dobDay;
+    if (issue === "year") return errors.dobYear;
+    if (issue === "future") return errors.dobFuture;
+    return errors.dobIncomplete;
   }
 
   function cleanPhone(value) {
@@ -220,6 +262,7 @@
 
   window.PantrySignup = {
     isValidDob: isValidDob,
+    dobIssue: dobIssue,
     formatDob: formatDob,
     cleanPhone: cleanPhone,
     phoneOk: phoneOk,
@@ -325,7 +368,8 @@
         errors.push({ name: "member" + n + "_first", message: t().errors.memberFirst });
       }
       var dob = fieldValue("member" + n + "_dob");
-      if (dob && !isValidDob(dob)) errors.push({ name: "member" + n + "_dob", message: t().errors.dob });
+      var dobText = dobMessage(dob);
+      if (dob && dobText) errors.push({ name: "member" + n + "_dob", message: dobText });
       ["first", "last"].forEach(function (key) {
         if (fieldValue("member" + n + "_" + key).length > 100) {
           errors.push({ name: "member" + n + "_" + key, message: t().errors.limit.replace("{n}", 100) });
@@ -352,7 +396,8 @@
       }
       if (name === "dob") {
         var dob = fieldValue(name);
-        if (dob && !isValidDob(dob)) errors.push({ name: name, message: t().errors.dob });
+        var dobText = dobMessage(dob);
+        if (dob && dobText) errors.push({ name: name, message: dobText });
       }
       if (name === "phone" && !phoneOk(fieldValue(name))) {
         errors.push({ name: name, message: t().errors.phone });
@@ -424,30 +469,31 @@
     if (summary) summary.hidden = true;
   }
 
-  function showFieldErrors(errors) {
-    for (var i = 0; i < errors.length; i++) {
-      var item = errors[i];
-      var el = form.elements[item.name];
-      var error = document.getElementById(item.name + "-error");
-      var described = item.name + "-error";
-      if (HINTS[item.name]) described += " " + HINTS[item.name];
-      else if (document.getElementById(item.name + "-hint")) described += " " + item.name + "-hint";
-      if (error) {
-        error.hidden = false;
-        error.textContent = item.message;
-      }
-      if (!el) continue;
-      if (isRadioList(el)) {
-        var group = document.getElementById(item.name + "-group");
-        if (group) {
-          group.setAttribute("aria-invalid", "true");
-          group.setAttribute("aria-describedby", item.name + "-error");
-        }
-        continue;
-      }
-      el.setAttribute("aria-invalid", "true");
-      el.setAttribute("aria-describedby", described);
+  function markFieldError(item) {
+    var el = form.elements[item.name];
+    var error = document.getElementById(item.name + "-error");
+    var described = item.name + "-error";
+    if (HINTS[item.name]) described += " " + HINTS[item.name];
+    else if (document.getElementById(item.name + "-hint")) described += " " + item.name + "-hint";
+    if (error) {
+      error.hidden = false;
+      error.textContent = item.message;
     }
+    if (!el) return;
+    if (isRadioList(el)) {
+      var group = document.getElementById(item.name + "-group");
+      if (group) {
+        group.setAttribute("aria-invalid", "true");
+        group.setAttribute("aria-describedby", item.name + "-error");
+      }
+      return;
+    }
+    el.setAttribute("aria-invalid", "true");
+    el.setAttribute("aria-describedby", described);
+  }
+
+  function showFieldErrors(errors) {
+    for (var i = 0; i < errors.length; i++) markFieldError(errors[i]);
     var summary = document.getElementById("step-summary");
     if (summary) summary.hidden = false;
   }
@@ -708,12 +754,26 @@
     el.setSelectionRange(pos, pos);
   }
 
+  function checkDobField(el) {
+    if (!isDobField(el) || !el.name) return;
+    var message = dobMessage(el.value);
+    if (!message) {
+      clearFieldError(el.name);
+      return;
+    }
+    markFieldError({ name: el.name, message: message });
+  }
+
   form.addEventListener("input", function (event) {
     var target = event.target;
     if (isDobField(target)) applyDobFormat(target);
     var name = target && target.name;
     if (name) clearFieldError(name);
     updateSkip();
+  });
+
+  form.addEventListener("focusout", function (event) {
+    checkDobField(event.target);
   });
 
   form.addEventListener("change", function (event) {

@@ -660,16 +660,29 @@ try {
     const api = window.PantrySignup;
     const today = new Date(2026, 11, 5);
     return {
-      old: api.isValidDob("01/01/1899", today),
-      turned120: api.isValidDob("12/05/1906", today),
-      under120: api.isValidDob("12/06/1906", today),
-      future: api.isValidDob("12/31/2099", today),
-      real: api.isValidDob("01/31/1990", today),
-      fake: api.isValidDob("02/31/1990", today),
+      badMonth: api.dobIssue("19/66/2044", today),
+      leapNo: api.dobIssue("02/29/2023", today),
+      leapYes: api.isValidDob("02/29/2024", today),
+      april: api.dobIssue("04/31/2000", today),
+      oldYear: api.dobIssue("12/31/1899", today),
+      future: api.dobIssue("12/06/2026", today),
+      todayOk: api.isValidDob("12/05/2026", today),
+      accepted: api.isValidDob("01/15/1980", today),
+      year1900: api.isValidDob("01/01/1900", today),
+      incomplete: api.dobIssue("04/", today),
+      empty: api.dobIssue("", today),
       digits: api.formatDob("05101985"),
       pasted: api.formatDob("5/10/1985"),
       partial: api.formatDob("0510"),
       backspace: api.formatDob("05", "05/"),
+      clampMonth: api.formatDob("4"),
+      clampDay: api.formatDob("124"),
+      keepOne: api.formatDob("1"),
+      keepThree: api.formatDob("123"),
+      keepBad: api.formatDob("19/66/2044"),
+      monthEs: window.signupStrings("es").errors.dobMonth,
+      dayEs: window.signupStrings("es").errors.dobDay,
+      yearEs: window.signupStrings("es").errors.dobYear,
       phone: api.cleanPhone("(606) 555-0100"),
       phoneLong: api.cleanPhone("1-606-555-0100"),
       phoneBad: api.phoneOk("555"),
@@ -678,8 +691,9 @@ try {
       joined: api.joinChecks(["WIC", "Food stamps"])
     };
   });
-  check(rules.old === false && rules.turned120 === false && rules.under120 === true && rules.future === false && rules.fake === false && rules.real === true, "dates must be real, in the past, and under 120");
-  check(rules.digits === "05/10/1985" && rules.pasted === "05/10/1985" && rules.partial === "05/10/" && rules.backspace === "0", "the birth date formatter adds slashes and handles paste and backspace");
+  check(rules.badMonth === "month" && rules.leapNo === "day" && rules.leapYes === true && rules.april === "day" && rules.oldYear === "year" && rules.future === "future" && rules.todayOk === true && rules.accepted === true && rules.year1900 === true && rules.incomplete === "incomplete" && rules.empty === "", "birth dates check the month, the day, the year, and the future");
+  check(rules.digits === "05/10/1985" && rules.pasted === "05/10/1985" && rules.partial === "05/10/" && rules.backspace === "0" && rules.clampMonth === "04/" && rules.clampDay === "12/04/" && rules.keepOne === "1" && rules.keepThree === "12/3" && rules.keepBad === "19/66/2044", "the birth date formatter adds slashes and handles paste and backspace");
+  check(rules.monthEs === "Revise el mes. Debe ser del 01 al 12." && rules.dayEs === "Ese día no está en ese mes." && rules.yearEs === "Revise el año.", "Spanish birth date errors are in the language file");
   check(rules.phone === "6065550100" && rules.phoneLong === "6065550100" && rules.phoneBad === false, "phone cleaning keeps 10 digits");
   check(rules.income === 1234.5 && rules.incomeBad === false, "income parsing allows a dollar sign and commas");
   check(rules.joined === "WIC|Food stamps", "checked boxes join with a bar");
@@ -711,15 +725,34 @@ try {
   check(signup.pageErrors.length === 0, "sign-up step 1 has no console errors");
   await signup.page.screenshot({ path: path.join(artifacts, "signup_step1_375.png"), fullPage: true });
 
+  await signup.page.locator("#dob").click();
+  await signup.page.locator("#dob").press("4");
+  check((await signup.page.locator("#dob").inputValue()) === "04/", "typing 4 in the month becomes 04/");
   await signup.page.locator("#first_name").fill("");
   await signup.page.locator("#last_name").fill("");
-  await signup.page.locator("#dob").fill("13/40/1990");
+  await signup.page.locator("#dob").fill("19/66/2044");
+  await signup.page.locator("#first_name").click();
+  check((await signup.page.locator("#dob-error").innerText()).includes("Please check the month. It should be 01 to 12."), "a bad month is explained on blur");
+  check((await signup.page.locator("#dob").getAttribute("aria-invalid")) === "true", "a bad birth date is marked invalid");
+  check(String(await signup.page.locator("#dob").getAttribute("aria-describedby")).includes("dob-error"), "the birth date error is tied to the field");
+  await signup.page.setViewportSize({ width: 390, height: 844 });
+  await signup.page.locator("#dob").scrollIntoViewIfNeeded();
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_dob_error_390.png"), fullPage: false });
+  await signup.page.locator("#lang-es").click();
+  await signup.page.locator("#dob").focus();
+  await signup.page.locator("#first_name").click();
+  check((await signup.page.locator("#dob-error").innerText()).includes("Revise el mes. Debe ser del 01 al 12."), "the birth date error switches to Spanish");
+  await signup.page.locator("#lang-en").click();
+  await signup.page.locator("#dob").focus();
+  await signup.page.locator("#first_name").click();
+  await signup.page.setViewportSize({ width: 375, height: 812 });
   await signup.page.locator("#step-next").click();
   await signup.page.locator("#first_name-error").waitFor();
   check((await signup.page.locator("#first_name").getAttribute("aria-invalid")) === "true", "invalid first name is marked");
   check((await signup.page.locator("#first_name").getAttribute("aria-describedby")) === "first_name-error", "first name error is tied to the field");
   check((await signup.page.locator("#first_name-error").innerText()).includes("Please enter your first name."), "first name message");
-  check((await signup.page.locator("#dob-error").innerText()).includes("real birth date in the past"), "date message");
+  check((await signup.page.locator("#dob-error").innerText()).includes("Please check the month. It should be 01 to 12."), "date message");
+  check((await signup.page.locator("#step-status").innerText()).includes("Step 1"), "an unfinished birth date blocks Next");
   check(signup.traffic.posts.length === 0, "invalid form does not submit");
   await axe(signup.page, "signup validation");
   await signup.page.screenshot({ path: path.join(artifacts, "signup_validation_375.png"), fullPage: true });
@@ -740,6 +773,14 @@ try {
   await signup.page.locator("#add-member").click();
   await signup.page.locator("#member1_first").fill("Example");
   await signup.page.locator("#member1_last").fill("Test");
+  await signup.page.locator("#member1_dob").fill("04/31/2000");
+  await signup.page.locator("#member1_first").click();
+  check((await signup.page.locator("#member1_dob-error").innerText()).includes("That day isn't in that month."), "a household birth date explains a bad day");
+  check((await signup.page.locator("#member1_dob").getAttribute("aria-invalid")) === "true", "a household birth date is marked invalid");
+  await signup.page.locator("#step-next").click();
+  check((await signup.page.locator("#step-status").innerText()).includes("Your household"), "a bad household birth date blocks Next");
+  await signup.page.locator("#member1_dob").fill("");
+  await signup.page.locator("#member1_first").click();
   await signup.page.locator("#member2_first").fill("Example");
   await signup.page.locator("#member2_last").fill("Two");
   check((await signup.page.locator("#member-list .member").count()) === 2, "two household people were added");
@@ -897,6 +938,8 @@ try {
   check([...params.keys()].filter((key) => key.startsWith("member")).length === 0, "empty household people are left out");
   check(success.traffic.blocked.length === 0, "success path did not leave the mock");
   await axe(success.page, "signup confirmation");
+  await success.page.setViewportSize({ width: 390, height: 844 });
+  await success.page.screenshot({ path: path.join(artifacts, "signup_confirmation_390.png"), fullPage: true });
   await success.page.screenshot({ path: path.join(artifacts, "signup_confirmation_375.png"), fullPage: true });
   await success.page.close();
 

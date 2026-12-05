@@ -50,7 +50,7 @@ The More help page is `/more-help`. The list of groups is in `js/more-help-data.
 
 New Laurel County entries, from official pages:
 
-- Laurel County Family Support office, 31 S. Laurel Road, London, phone 855-306-8959. Source: https://prd.webapps.chfs.ky.gov/Office_Phone/index.aspx?county=65 The street and phone match. The ZIP is left off because one state page says 40743 and another says 40744.
+- Laurel County Family Support office, 31 S. Laurel Road, London, KY 40744, phone 855-306-8959. Street and phone: https://prd.webapps.chfs.ky.gov/Office_Phone/index.aspx?county=65 ZIP 40744 is from the March 2026 service-region directory, https://www.chfs.ky.gov/agencies/dcbs/dsr/Documents/directoryofserviceregions.pdf James confirmed that ZIP on the Google Maps listing for the office. The office-search page lists 40743, so the directory and the Maps listing are the ones used.
 - Laurel County Health Department, 525 Whitley Street, London, KY 40741, phone 606-864-5187. Source: https://www.laurelcohealthdept.org/contact-us
 - Laurel County heating help, Daniel Boone Community Action Agency, 188 Dog Patch Trading Center, London, KY 40741, LIHEAP appointment line 606-729-4000. Sources: https://danielboonecaa.org/contact-us and https://danielboonecaa.org/programs/liheap
 
