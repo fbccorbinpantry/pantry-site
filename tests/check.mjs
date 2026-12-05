@@ -517,7 +517,26 @@ try {
   check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");
   check((await nextService.page.locator("#cal-closed").count()) === 0, "the calendar has no closed-days list");
   check((await nextService.page.locator("#month-calendar").innerText()).includes("Dec 31: closed") === false, "the closed reason is not repeated under the grid");
-  check((await nextService.page.locator("#cal-legend").innerText()).includes("Green = open, noon to 2 PM. Red = closed. Purple = Sunday worship. Sunday School 9:30 AM, Worship 10:30 AM."), "the legend names each color");
+  const legendText = await nextService.page.locator("#cal-legend").innerText();
+  check(legendText.includes("Open, noon to 2 PM") && legendText.includes("Closed") && legendText.includes("Sunday worship: Sunday School 9:30 AM, Worship 10:30 AM"), "the legend names each mark");
+  check(!/Green\s*=|Red\s*=|Purple\s*=/.test(legendText), "the legend does not spell out the colors");
+  const swatches = await nextService.page.locator("#cal-legend .cal-swatch").evaluateAll((nodes) => nodes.map((node) => ({
+    hidden: node.getAttribute("aria-hidden"),
+    kind: node.className,
+    mark: node.textContent.trim(),
+    hasCross: !!node.querySelector("svg")
+  })));
+  check(swatches.length === 3 && swatches.every((swatch) => swatch.hidden === "true"), "legend swatches are decorative");
+  check(swatches[0].kind.includes("cal-open") && swatches[0].mark === "✓" && swatches[1].kind.includes("cal-closed") && swatches[1].mark === "✕" && swatches[2].kind.includes("cal-sunday") && swatches[2].hasCross, "swatches show a check, an X, and the worship mark");
+  const sameFill = await nextService.page.evaluate(() => {
+    function fill(selector) {
+      return getComputedStyle(document.querySelector(selector)).backgroundColor;
+    }
+    return fill(".month-cal td.cal-open") === fill(".cal-swatch.cal-open")
+      && fill(".month-cal td.cal-closed") === fill(".cal-swatch.cal-closed")
+      && fill(".month-cal td.cal-sunday") === fill(".cal-swatch.cal-sunday");
+  });
+  check(sameFill, "swatches use the same fills as the calendar days");
   check((await nextService.page.locator(".cal-invite").innerText()).includes("whether or not you attend church"), "pantry welcome does not depend on church");
   check((await nextService.page.locator("a[data-pantry='church']").first().getAttribute("href")) === "http://www.corbinfbc.org/", "the church name links to the church site");
   await nextService.page.locator("#cal-next").click();

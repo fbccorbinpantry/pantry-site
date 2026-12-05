@@ -247,11 +247,39 @@
     };
   }
 
-  function legendText(data) {
+  function legendItems(data) {
     var range = formatRange(data.openTime, data.closeTime) || "noon to 2 PM";
     var school = data.sundaySchool || "9:30 AM";
     var worship = data.worship || "10:30 AM";
-    return "Green = open, " + range + ". Red = closed. Purple = Sunday worship. Sunday School " + school + ", Worship " + worship + ".";
+    return [
+      { kind: "open", text: "Open, " + range },
+      { kind: "closed", text: "Closed" },
+      { kind: "sunday", text: "Sunday worship: Sunday School " + school + ", Worship " + worship }
+    ];
+  }
+
+  function renderLegend(legend, data) {
+    var items = legendItems(data);
+    legend.textContent = "";
+    for (var i = 0; i < items.length; i++) {
+      var item = document.createElement("li");
+      var swatch = document.createElement("span");
+      swatch.className = "cal-swatch cal-" + items[i].kind;
+      swatch.setAttribute("aria-hidden", "true");
+      if (items[i].kind === "sunday") {
+        swatch.appendChild(crossIcon());
+      } else {
+        var mark = document.createElement("span");
+        mark.className = "cal-mark";
+        mark.textContent = markChar(items[i].kind);
+        swatch.appendChild(mark);
+      }
+      var words = document.createElement("span");
+      words.textContent = items[i].text;
+      item.appendChild(swatch);
+      item.appendChild(words);
+      legend.appendChild(item);
+    }
   }
 
   function markChar(kind) {
@@ -335,7 +363,7 @@
       }
       body.appendChild(row);
     }
-    if (legend) legend.textContent = legendText(data);
+    if (legend) renderLegend(legend, data);
     var current = easternParts(nowDate());
     var atNow = viewYear === Number(current.year) && viewMonth === Number(current.month);
     if (prev) prev.disabled = atNow;

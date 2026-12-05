@@ -359,7 +359,49 @@ main .wrap:first-child {
 }
 
 .cal-legend {
+  padding: 0;
+  list-style: none;
   color: #1c1917;
+}
+
+.cal-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0;
+}
+
+.cal-swatch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.cal-swatch.cal-open {
+  background: #14532d;
+}
+
+.cal-swatch.cal-closed {
+  background: #991b1b;
+}
+
+.cal-swatch.cal-sunday {
+  background: #581c87;
+}
+
+.cal-swatch .cal-mark {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.cal-swatch .cal-cross {
+  width: 1rem;
+  height: 1rem;
 }
 
 .stack-link {
