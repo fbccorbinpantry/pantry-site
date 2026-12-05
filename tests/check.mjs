@@ -287,6 +287,8 @@ try {
   check(homeHtml.includes('content="noindex, nofollow"'), "home asks search engines to stay away");
   check(signupHtml.includes('content="noindex, nofollow"'), "sign-up asks search engines to stay away");
   check(recipesHtml.includes('content="noindex, nofollow"'), "recipes asks search engines to stay away");
+  const moreHelpHtml = await readFile(path.join(root, "more-help/index.html"), "utf8");
+  check(moreHelpHtml.includes('content="noindex, nofollow"'), "more help asks search engines to stay away");
   check(/Disallow:\s*\//.test(robots), "robots.txt disallows the whole site");
   check(!homeHtml.includes("Pictures of the pantry will be added here"), "photo placeholder is gone");
   check(homeHtml.includes("Inside the pantry"), "gallery heading is on the home page");
@@ -404,6 +406,7 @@ try {
   );
   check((await home.page.locator("iframe").count()) === 0, "home has no iframe");
   const homeText = await home.page.locator("body").innerText();
+  check(homeText.includes("Need help with bills, rent, or health care?"), "home links to more help");
   check(homeText.includes("since 1990"), "about text includes 1990");
   check(homeText.includes("1,100"), "about text includes 1,100 families");
   check(homeText.includes("2,000"), "about text includes 2,000 people");
@@ -926,6 +929,45 @@ try {
   check((await network.page.locator("#signup-form").count()) === 1, "form stays on a network error");
   check(network.traffic.posts.length === 1, "network failure was still only a blocked mock");
   await network.page.close();
+
+  const moreHelp = await open("/more-help", "block");
+  await moreHelp.page.locator("#call-211").waitFor();
+  const helpFacts = await moreHelp.page.evaluate(() => {
+    const root = document.getElementById("more-help");
+    const external = [...document.querySelectorAll("#more-help a[href^='http']")];
+    return {
+      count: root.getAttribute("data-entry-count"),
+      cards: document.querySelectorAll(".help-card").length,
+      text: root.innerText,
+      badTarget: external.some((link) => link.target === "_blank"),
+      missingRel: external.some((link) => !String(link.rel).includes("noopener")),
+      tracking: external.some((link) => /utm_|fbclid|gclid/i.test(link.href)),
+      tel: document.querySelectorAll("#more-help a[href^='tel:']").length
+    };
+  });
+  check(helpFacts.count === "39" && helpFacts.cards === 39, "more help lists 39 groups");
+  check(!/CSFP|Senior food box|godspantry/i.test(helpFacts.text), "the senior food box is not listed");
+  check(helpFacts.text.includes("Phone numbers were checked in December 2026."), "the checked date is on the page");
+  check(helpFacts.text.includes("Call 211") && helpFacts.tel > 0, "phone numbers are tap-to-call links");
+  check(!helpFacts.badTarget && !helpFacts.missingRel && !helpFacts.tracking, "outside links stay in this tab without tracking");
+  check((await moreHelp.page.locator("body").innerText()).includes("10:25 Closet"), "the clothing closet is still listed");
+  await noOverflow(moreHelp.page, "more help 375");
+  await fontAndTargets(moreHelp.page, "more help");
+  await axe(moreHelp.page, "more help");
+  check(moreHelp.pageErrors.length === 0, "more help has no console errors");
+  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_top_375.png"), fullPage: false });
+  const foodBox = await moreHelp.page.locator("#food").evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { y: Math.max(0, rect.top + window.scrollY), height: Math.min(rect.height, 1400) };
+  });
+  await moreHelp.page.screenshot({
+    path: path.join(artifacts, "more_help_food_375.png"),
+    fullPage: true,
+    clip: { x: 0, y: foodBox.y, width: 375, height: foodBox.height }
+  });
+  await moreHelp.page.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(moreHelp.page, "more help 320");
+  await moreHelp.page.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });

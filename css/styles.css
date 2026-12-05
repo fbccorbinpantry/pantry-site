@@ -1087,6 +1087,60 @@ a.button-secondary:visited {
   padding-left: 1.25rem;
 }
 
+.help-jump {
+  margin: 0 0 1.25rem;
+}
+
+.help-jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-jump a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+}
+
+.help-call {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 3px solid #14532d;
+  border-radius: 12px;
+  background: #f0fdf4;
+}
+
+.help-call h2,
+.help-card h3 {
+  margin-top: 0;
+}
+
+.help-checked {
+  color: #44403c;
+}
+
+.help-card {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  border: 2px solid #d6d3d1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.help-line {
+  margin-top: 0;
+}
+
+.help-section {
+  scroll-margin-top: 1rem;
+}
+
 @media print {
   .site-header,
   .site-footer,

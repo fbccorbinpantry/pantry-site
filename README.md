@@ -42,6 +42,10 @@ Do not edit below the line that says STOP.
 
 To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format; it shows up within an hour.
 
+## More help
+
+The More help page is `/more-help`. The list of groups is in `js/more-help-data.js`. Edit that file to change a phone number, address, or link. Do not add another food pantry. Do not add the senior food box.
+
 ## Sign-up form
 
 The sign-up page is `/signup`. It has 6 steps. Answers go to a private Google Sheet for pantry volunteers. They are not saved in this project.
