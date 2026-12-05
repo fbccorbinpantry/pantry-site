@@ -8,6 +8,10 @@ window.PANTRY = {
   /* openTime and closeTime must match the hours line above. 24-hour, Eastern. */
   openTime: "12:00",
   closeTime: "14:00",
+  /* Sunday times are from the church weekly schedule at corbinfbc.org. */
+  churchUrl: "http://www.corbinfbc.org/",
+  sundaySchool: "9:30 AM",
+  worship: "10:30 AM",
   locationName: "FBC Family Life Center, beside the church",
   address: "401 N. Laurel Ave, Corbin, KY 40701",
   phone: "606-528-4738",

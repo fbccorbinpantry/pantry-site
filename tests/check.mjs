@@ -439,6 +439,22 @@ try {
           { date: "2027-01-07", open: true }
         ]
       }, new Date("2026-12-04T23:57:19-05:00"), open, close),
+      liveMonth: api.buildMonth(2026, 12, {
+        tz: "America/New_York",
+        generated: "2026-12-04T23:57:19-05:00",
+        calendar: true,
+        days: [
+          { date: "2026-12-10", open: true },
+          { date: "2026-12-17", open: true },
+          { date: "2026-12-24", open: true },
+          { date: "2026-12-31", open: false, reason: "5th Thursday" },
+          { date: "2027-01-07", open: true }
+        ]
+      }, new Date("2026-12-04T23:57:19-05:00"), "10:30 AM"),
+      holidayMonth: api.buildMonth(2026, 12, {
+        calendar: true,
+        days: [{ date: "2026-12-24", open: false, reason: "Christmas Eve" }]
+      }, new Date("2026-12-04T23:57:19-05:00"), "10:30 AM"),
       clocks: api.formatClock("12:00") + "|" + api.formatClock("14:00") + "|" + api.formatClock("09:30"),
       eastern: api.easternParts(new Date("2026-12-10T14:45:00Z"))
     };
@@ -460,6 +476,22 @@ try {
   check(scheduleCases.blank.closed.indexOf("Closed Dec 24") !== -1, "a blank reason stays plain");
   check(scheduleCases.live.date === "2026-12-10" && scheduleCases.live.countdown === "in 6 days", "the live feed shape still picks Dec 10");
   check(scheduleCases.live.upcoming.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "coming up lists the Thursdays after the next service");
+  const december = scheduleCases.liveMonth;
+  const byLabel = {};
+  december.weeks.forEach((week) => week.forEach((cell) => {
+    if (cell) byLabel[cell.ymd] = cell;
+  }));
+  check(byLabel["2026-12-03"].kind === "open" && byLabel["2026-12-10"].kind === "open" && byLabel["2026-12-24"].kind === "open", "Thursdays in weeks 1 to 4 are open");
+  check(byLabel["2026-12-31"].kind === "closed" && byLabel["2026-12-31"].reason === "5th Thursday", "the 5th Thursday is closed by the rule");
+  check(december.closed.indexOf("Dec 31: closed, 5th Thursday") !== -1, "the closed list names the 5th Thursday");
+  check(byLabel["2026-12-06"].kind === "sunday" && byLabel["2026-12-06"].label === "Sunday, December 6: worship 10:30 AM", "Sundays invite people to worship");
+  check(byLabel["2026-12-04"].today === true, "today is marked from Eastern time");
+  check(byLabel["2026-12-10"].label === "Thursday, December 10: open", "open Thursday labels include the date");
+  const holiday = {};
+  scheduleCases.holidayMonth.weeks.forEach((week) => week.forEach((cell) => {
+    if (cell) holiday[cell.ymd] = cell;
+  }));
+  check(holiday["2026-12-24"].kind === "closed" && holiday["2026-12-24"].reason === "Christmas Eve", "a feed closure overrides a normal Thursday");
   const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
@@ -481,6 +513,20 @@ try {
   await nextService.page.locator("#next-service-count").getByText("in 6 days").waitFor();
   const comingUp = await nextService.page.locator("#next-service-upcoming li").allTextContents();
   check(comingUp.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "the coming up list is on the page");
+  check((await nextService.page.locator("#cal-caption").textContent()) === "December 2026", "the calendar opens on the current month");
+  check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 10: open" }).count()) === 1, "December 10 is labeled open");
+  check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 31: closed, 5th Thursday" }).count()) === 1, "December 31 is labeled closed");
+  check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");
+  check((await nextService.page.locator("#cal-closed").innerText()).includes("Dec 31: closed, 5th Thursday"), "the calendar lists the closed Thursday");
+  check((await nextService.page.locator("#cal-legend").innerText()).includes("Green = open, noon to 2 PM. Red = closed. Purple = Sunday worship. Sunday School 9:30 AM, Worship 10:30 AM."), "the legend names each color");
+  check((await nextService.page.locator(".cal-invite").innerText()).includes("whether or not you attend church"), "pantry welcome does not depend on church");
+  check((await nextService.page.locator("a[data-pantry='church']").first().getAttribute("href")) === "http://www.corbinfbc.org/", "the church name links to the church site");
+  await nextService.page.locator("#cal-next").click();
+  check((await nextService.page.locator("#cal-caption").textContent()) === "January 2027", "next month moves the grid");
+  await nextService.page.locator("#cal-prev").click();
+  await nextService.page.setViewportSize({ width: 360, height: 740 });
+  await noOverflow(nextService.page, "calendar 360");
+  await nextService.page.setViewportSize({ width: 375, height: 812 });
   const when = await nextService.page.locator("#next-service-heading time").evaluate((el) => ({
     text: el.textContent,
     datetime: el.getAttribute("datetime")
@@ -502,6 +548,15 @@ try {
     path: path.join(artifacts, "home_next_service_375.png"),
     fullPage: true,
     clip: { x: 0, y: nextBox.y, width: 375, height: nextBox.height }
+  });
+  const calBox = await nextService.page.locator("#month-calendar").evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { y: Math.max(0, rect.top + window.scrollY - 8), height: rect.height + 24 };
+  });
+  await nextService.page.screenshot({
+    path: path.join(artifacts, "home_calendar_375.png"),
+    fullPage: true,
+    clip: { x: 0, y: calBox.y, width: 375, height: Math.min(calBox.height, 1400) }
   });
   await nextService.page.close();
 

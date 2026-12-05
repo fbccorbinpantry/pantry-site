@@ -257,6 +257,126 @@ main .wrap:first-child {
   margin: 0.35rem 0;
 }
 
+.cal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.cal-nav-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border: 2px solid #44403c;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1c1917;
+  font: inherit;
+  font-weight: 700;
+}
+
+.cal-nav-btn:disabled {
+  border-color: #a8a29e;
+  background: #f5f5f4;
+  color: #44403c;
+}
+
+.month-cal {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.month-cal caption {
+  margin-bottom: 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.month-cal th {
+  padding: 0.15rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.month-cal td {
+  height: 2.75rem;
+  padding: 0.1rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1c1917;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.cal-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  line-height: 1.1;
+}
+
+.cal-num {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cal-mark,
+.cal-word {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cal-cross {
+  width: 0.85rem;
+  height: 0.85rem;
+  display: block;
+}
+
+.month-cal td.cal-open {
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
+}
+
+.month-cal td.cal-closed {
+  background: #991b1b;
+  border-color: #991b1b;
+  color: #ffffff;
+}
+
+.month-cal td.cal-sunday {
+  background: #581c87;
+  border-color: #581c87;
+  color: #ffffff;
+}
+
+.month-cal td.cal-today {
+  box-shadow: inset 0 0 0 2px #ffffff, inset 0 0 0 4px #1c1917;
+}
+
+.cal-empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.cal-closed-list,
+.cal-legend,
+.cal-invite {
+  margin: 0.6rem 0 0;
+}
+
+.cal-legend {
+  color: #1c1917;
+}
+
 .stack-link {
   display: flex;
   align-items: center;

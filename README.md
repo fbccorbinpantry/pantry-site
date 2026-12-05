@@ -16,7 +16,13 @@ Change the words inside the quotes. Keep the quotes. Every page reads this file.
 - `openTime` — when we open, 24-hour Eastern time, such as 12:00
 - `closeTime` — when we close, 24-hour Eastern time, such as 14:00
 
-`hours`, `openTime`, and `closeTime` must match. The home page countdown uses `openTime` and `closeTime`. Closings come from the pantry calendar, not from this file.
+`hours`, `openTime`, and `closeTime` must match. The home page countdown and calendar use `openTime` and `closeTime`. Closings come from the pantry calendar, not from this file.
+
+- `sundaySchool` — Sunday School time, such as 9:30 AM
+- `worship` — Sunday worship time, such as 10:30 AM
+- `churchUrl` — the church website, http://www.corbinfbc.org/
+
+Sunday School and worship must match the church weekly schedule. Everyone is welcome at the pantry whether or not they attend church.
 - `locationName` — the building name
 - `address` — street, city, state, and ZIP
 - `phone` — the phone number people call

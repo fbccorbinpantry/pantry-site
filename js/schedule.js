@@ -190,6 +190,205 @@
     };
   }
 
+  var FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var viewYear = 0;
+  var viewMonth = 0;
+  var latestFeed = null;
+
+  function ymdOf(year, month, day) {
+    var m = month < 10 ? "0" + month : String(month);
+    var d = day < 10 ? "0" + day : String(day);
+    return year + "-" + m + "-" + d;
+  }
+
+  function fullDate(ymd) {
+    return weekdayName(ymd) + ", " + FULL_MONTHS[Number(ymd.slice(5, 7)) - 1] + " " + Number(ymd.slice(8, 10));
+  }
+
+  function dayKind(year, month, day, byDate) {
+    var ymd = ymdOf(year, month, day);
+    var weekday = utcDate(ymd).getUTCDay();
+    var fromFeed = byDate[ymd];
+    if (weekday === 0) {
+      return { ymd: ymd, kind: "sunday", reason: "" };
+    }
+    if (weekday === 4) {
+      var fifth = day >= 29;
+      if (fifth) {
+        var fifthReason = fromFeed ? clipReason(fromFeed.reason) : "";
+        if (!fifthReason || fifthReason.toLowerCase() === "5th thursday") fifthReason = "5th Thursday";
+        return { ymd: ymd, kind: "closed", reason: fifthReason };
+      }
+      if (fromFeed && fromFeed.open === false) {
+        return { ymd: ymd, kind: "closed", reason: clipReason(fromFeed.reason) };
+      }
+      return { ymd: ymd, kind: "open", reason: "" };
+    }
+    return { ymd: ymd, kind: "plain", reason: "" };
+  }
+
+  function dayLabel(info, worship) {
+    var spoken = fullDate(info.ymd);
+    if (info.kind === "sunday") return spoken + ": worship " + worship;
+    if (info.kind === "open") return spoken + ": open";
+    if (info.kind === "closed") {
+      return info.reason ? spoken + ": closed, " + info.reason : spoken + ": closed";
+    }
+    return spoken;
+  }
+
+  function buildMonth(year, month, feed, now, worship) {
+    var byDate = {};
+    var days = cleanDays(feed);
+    for (var i = 0; i < days.length; i++) byDate[days[i].date] = days[i];
+    var count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    var pad = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+    var today = easternParts(now).ymd;
+    var worshipText = worship || "10:30 AM";
+    var cells = [];
+    var closed = [];
+    for (var blank = 0; blank < pad; blank++) cells.push(null);
+    for (var day = 1; day <= count; day++) {
+      var info = dayKind(year, month, day, byDate);
+      info.number = day;
+      info.today = info.ymd === today;
+      info.label = dayLabel(info, worshipText);
+      if (info.kind === "closed") closed.push(monthDay(info.ymd) + ": closed" + (info.reason ? ", " + info.reason : ""));
+      cells.push(info);
+    }
+    while (cells.length % 7 !== 0) cells.push(null);
+    var weeks = [];
+    for (var w = 0; w < cells.length; w += 7) weeks.push(cells.slice(w, w + 7));
+    return {
+      caption: FULL_MONTHS[month - 1] + " " + year,
+      weeks: weeks,
+      closed: closed
+    };
+  }
+
+  function legendText(data) {
+    var range = formatRange(data.openTime, data.closeTime) || "noon to 2 PM";
+    var school = data.sundaySchool || "9:30 AM";
+    var worship = data.worship || "10:30 AM";
+    return "Green = open, " + range + ". Red = closed. Purple = Sunday worship. Sunday School " + school + ", Worship " + worship + ".";
+  }
+
+  function markChar(kind) {
+    if (kind === "open") return "✓";
+    if (kind === "closed") return "✕";
+    return "";
+  }
+
+  function crossIcon() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.className.baseVal = "cal-cross";
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M8 1.5v13M3 5.5h10");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function ensureView() {
+    if (viewYear) return;
+    var parts = easternParts(nowDate());
+    viewYear = Number(parts.year);
+    viewMonth = Number(parts.month);
+  }
+
+  function renderCalendar() {
+    var body = document.getElementById("cal-body");
+    var caption = document.getElementById("cal-caption");
+    var closedList = document.getElementById("cal-closed");
+    var legend = document.getElementById("cal-legend");
+    var prev = document.getElementById("cal-prev");
+    var next = document.getElementById("cal-next");
+    if (!body) return;
+    ensureView();
+    var data = window.PANTRY || {};
+    var model = buildMonth(viewYear, viewMonth, latestFeed, nowDate(), data.worship);
+    if (caption) caption.textContent = model.caption;
+    body.textContent = "";
+    for (var w = 0; w < model.weeks.length; w++) {
+      var row = document.createElement("tr");
+      for (var c = 0; c < model.weeks[w].length; c++) {
+        var info = model.weeks[w][c];
+        var cell = document.createElement("td");
+        if (!info) {
+          cell.className = "cal-empty";
+          cell.setAttribute("aria-hidden", "true");
+          row.appendChild(cell);
+          continue;
+        }
+        cell.className = "cal-" + info.kind + (info.today ? " cal-today" : "");
+        var hidden = document.createElement("span");
+        hidden.className = "visually-hidden";
+        hidden.textContent = info.label;
+        cell.appendChild(hidden);
+        var face = document.createElement("span");
+        face.className = "cal-face";
+        face.setAttribute("aria-hidden", "true");
+        var num = document.createElement("span");
+        num.className = "cal-num";
+        num.textContent = String(info.number);
+        face.appendChild(num);
+        if (info.kind === "sunday") {
+          face.appendChild(crossIcon());
+          var word = document.createElement("span");
+          word.className = "cal-word";
+          word.textContent = "Worship";
+          face.appendChild(word);
+        } else if (markChar(info.kind)) {
+          var mark = document.createElement("span");
+          mark.className = "cal-mark";
+          mark.textContent = markChar(info.kind);
+          face.appendChild(mark);
+        }
+        cell.appendChild(face);
+        row.appendChild(cell);
+      }
+      body.appendChild(row);
+    }
+    if (closedList) {
+      closedList.textContent = "";
+      for (var i = 0; i < model.closed.length; i++) {
+        var item = document.createElement("li");
+        item.textContent = model.closed[i];
+        closedList.appendChild(item);
+      }
+    }
+    if (legend) legend.textContent = legendText(data);
+    var current = easternParts(nowDate());
+    var atNow = viewYear === Number(current.year) && viewMonth === Number(current.month);
+    if (prev) prev.disabled = atNow;
+    if (next) next.disabled = false;
+  }
+
+  function shiftMonth(step) {
+    ensureView();
+    viewMonth += step;
+    if (viewMonth > 12) {
+      viewMonth = 1;
+      viewYear += 1;
+    }
+    if (viewMonth < 1) {
+      viewMonth = 12;
+      viewYear -= 1;
+    }
+    var current = easternParts(nowDate());
+    if (viewYear < Number(current.year) || (viewYear === Number(current.year) && viewMonth < Number(current.month))) {
+      viewYear = Number(current.year);
+      viewMonth = Number(current.month);
+    }
+    renderCalendar();
+  }
+
   function regularLine(openTime, closeTime) {
     var range = formatRange(openTime, closeTime);
     if (!range) return "";
@@ -282,6 +481,7 @@
       if (status && data.hours) status.textContent = data.hours;
       if (regular) regular.hidden = true;
       if (upcoming) upcoming.hidden = true;
+      renderCalendar();
       return;
     }
 
@@ -331,18 +531,22 @@
       }
       upcoming.hidden = result.upcoming.length === 0;
     }
+    renderCalendar();
   }
 
   function load(force) {
     var cached = force ? null : readCache();
     if (cached) {
+      latestFeed = cached;
       render(cached);
       return Promise.resolve(cached);
     }
     return fetchSchedule().then(function (feed) {
+      latestFeed = feed;
       render(feed);
       return feed;
     }).catch(function () {
+      latestFeed = null;
       render(null);
       return null;
     });
@@ -353,7 +557,8 @@
     formatRange: formatRange,
     easternParts: easternParts,
     describe: describe,
-    regularLine: regularLine
+    regularLine: regularLine,
+    buildMonth: buildMonth
   };
 
   if (!document.getElementById("next-service")) return;
@@ -365,6 +570,11 @@
   var faq = document.getElementById("hours-faq");
   var rule = regularLine(data.openTime, data.closeTime);
   if (faq && rule) faq.textContent = rule;
+  renderCalendar();
+  var prevButton = document.getElementById("cal-prev");
+  var nextButton = document.getElementById("cal-next");
+  if (prevButton) prevButton.addEventListener("click", function () { shiftMonth(-1); });
+  if (nextButton) nextButton.addEventListener("click", function () { shiftMonth(1); });
 
   load(false);
   setInterval(function () {

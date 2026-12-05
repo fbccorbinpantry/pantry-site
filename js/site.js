@@ -19,6 +19,10 @@
       if (data.mapsUrl) el.setAttribute("href", data.mapsUrl);
       continue;
     }
+    if (key === "church") {
+      if (el.tagName === "A" && data.churchUrl) el.setAttribute("href", data.churchUrl);
+      continue;
+    }
     if (!Object.prototype.hasOwnProperty.call(text, key)) continue;
     el.textContent = text[key];
     if (el.tagName === "A" && key === "phone") {
