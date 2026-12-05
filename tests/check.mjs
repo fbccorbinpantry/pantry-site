@@ -179,12 +179,19 @@ try {
   await mkdir(artifacts, { recursive: true });
 
   const homeHtml = await readFile(path.join(root, "index.html"), "utf8");
-  const visibleHome = homeHtml.replace(/<!--[\s\S]*?-->/g, "");
-  check(homeHtml.includes("TODO: Donate button"), "donate TODO is in the home page");
-  check(homeHtml.includes("TODO: Add one or two photos"), "photo TODO is in the home page");
-  check(!/donate/i.test(visibleHome), "donate control is not shown to visitors");
+  const signupHtml = await readFile(path.join(root, "signup/index.html"), "utf8");
+  const recipesHtml = await readFile(path.join(root, "recipes/index.html"), "utf8");
+  const robots = await readFile(path.join(root, "robots.txt"), "utf8");
+  check(homeHtml.includes('content="noindex, nofollow"'), "home asks search engines to stay away");
+  check(signupHtml.includes('content="noindex, nofollow"'), "sign-up asks search engines to stay away");
+  check(recipesHtml.includes('content="noindex, nofollow"'), "recipes asks search engines to stay away");
+  check(/Disallow:\s*\//.test(robots), "robots.txt disallows the whole site");
+  check(!homeHtml.includes("Pictures of the pantry will be added here"), "photo placeholder is gone");
+  check(homeHtml.includes("Inside the pantry"), "gallery heading is on the home page");
+  check(homeHtml.includes("fetchpriority=\"high\""), "hero image loads first");
+  check((homeHtml.match(/fetchpriority="high"/g) || []).length === 1, "only the hero is high priority");
   check(!/fonts\.google|googletagmanager|google-analytics|cdn\./i.test(homeHtml), "home page has no third-party hosts");
-  check(!/<iframe/i.test(homeHtml + await readFile(path.join(root, "signup/index.html"), "utf8") + await readFile(path.join(root, "recipes/index.html"), "utf8")), "no embedded map");
+  check(!/<iframe/i.test(homeHtml + signupHtml + recipesHtml), "no embedded map");
 
   const recipesFile = JSON.parse(await readFile(path.join(root, "data/recipes.json"), "utf8"));
   check(Array.isArray(recipesFile) && recipesFile.length === 0, "recipes.json ships empty");
@@ -210,10 +217,21 @@ try {
 
   async function open(pathname, mode) {
     const page = await context.newPage();
+    const files = [];
+    page.on("response", async (response) => {
+      try {
+        const url = new URL(response.url());
+        if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") return;
+        const body = await response.body();
+        files.push({ path: url.pathname, bytes: body.length });
+      } catch (error) {
+        /* body already consumed or request aborted */
+      }
+    });
     const traffic = await arm(page, mode);
     await page.goto(base + pathname, { waitUntil: "load" });
     await prepare(page);
-    return { page, traffic };
+    return { page, traffic, files };
   }
 
   const home = await open("/", "block");
@@ -244,10 +262,50 @@ try {
   check(homeText.includes("food pantry card"), "what to bring is on the page");
   check(homeText.includes("volunteer at the window"), "first visit help is on the page");
   check((await home.page.locator("a.button[href='/signup']").count()) >= 1, "sign-up button points at /signup");
+  check((await home.page.locator("#donate-slot a").count()) === 0, "empty donate URL is not a link");
+  check((await home.page.locator("#donate-slot button").innerText()) === "Donate: coming soon", "donate says coming soon");
+  check(await home.page.locator("#donate-slot button").isDisabled(), "donate button cannot be clicked");
+  check((await home.page.locator(".hero img").getAttribute("alt")).includes("vegetables and fruit"), "hero alt text");
+  check((await home.page.locator(".gallery img").count()) === 5, "gallery has the other five photos");
+  const lazy = await home.page.locator(".gallery img").evaluateAll((imgs) => imgs.every((img) => img.getAttribute("loading") === "lazy" && img.getAttribute("decoding") === "async" && img.alt.trim().length > 10));
+  check(lazy, "gallery images are lazy and have alt text");
+  await home.page.locator(".hero img").evaluate((img) => img.decode());
   await noOverflow(home.page, "home 375");
   await fontAndTargets(home.page, "home");
   await axe(home.page, "home");
-  await home.page.screenshot({ path: path.join(artifacts, "home_375.png"), fullPage: true });
+  await home.page.screenshot({ path: path.join(artifacts, "home_hero_375.png") });
+  const galleryImages = home.page.locator(".gallery img");
+  const galleryCount = await galleryImages.count();
+  for (let i = 0; i < galleryCount; i++) {
+    await galleryImages.nth(i).scrollIntoViewIfNeeded();
+    await galleryImages.nth(i).evaluate((img) => img.decode());
+  }
+  await home.page.evaluate(() => window.scrollTo(0, 0));
+  const galleryBox = await home.page.locator(".gallery").boundingBox();
+  check(!!galleryBox, "gallery is on the page");
+  if (galleryBox) {
+    await home.page.screenshot({
+      path: path.join(artifacts, "home_gallery_loaded_375.png"),
+      fullPage: true,
+      clip: {
+        x: 0,
+        y: Math.max(0, galleryBox.y - 8),
+        width: 375,
+        height: Math.min(galleryBox.height + 32, 3600)
+      }
+    });
+  }
+  await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
+  await home.page.screenshot({ path: path.join(artifacts, "home_donate_375.png") });
+  const firstView = home.files.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
+  const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
+  console.log("first-view bytes:", weight);
+  firstView
+    .sort((a, b) => b.bytes - a.bytes)
+    .forEach((file) => console.log(`  ${file.bytes}\t${file.path}`));
+  check(weight > 0 && weight < 250000, `first view stays light (${weight} bytes)`);
+  check(firstView.some((file) => file.path.includes("produce-room-800.webp")), "phone hero is the small WebP");
+  check(!firstView.some((file) => file.path.includes("produce-room-1600")), "phone did not need the large hero");
   check(home.traffic.posts.length === 0 && home.traffic.blocked.length === 0, "home did not call Google");
   await home.page.close();
 

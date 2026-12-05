@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="description" content="The food pantry of First Baptist Church in Corbin, Kentucky. See hours, the address, and how to sign up.">
   <meta name="theme-color" content="#14532d">
   <title>First Baptist Food Pantry | Corbin, KY</title>
@@ -29,7 +30,26 @@
       <h1>First Baptist Food Pantry</h1>
       <p class="ministry">a ministry of First Baptist Church</p>
       <p class="welcome">You are welcome here.</p>
+    </div>
 
+    <figure class="hero">
+      <picture>
+        <source
+          type="image/webp"
+          srcset="/images/produce-room-800.webp 800w, /images/produce-room-1600.webp 1600w"
+          sizes="100vw">
+        <img
+          src="/images/produce-room-800.jpg"
+          srcset="/images/produce-room-800.jpg 800w, /images/produce-room-1600.jpg 1600w"
+          sizes="100vw"
+          width="1200"
+          height="1600"
+          alt="Tables of fresh vegetables and fruit set out in the pantry room."
+          fetchpriority="high">
+      </picture>
+    </figure>
+
+    <div class="wrap">
       <section>
         <h2>Hours</h2>
         <p class="hours-big" data-pantry="hours"></p>
@@ -55,6 +75,9 @@
         <h2>About us</h2>
         <p>The pantry has served the Corbin community since 1990. Each year we serve about 1,100 families. That is about 2,000 people.</p>
         <p>There is a Blessing Box on Laurel Avenue near the Family Life Center. Anyone can take what they need or give what they can.</p>
+        <div id="donate-slot" class="donate-slot">
+          <button type="button" class="button donate-soon" disabled aria-disabled="true">Donate: coming soon</button>
+        </div>
       </section>
 
       <section>
@@ -102,21 +125,41 @@
 
       <p><a class="button" href="/signup">New here? Sign up</a></p>
 
-      <div class="photo-slot">
-        <!--
-          TODO: Add one or two photos here later.
-          Use real photos of the pantry or the building only.
-          No stock photos. No photos of people.
-        -->
-        <p>Pictures of the pantry will be added here.</p>
-      </div>
-
-      <!--
-        TODO: Donate button
-        The church donation URL is not confirmed yet.
-        Do not add a link until that URL is confirmed.
-        Link nothing for now.
-      -->
+      <section class="gallery" aria-labelledby="gallery-heading">
+        <h2 id="gallery-heading">Inside the pantry</h2>
+        <ul class="gallery-list">
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/grocery-bags-800.webp 800w, /images/grocery-bags-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/grocery-bags-800.jpg" srcset="/images/grocery-bags-800.jpg 800w, /images/grocery-bags-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="Rows of packed paper grocery bags on wooden carts, ready to hand out." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/milk-fridge-800.webp 800w, /images/milk-fridge-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/milk-fridge-800.jpg" srcset="/images/milk-fridge-800.jpg 800w, /images/milk-fridge-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="An open fridge full of gallons of white and chocolate milk." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/bread-table-800.webp 800w, /images/bread-table-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/bread-table-800.jpg" srcset="/images/bread-table-800.jpg 800w, /images/bread-table-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1026" height="1600" alt="A table of bread, rolls, and baked goods, with shelves and a big steel fridge behind it." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/walk-in-fridge-800.webp 800w, /images/walk-in-fridge-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/walk-in-fridge-800.jpg" srcset="/images/walk-in-fridge-800.jpg 800w, /images/walk-in-fridge-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="A large steel fridge with two doors that keeps food cold." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/carts-room-800.webp 800w, /images/carts-room-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/carts-room-800.jpg" srcset="/images/carts-room-800.jpg 800w, /images/carts-room-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="Shopping carts lined up next to carts of grocery bags and shelves of food." loading="lazy" decoding="async">
+            </picture>
+          </li>
+        </ul>
+      </section>
     </div>
   </main>
   <footer class="site-footer">

@@ -18,6 +18,7 @@ Change the words inside the quotes. Keep the quotes. Every page reads this file.
 - `phone` — the phone number people call
 - `email` — the pantry email
 - `counties` — the counties we serve
+- `donateUrl` — the church giving page, or leave it empty
 
 Counties look like this:
 
@@ -61,11 +62,31 @@ The form address is the `SIGNUP_URL` line at the top of `js/signup.js`. Change t
 
 ## Donate button
 
-Not ready yet. In `index.html`, find `TODO: Donate button`. Add a button only after the church confirms the donation link. Do not guess a link. Do not link anything until then.
+To turn on the Donate button, paste the church's giving page link into `donateUrl` in `js/pantry-data.js`.
+
+Leave `donateUrl` empty until that link is ready. The button then says "Donate: coming soon" and cannot be clicked. This website never takes money. Gifts go through First Baptist Church.
 
 ## Photos
 
-In `index.html`, find `TODO: Add one or two photos`. That spot is for one or two real photos of the pantry or the building. No stock photos. No photos of people.
+Photos of the pantry live in the `images/` folder. The home page shows them. Alt text for the photos that are there now is in `images/ALT-TEXT.md`.
+
+To add or replace a photo:
+
+1. Use a real photo of the pantry or the building. No photos of people. No client names, phone numbers, or other private info.
+2. Resize the long side to about 1600 pixels. Also save a smaller copy with the long side about 800 pixels.
+3. Save a JPG and a WebP of each size. Name them like `produce-room-1600.jpg` and `produce-room-800.webp`.
+4. Strip location data and other hidden info from the file before you add it. A phone photo often stores where it was taken.
+5. Put the files in `images/`.
+6. On the home page (`index.html`), point the picture at the new files and write a short alt text that says what is in the photo.
+
+## Before the site goes public
+
+Church leaders still need to approve this site. Search engines are asked not to list it.
+
+At launch, remove both of these:
+
+- The line `<meta name="robots" content="noindex, nofollow">` on every page (`index.html`, `signup/index.html`, and `recipes/index.html`)
+- The file `robots.txt` (it says `Disallow: /`)
 
 ## Pages
 

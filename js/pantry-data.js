@@ -9,7 +9,8 @@ window.PANTRY = {
   address: "401 N. Laurel Ave, Corbin, KY 40701",
   phone: "606-528-4738",
   email: "fbccorbinpantry@gmail.com",
-  counties: ["Knox", "Whitley", "Laurel"]
+  counties: ["Knox", "Whitley", "Laurel"],
+  donateUrl: ""
 };
 
 /* STOP. You do not need to change anything below this line. */

@@ -28,4 +28,40 @@
       el.setAttribute("href", data.emailHref || "#email");
     }
   }
+
+  var donateSlot = document.getElementById("donate-slot");
+  if (donateSlot) renderDonate(donateSlot, data);
+
+  function renderDonate(slot, facts) {
+    var raw = String(facts.donateUrl || "").trim();
+    var safe = /^https?:\/\//i.test(raw) ? raw : "";
+    slot.textContent = "";
+
+    if (!safe) {
+      var soon = document.createElement("button");
+      soon.type = "button";
+      soon.className = "button donate-soon";
+      soon.disabled = true;
+      soon.setAttribute("aria-disabled", "true");
+      soon.textContent = "Donate: coming soon";
+      slot.appendChild(soon);
+      return;
+    }
+
+    var note = document.createElement("p");
+    note.className = "donate-note";
+    note.textContent = "Gifts go through First Baptist Church.";
+    var link = document.createElement("a");
+    link.className = "button";
+    link.href = safe;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Donate";
+    var hint = document.createElement("span");
+    hint.className = "visually-hidden";
+    hint.textContent = " (opens in a new tab)";
+    link.appendChild(hint);
+    slot.appendChild(note);
+    slot.appendChild(link);
+  }
 })();
