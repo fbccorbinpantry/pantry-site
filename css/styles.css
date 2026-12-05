@@ -243,6 +243,20 @@ main .wrap:first-child {
   color: #44403c;
 }
 
+#next-service-upcoming h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+#next-service-upcoming ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+#next-service-upcoming li {
+  margin: 0.35rem 0;
+}
+
 .stack-link {
   display: flex;
   align-items: center;

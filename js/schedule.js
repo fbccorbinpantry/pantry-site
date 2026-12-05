@@ -94,6 +94,15 @@
     return text.slice(0, 60).trim();
   }
 
+  function upcomingLabel(day) {
+    var when = monthDay(day.date);
+    if (day.open) return when;
+    var reason = clipReason(day.reason);
+    if (!reason) return when + ": closed";
+    if (reason.toLowerCase() === "5th thursday") return when + ": closed (5th Thursday)";
+    return when + ": closed (" + reason + ")";
+  }
+
   function closedLine(day) {
     var when = monthDay(day.date);
     var reason = clipReason(day.reason);
@@ -164,14 +173,9 @@
     }
 
     var upcoming = [];
-    for (var u = 0; u < days.length && upcoming.length < 4; u++) {
-      if (days[u].date < parts.ymd) continue;
-      var label = monthDay(days[u].date) + " – " + (days[u].open ? "Open" : "Closed");
-      if (!days[u].open) {
-        var why = clipReason(days[u].reason);
-        if (why) label += " – " + (why.toLowerCase() === "5th thursday" ? "5th Thursday" : why);
-      }
-      upcoming.push(label);
+    for (var u = 0; u < days.length && upcoming.length < 3; u++) {
+      if (days[u].date <= next.date) continue;
+      upcoming.push(upcomingLabel(days[u]));
     }
 
     return {

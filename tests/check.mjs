@@ -90,19 +90,27 @@ const EXAMPLE_RECIPE = {
 
 const EXAMPLE_GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+const LIVE_SCHEDULE = {
+  tz: "America/New_York",
+  generated: "2026-12-04T23:57:19-05:00",
+  calendar: true,
+  days: [
+    { date: "2026-12-10", open: true },
+    { date: "2026-12-17", open: true },
+    { date: "2026-12-24", open: true },
+    { date: "2026-12-31", open: false, reason: "5th Thursday" },
+    { date: "2027-01-07", open: true }
+  ]
+};
+
 function scheduleMock(mode) {
-  if (mode === "schedule-next" || mode === "schedule-nocal") {
+  if (mode === "schedule-next") return LIVE_SCHEDULE;
+  if (mode === "schedule-nocal") {
     return {
-      tz: "America/New_York",
-      generated: "2026-12-04T15:00:00-05:00",
-      calendar: mode !== "schedule-nocal",
-      days: [
-        { date: "2026-12-10", open: true },
-        { date: "2026-12-17", open: true },
-        { date: "2026-12-24", open: false, reason: "Christmas Eve" },
-        { date: "2026-12-31", open: false, reason: "5th Thursday" },
-        { date: "2027-01-07", open: true }
-      ]
+      tz: LIVE_SCHEDULE.tz,
+      generated: LIVE_SCHEDULE.generated,
+      calendar: false,
+      days: LIVE_SCHEDULE.days
     };
   }
   return { ok: true, service: "pantry-signup" };
@@ -335,6 +343,7 @@ try {
   await home.page.locator("#next-service-heading").getByText("Open most Thursdays. Closed on the 5th Thursday").waitFor();
   check((await home.page.locator("#next-service-status").innerText()).includes("Thursdays, 12 to 2 PM"), "a bad schedule feed shows the hours line");
   check(!(await home.page.locator("#next-service").innerText()).includes("Next service:"), "a bad feed does not invent a service date");
+  check(await home.page.locator("#next-service-upcoming").isHidden(), "coming up is hidden when the list is empty");
   check(homeFacts.address === "401 N. Laurel Ave, Corbin, KY 40701", "address comes from the data file");
   check(homeFacts.phone === "606-528-4738", "phone comes from the data file");
   check(homeFacts.email === "fbccorbinpantry@gmail.com", "email comes from the data file");
@@ -418,6 +427,18 @@ try {
       nocal: at("2026-12-04T20:00:00Z", { calendar: false, days: [{ date: "2026-12-10", open: true }] }),
       none: api.describe({ ok: true, service: "pantry-signup" }, new Date("2026-12-04T20:00:00Z"), open, close),
       blank: at("2026-12-18T15:00:00Z", { calendar: true, days: [{ date: "2026-12-24", open: false, reason: "   " }, { date: "2027-01-07", open: true }] }),
+      live: api.describe({
+        tz: "America/New_York",
+        generated: "2026-12-04T23:57:19-05:00",
+        calendar: true,
+        days: [
+          { date: "2026-12-10", open: true },
+          { date: "2026-12-17", open: true },
+          { date: "2026-12-24", open: true },
+          { date: "2026-12-31", open: false, reason: "5th Thursday" },
+          { date: "2027-01-07", open: true }
+        ]
+      }, new Date("2026-12-04T23:57:19-05:00"), open, close),
       clocks: api.formatClock("12:00") + "|" + api.formatClock("14:00") + "|" + api.formatClock("09:30"),
       eastern: api.easternParts(new Date("2026-12-10T14:45:00Z"))
     };
@@ -437,6 +458,8 @@ try {
   check(scheduleCases.nocal.ok === true && scheduleCases.nocal.calendarMissing === true, "a missing calendar still has a next day");
   check(scheduleCases.none.ok === false, "a feed with no days does not invent a date");
   check(scheduleCases.blank.closed.indexOf("Closed Dec 24") !== -1, "a blank reason stays plain");
+  check(scheduleCases.live.date === "2026-12-10" && scheduleCases.live.countdown === "in 6 days", "the live feed shape still picks Dec 10");
+  check(scheduleCases.live.upcoming.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "coming up lists the Thursdays after the next service");
   const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
@@ -456,6 +479,8 @@ try {
   const nextService = await open("/", "schedule-next", "2026-12-04T20:00:00Z");
   await nextService.page.locator("#next-service-heading").getByText("Next service:").waitFor();
   await nextService.page.locator("#next-service-count").getByText("in 6 days").waitFor();
+  const comingUp = await nextService.page.locator("#next-service-upcoming li").allTextContents();
+  check(comingUp.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "the coming up list is on the page");
   const when = await nextService.page.locator("#next-service-heading time").evaluate((el) => ({
     text: el.textContent,
     datetime: el.getAttribute("datetime")
