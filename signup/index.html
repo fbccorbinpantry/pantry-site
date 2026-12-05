@@ -54,6 +54,8 @@
           </div>
           <input type="hidden" name="form_version" value="2">
           <input type="hidden" name="form_lang" id="form_lang" value="en">
+          <input type="hidden" name="address_verified" id="address_verified" value="unchecked">
+          <input type="hidden" name="zip4" id="zip4" value="">
 
           <fieldset class="step" data-step="1">
             <legend class="step-heading" tabindex="-1">About you</legend>
@@ -111,7 +113,7 @@
             </div>
             <div class="field">
               <label for="phone">Best phone number <span class="note" data-note="optional">(optional)</span></label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32">
               <p id="phone-error" class="field-error" hidden></p>
             </div>
           </fieldset>
@@ -199,6 +201,14 @@
               <label for="mailing_address">Mailing address (only if it is different) <span class="note" data-note="optional">(optional)</span></label>
               <input id="mailing_address" name="mailing_address" type="text" autocomplete="off" autocapitalize="words" maxlength="200">
               <p id="mailing_address-error" class="field-error" hidden></p>
+            </div>
+            <div id="address-check" class="address-check" hidden>
+              <p id="address-check-lead"></p>
+              <p id="address-check-street" class="easy-read" hidden></p>
+              <p id="address-check-place" class="easy-read" hidden></p>
+              <p id="address-check-unit" hidden></p>
+              <button type="button" class="button" id="address-primary"></button>
+              <button type="button" class="button button-secondary" id="address-secondary" hidden></button>
             </div>
           </fieldset>
 

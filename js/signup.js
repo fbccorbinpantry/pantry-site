@@ -4,11 +4,12 @@
 (function () {
   var SIGNUP_URL =
     "https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec";
+  var ADDRESS_CHECK_ENABLED = true;
 
   var currentLang = "en";
 
   function t() {
-    return window.signupStrings ? window.signupStrings(currentLang) : { errors: {}, steps: [], confirm: {}, labels: {}, options: {} };
+    return window.signupStrings ? window.signupStrings(currentLang) : { errors: {}, steps: [], confirm: {}, labels: {}, options: {}, addressCheck: {} };
   }
 
   function fillKeepingNote(el, text) {
@@ -118,7 +119,7 @@
   var MEMBER_KEYS = ["first", "last", "dob", "relationship", "gender"];
   var TOP_FIELDS = [
     "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
-    "street", "apt", "city", "state", "zip", "mailing_address",
+    "street", "apt", "city", "state", "zip", "mailing_address", "address_verified", "zip4",
     "household_size", "household_disability", "household_military",
     "income_monthly", "certify_read", "benefits", "other_concerns",
     "dietary", "cooks_holiday_meals",
@@ -236,9 +237,62 @@
     return digits;
   }
 
+  function paintPhone(digits) {
+    if (!digits) return "";
+    if (digits.length < 3) return "(" + digits;
+    var out = "(" + digits.slice(0, 3) + ")";
+    if (digits.length === 3) return out;
+    out += " " + digits.slice(3, Math.min(6, digits.length));
+    if (digits.length > 6) out += "-" + digits.slice(6, 10);
+    return out;
+  }
+
+  function formatPhone(value, previous) {
+    var raw = String(value || "");
+    var prev = String(previous || "");
+    if (prev && raw === prev.slice(0, -1) && /[\s()\-]/.test(prev.charAt(prev.length - 1))) {
+      raw = raw.slice(0, -1);
+    }
+    var digits = raw.replace(/\D/g, "");
+    if (digits.length > 1 && digits.charAt(0) === "1") digits = digits.slice(1);
+    digits = digits.slice(0, 10);
+    if (digits === "1") return "1";
+    return paintPhone(digits);
+  }
+
   function phoneOk(value) {
     if (!String(value || "").trim()) return true;
-    return cleanPhone(value).length === 10;
+    var digits = cleanPhone(value);
+    if (!digits) return true;
+    return digits.length === 10;
+  }
+
+  function looseAddress(value) {
+    return String(value || "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function suggestionDiffers(typed, suggestion) {
+    var offer = suggestion || {};
+    var typedZip = String(typed.zip || "").replace(/\D/g, "").slice(0, 5);
+    return looseAddress(typed.street) !== looseAddress(offer.street)
+      || looseAddress(typed.apt) !== looseAddress(offer.apt)
+      || looseAddress(typed.city) !== looseAddress(offer.city)
+      || looseAddress(typed.state) !== looseAddress(offer.state)
+      || typedZip !== String(offer.zip5 || "");
+  }
+
+  function titleWord(word) {
+    var lower = String(word || "").toLowerCase();
+    if (!lower) return "";
+    if ({ n: 1, s: 1, e: 1, w: 1, ne: 1, nw: 1, se: 1, sw: 1 }[lower]) return lower.toUpperCase();
+    return lower.split("-").map(function (part) {
+      if (!part) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    }).join("-");
+  }
+
+  function titleAddress(value) {
+    return String(value || "").trim().replace(/\s+/g, " ").split(" ").map(titleWord).filter(Boolean).join(" ");
   }
 
   function parseIncome(value) {
@@ -265,7 +319,14 @@
     dobIssue: dobIssue,
     formatDob: formatDob,
     cleanPhone: cleanPhone,
+    formatPhone: formatPhone,
     phoneOk: phoneOk,
+    suggestionDiffers: suggestionDiffers,
+    titleAddress: titleAddress,
+    setAddressCheck: function (on) {
+      ADDRESS_CHECK_ENABLED = !!on;
+      return ADDRESS_CHECK_ENABLED;
+    },
     parseIncome: parseIncome,
     joinChecks: joinChecks
   };
@@ -764,9 +825,43 @@
     markFieldError({ name: el.name, message: message });
   }
 
+  function applyPhoneFormat(el) {
+    var prev = el._phonePrev || "";
+    var original = el.value;
+    var start = typeof el.selectionStart === "number" ? el.selectionStart : original.length;
+    var atEnd = start === original.length && el.selectionEnd === original.length;
+    var digitsBefore = String(original).slice(0, start).replace(/\D/g, "").length;
+    var next = formatPhone(original, prev);
+    el._phonePrev = next;
+    if (el.value !== next) el.value = next;
+    if (!el.setSelectionRange) return;
+    if (atEnd) {
+      el.setSelectionRange(next.length, next.length);
+      return;
+    }
+    var pos = 0;
+    var seen = 0;
+    while (pos < next.length && seen < digitsBefore) {
+      if (/\d/.test(next.charAt(pos))) seen += 1;
+      pos += 1;
+    }
+    el.setSelectionRange(pos, pos);
+  }
+
+  function checkPhoneField(el) {
+    if (!el || el.id !== "phone") return;
+    var digits = cleanPhone(el.value);
+    if (!String(el.value || "").trim() || !digits || digits.length === 10) {
+      clearFieldError("phone");
+      return;
+    }
+    markFieldError({ name: "phone", message: t().errors.phone });
+  }
+
   form.addEventListener("input", function (event) {
     var target = event.target;
     if (isDobField(target)) applyDobFormat(target);
+    if (target && target.id === "phone") applyPhoneFormat(target);
     var name = target && target.name;
     if (name) clearFieldError(name);
     updateSkip();
@@ -774,6 +869,7 @@
 
   form.addEventListener("focusout", function (event) {
     checkDobField(event.target);
+    checkPhoneField(event.target);
   });
 
   form.addEventListener("change", function (event) {
@@ -783,20 +879,245 @@
     updateSkip();
   });
 
+  var addressBusy = false;
+  var addressCardMode = "";
+  var addressSuggestion = null;
+  var addressDpv = "";
+  var settledKey = "";
+
+  function addressKey() {
+    return [fieldValue("street"), fieldValue("apt"), fieldValue("city"), fieldValue("state"), fieldValue("zip")].join("|");
+  }
+
+  function setAddressStatus(status, zip4) {
+    var statusEl = document.getElementById("address_verified");
+    var zip4El = document.getElementById("zip4");
+    if (statusEl) statusEl.value = status;
+    if (zip4El) zip4El.value = zip4 || "";
+    settledKey = addressKey();
+  }
+
+  function hideAddressCard() {
+    addressCardMode = "";
+    addressSuggestion = null;
+    addressDpv = "";
+    var card = document.getElementById("address-check");
+    if (card) card.hidden = true;
+    if (nextButton && current !== 6) nextButton.hidden = false;
+  }
+
+  function showAddressCard(mode, suggestion, dpv) {
+    addressCardMode = mode;
+    addressSuggestion = suggestion || null;
+    if (arguments.length > 2) addressDpv = dpv || "";
+    var copy = t().addressCheck || {};
+    var card = document.getElementById("address-check");
+    var lead = document.getElementById("address-check-lead");
+    var streetLine = document.getElementById("address-check-street");
+    var placeLine = document.getElementById("address-check-place");
+    var unitLine = document.getElementById("address-check-unit");
+    var primary = document.getElementById("address-primary");
+    var secondary = document.getElementById("address-secondary");
+    if (!card || !lead || !primary) return;
+    if (mode === "suggestion" && suggestion) {
+      var zip = suggestion.zip5 || "";
+      if (suggestion.zip4) zip = zip ? zip + "-" + suggestion.zip4 : suggestion.zip4;
+      var city = titleAddress(suggestion.city || "");
+      var state = String(suggestion.state || "").toUpperCase();
+      var place = [city, state].filter(Boolean).join(", ");
+      if (zip) place = place ? place + " " + zip : zip;
+      lead.textContent = copy.found || "";
+      if (streetLine) {
+        var streetText = titleAddress(suggestion.street || "");
+        var aptText = titleAddress(suggestion.apt || "");
+        if (aptText) streetText = streetText ? streetText + ", " + aptText : aptText;
+        streetLine.textContent = streetText;
+        streetLine.hidden = !streetText;
+      }
+      if (placeLine) {
+        placeLine.textContent = place;
+        placeLine.hidden = !place;
+      }
+      if (unitLine) {
+        unitLine.hidden = addressDpv !== "D";
+        unitLine.textContent = addressDpv === "D" ? (copy.unit || "") : "";
+      }
+      primary.textContent = copy.use || "";
+      if (secondary) {
+        secondary.hidden = false;
+        secondary.textContent = copy.keep || "";
+      }
+    } else {
+      lead.textContent = copy.missing || "";
+      if (streetLine) {
+        streetLine.textContent = "";
+        streetLine.hidden = true;
+      }
+      if (placeLine) {
+        placeLine.textContent = "";
+        placeLine.hidden = true;
+      }
+      if (unitLine) {
+        unitLine.textContent = "";
+        unitLine.hidden = true;
+      }
+      primary.textContent = copy.continue || "";
+      if (secondary) secondary.hidden = true;
+    }
+    card.hidden = false;
+    if (nextButton) nextButton.hidden = true;
+    if (card.scrollIntoView) card.scrollIntoView();
+    if (primary.focus) primary.focus();
+  }
+
+  function advance() {
+    clearAllErrors();
+    hideAddressCard();
+    if (current < 6) showStep(current + 1, true);
+  }
+
+  function verifyAddress() {
+    var params = new URLSearchParams();
+    params.set("action", "verify_address");
+    params.set("street", fieldValue("street"));
+    params.set("apt", fieldValue("apt"));
+    params.set("city", fieldValue("city"));
+    params.set("state", fieldValue("state"));
+    params.set("zip", fieldValue("zip"));
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      if (controller) controller.abort();
+    }, 5000);
+    var options = controller ? { signal: controller.signal } : undefined;
+    return fetch(SIGNUP_URL + "?" + params.toString(), options).then(function (response) {
+      return response.json();
+    }).then(function (data) {
+      clearTimeout(timer);
+      return data;
+    }, function () {
+      clearTimeout(timer);
+      return null;
+    });
+  }
+
+  function typedAddress() {
+    return {
+      street: fieldValue("street"),
+      apt: fieldValue("apt"),
+      city: fieldValue("city"),
+      state: fieldValue("state"),
+      zip: fieldValue("zip")
+    };
+  }
+
+  function setNamed(name, value) {
+    var el = form.elements[name];
+    if (!el || isRadioList(el)) return;
+    el.value = value == null ? "" : String(value);
+  }
+
+  function useSuggestion() {
+    var suggestion = addressSuggestion || {};
+    setNamed("street", titleAddress(suggestion.street || ""));
+    if (suggestion.apt) setNamed("apt", titleAddress(suggestion.apt));
+    setNamed("city", titleAddress(suggestion.city || ""));
+    if (suggestion.state) setNamed("state", String(suggestion.state).toUpperCase());
+    var zip = suggestion.zip5 || "";
+    if (suggestion.zip4) zip = zip ? zip + "-" + suggestion.zip4 : suggestion.zip4;
+    setNamed("zip", zip);
+    setAddressStatus("usps", suggestion.zip4 || "");
+    advance();
+  }
+
+  function releaseNext() {
+    addressBusy = false;
+    if (nextButton) {
+      nextButton.disabled = false;
+      nextButton.setAttribute("aria-busy", "false");
+    }
+  }
+
+  function maybeVerifyAddress() {
+    var street = fieldValue("street");
+    var city = fieldValue("city");
+    var state = fieldValue("state");
+    var zip = fieldValue("zip");
+    if (!ADDRESS_CHECK_ENABLED || !street || !city || !state || !zip) {
+      setAddressStatus("unchecked", "");
+      advance();
+      return;
+    }
+    if (addressKey() === settledKey) {
+      advance();
+      return;
+    }
+    addressBusy = true;
+    if (nextButton) {
+      nextButton.disabled = true;
+      nextButton.setAttribute("aria-busy", "true");
+    }
+    verifyAddress().then(function (data) {
+      releaseNext();
+      if (!data || data.ok !== true || data.usps === "error" || data.usps === "skipped") {
+        setAddressStatus("unchecked", "");
+        advance();
+        return;
+      }
+      var suggestion = data.suggestion;
+      if (data.match === true && suggestion) {
+        var needsUnit = data.dpv === "D";
+        if (suggestionDiffers(typedAddress(), suggestion) || needsUnit) {
+          showAddressCard("suggestion", suggestion, data.dpv);
+          return;
+        }
+        setAddressStatus("usps", suggestion.zip4 || "");
+        advance();
+        return;
+      }
+      showAddressCard("missing");
+    });
+  }
+
   if (nextButton) {
     nextButton.addEventListener("click", function () {
+      if (addressBusy) return;
       var errors = validateStep(current);
       if (errors.length) {
         showErrors(errors);
         return;
       }
-      clearAllErrors();
-      if (current < 6) showStep(current + 1, true);
+      if (current === 2) {
+        maybeVerifyAddress();
+        return;
+      }
+      advance();
+    });
+  }
+
+  var addressPrimary = document.getElementById("address-primary");
+  var addressSecondary = document.getElementById("address-secondary");
+  if (addressPrimary) {
+    addressPrimary.addEventListener("click", function () {
+      if (addressCardMode === "suggestion") useSuggestion();
+      else {
+        setAddressStatus("not_found", "");
+        advance();
+      }
+    });
+  }
+  if (addressSecondary) {
+    addressSecondary.addEventListener("click", function () {
+      setAddressStatus("kept", "");
+      advance();
     });
   }
 
   if (backButton) {
     backButton.addEventListener("click", function () {
+      if (addressCardMode) {
+        hideAddressCard();
+        return;
+      }
       if (current > 1) showStep(current - 1, true);
     });
   }
@@ -832,8 +1153,11 @@
         showErrors(stepErrors);
         return;
       }
-      clearAllErrors();
-      showStep(current + 1, true);
+      if (current === 2) {
+        maybeVerifyAddress();
+        return;
+      }
+      advance();
       return;
     }
 
@@ -891,6 +1215,8 @@
     applyCopy();
     renumberMembers();
     showStep(current, false);
+    if (addressCardMode === "suggestion" && addressSuggestion) showAddressCard("suggestion", addressSuggestion);
+    else if (addressCardMode === "missing") showAddressCard("missing");
     try { localStorage.setItem("signupLang", currentLang); } catch (error) { /* storage off */ }
   }
 

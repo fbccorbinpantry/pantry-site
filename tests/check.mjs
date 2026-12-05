@@ -153,6 +153,90 @@ async function arm(page, mode) {
           body: JSON.stringify(recipeMock(url, mode))
         });
       }
+      if (url.searchParams.get("action") === "verify_address") {
+        const suggestion = {
+          street: "1 EXAMPLE STREET",
+          apt: "",
+          city: "CORBIN",
+          state: "KY",
+          zip5: "40701",
+          zip4: "1234"
+        };
+        if (mode === "address-match") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: true, usps: "ok", match: true, suggestion: suggestion, dpv: "Y", county: "Whitley", in_area: false })
+          });
+        }
+        if (mode === "address-same") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              usps: "ok",
+              match: true,
+              suggestion: { street: "1 EXAMPLE ST", apt: "", city: "CORBIN", state: "KY", zip5: "40701", zip4: "1234" },
+              dpv: "Y",
+              county: "Whitley",
+              in_area: true
+            })
+          });
+        }
+        if (mode === "address-unit") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              usps: "ok",
+              match: true,
+              suggestion: { street: "401 N LAUREL AVE", apt: "", city: "CORBIN", state: "KY", zip5: "40701", zip4: "1234" },
+              dpv: "D",
+              county: "Whitley",
+              in_area: true
+            })
+          });
+        }
+        if (mode === "address-miss") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: true, usps: "ok", match: false, suggestion: null, dpv: "", county: "Whitley", in_area: false })
+          });
+        }
+        if (mode === "address-skipped" || mode === "address-usps-error") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({
+              ok: true,
+              usps: mode === "address-skipped" ? "skipped" : "error",
+              match: false,
+              suggestion: null,
+              county: "Whitley",
+              in_area: false
+            })
+          });
+        }
+        if (mode === "address-junk") {
+          return route.fulfill({ status: 200, contentType: "text/plain", body: "not json" });
+        }
+        if (mode === "address-slow") {
+          await new Promise((resolve) => setTimeout(resolve, 6000));
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: true, match: false, county: "Whitley", in_area: false })
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false })
+        });
+      }
       posts.push({
         url: request.url(),
         method: request.method(),
@@ -264,6 +348,7 @@ async function fillExample(page, options = {}) {
   await page.locator("#city").fill("Corbin");
   await page.locator("#zip").fill("40701");
   await page.locator("#step-next").click();
+  await page.locator("#household_size").waitFor({ state: "visible" });
   await page.locator("#household_size").fill("2");
   await page.locator("#step-next").click();
   await page.locator("#step-next").click();
@@ -309,7 +394,7 @@ try {
   const signupNames = [...signupHtml.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map((match) => match[1]);
   const expectedNames = [
     "website", "form_version", "form_lang", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
-    "street", "apt", "city", "state", "zip", "mailing_address", "household_size", "household_disability", "household_military",
+    "street", "apt", "city", "state", "zip", "mailing_address", "address_verified", "zip4", "household_size", "household_disability", "household_military",
     "income_monthly", "certify_read", "benefits", "other_concerns", "dietary", "cooks_holiday_meals",
     "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
   ];
@@ -686,6 +771,22 @@ try {
       phone: api.cleanPhone("(606) 555-0100"),
       phoneLong: api.cleanPhone("1-606-555-0100"),
       phoneBad: api.phoneOk("555"),
+      phoneEmpty: api.phoneOk(""),
+      phoneFmt: api.formatPhone("6065284738"),
+      phonePaste: api.formatPhone("+1 606-528-4738"),
+      phoneBack: api.formatPhone("(606) 528", "(606) 528-"),
+      phoneSame: api.suggestionDiffers(
+        { street: "1  Example   St", apt: "", city: "Corbin", state: "KY", zip: "40701" },
+        { street: "1 EXAMPLE ST", apt: "", city: "CORBIN", state: "ky", zip5: "40701", zip4: "1234" }
+      ),
+      phoneDiff: api.suggestionDiffers(
+        { street: "1 Example St", apt: "", city: "Corbin", state: "KY", zip: "40701" },
+        { street: "1 EXAMPLE STREET", apt: "", city: "CORBIN", state: "KY", zip5: "40701", zip4: "1234" }
+      ),
+      titled: api.titleAddress("401 N LAUREL AVE"),
+      phoneEs: window.signupStrings("es").errors.phone,
+      foundEs: window.signupStrings("es").addressCheck.found,
+      unitEs: window.signupStrings("es").addressCheck.unit,
       income: api.parseIncome("$1,234.50").value,
       incomeBad: api.parseIncome("12.345").ok,
       joined: api.joinChecks(["WIC", "Food stamps"])
@@ -694,7 +795,11 @@ try {
   check(rules.badMonth === "month" && rules.leapNo === "day" && rules.leapYes === true && rules.april === "day" && rules.oldYear === "year" && rules.future === "future" && rules.todayOk === true && rules.accepted === true && rules.year1900 === true && rules.incomplete === "incomplete" && rules.empty === "", "birth dates check the month, the day, the year, and the future");
   check(rules.digits === "05/10/1985" && rules.pasted === "05/10/1985" && rules.partial === "05/10/" && rules.backspace === "0" && rules.clampMonth === "04/" && rules.clampDay === "12/04/" && rules.keepOne === "1" && rules.keepThree === "12/3" && rules.keepBad === "19/66/2044", "the birth date formatter adds slashes and handles paste and backspace");
   check(rules.monthEs === "Revise el mes. Debe ser del 01 al 12." && rules.dayEs === "Ese día no está en ese mes." && rules.yearEs === "Revise el año.", "Spanish birth date errors are in the language file");
-  check(rules.phone === "6065550100" && rules.phoneLong === "6065550100" && rules.phoneBad === false, "phone cleaning keeps 10 digits");
+  check(rules.phone === "6065550100" && rules.phoneLong === "6065550100" && rules.phoneBad === false && rules.phoneEmpty === true, "phone cleaning keeps 10 digits");
+  check(rules.phoneFmt === "(606) 528-4738" && rules.phonePaste === "(606) 528-4738" && rules.phoneBack === "(606) 52", "phone numbers format as they are typed, pasted, and deleted");
+  check(rules.phoneSame === false && rules.phoneDiff === true && rules.titled === "401 N Laurel Ave", "the same address ignores capitals, extra spaces, and ZIP+4");
+  check(rules.phoneEs === "Escriba un número de teléfono de 10 dígitos." && rules.foundEs === "Encontramos esta dirección:" && rules.unitEs === "¿Tiene un número de apartamento o unidad? Agréguelo arriba.", "Spanish phone and address text is in the language file");
+  check(signupJs.includes("var ADDRESS_CHECK_ENABLED = true"), "address check starts on");
   check(rules.income === 1234.5 && rules.incomeBad === false, "income parsing allows a dollar sign and commas");
   check(rules.joined === "WIC|Food stamps", "checked boxes join with a bar");
   check((await signup.page.locator("#city").inputValue()) === "Corbin", "city defaults to Corbin");
@@ -702,6 +807,8 @@ try {
   check((await signup.page.locator("#dob").getAttribute("type")) === "text" && (await signup.page.locator("#dob").getAttribute("inputmode")) === "numeric" && (await signup.page.locator("#dob").getAttribute("autocomplete")) === "bday", "the client's birth date uses a number keypad");
   check((await signup.page.locator("label[for='dob']").innerText()).includes("Birth date (MM/DD/YYYY)"), "the birth date label shows the format");
   check((await signup.page.locator("#dob").getAttribute("placeholder")) === "MM/DD/YYYY", "date placeholder");
+  const phoneField = signup.page.locator("#phone");
+  check((await phoneField.getAttribute("type")) === "tel" && (await phoneField.getAttribute("inputmode")) === "tel" && (await phoneField.getAttribute("autocomplete")) === "tel", "the phone field uses the phone keyboard");
   check((await signup.page.locator("#step-status").innerText()) === "Step 1 of 6: About you", "step 1 is showing");
   check(await signup.page.locator(".step[data-step='2']").isHidden(), "later steps stay hidden");
   const boxNames = await signup.page.locator("#benefits-group input[type='checkbox']").evaluateAll((els) => els.map((el) => el.getAttribute("name")));
@@ -728,6 +835,30 @@ try {
   await signup.page.locator("#dob").click();
   await signup.page.locator("#dob").press("4");
   check((await signup.page.locator("#dob").inputValue()) === "04/", "typing 4 in the month becomes 04/");
+  await signup.page.locator("#phone").click();
+  await signup.page.locator("#phone").pressSequentially("6065284738");
+  check((await signup.page.locator("#phone").inputValue()) === "(606) 528-4738", "typing a phone number adds the parentheses and dash");
+  await signup.page.locator("#phone").fill("+1 606-528-4738");
+  check((await signup.page.locator("#phone").inputValue()) === "(606) 528-4738", "pasting a phone number with a leading 1 is formatted");
+  await signup.page.locator("#dob").fill("");
+  await signup.page.locator("#phone").click();
+  await signup.page.setViewportSize({ width: 390, height: 844 });
+  await signup.page.locator("#phone").scrollIntoViewIfNeeded();
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_phone_390.png"), fullPage: false });
+  await signup.page.locator("#phone").press("Backspace");
+  check((await signup.page.locator("#phone").inputValue()) === "(606) 528-473", "backspace removes one phone digit");
+  await signup.page.locator("#phone").fill("555");
+  await signup.page.locator("#first_name").click();
+  check((await signup.page.locator("#phone-error").innerText()).includes("Please enter a 10-digit phone number."), "a short phone number is explained");
+  check((await signup.page.locator("#phone").getAttribute("aria-invalid")) === "true", "a short phone number is marked invalid");
+  await signup.page.locator("#lang-es").click();
+  await signup.page.locator("#phone").focus();
+  await signup.page.locator("#first_name").click();
+  check((await signup.page.locator("#phone-error").innerText()).includes("Escriba un número de teléfono de 10 dígitos."), "the phone error switches to Spanish");
+  await signup.page.locator("#lang-en").click();
+  await signup.page.locator("#phone").fill("");
+  await signup.page.locator("#first_name").click();
+  await signup.page.setViewportSize({ width: 375, height: 812 });
   await signup.page.locator("#first_name").fill("");
   await signup.page.locator("#last_name").fill("");
   await signup.page.locator("#dob").fill("19/66/2044");
@@ -768,6 +899,7 @@ try {
   await signup.page.locator("#street").fill("1 Example St");
   await signup.page.locator("#zip").fill("40701");
   await signup.page.locator("#step-next").click();
+  await signup.page.locator("#household_size").waitFor({ state: "visible" });
   await signup.page.locator("#household_size").fill("2");
   await signup.page.locator("#add-member").click();
   await signup.page.locator("#add-member").click();
@@ -928,6 +1060,8 @@ try {
   check(params.get("dob") === "01/31/1990", "example date was sent");
   check(params.get("language") === "English", "language was sent");
   check(params.get("phone") === "(606) 555-0100", "example phone was sent");
+  check(params.get("address_verified") === "unchecked", "a failed address check does not block sign-up");
+  check(params.get("zip4") === "", "ZIP+4 stays empty when no suggestion is used");
   check(params.get("street") === "1 Example St", "example street was sent");
   check(params.get("city") === "Corbin", "example city was sent");
   check(params.get("state") === "KY", "state was sent");
@@ -1006,6 +1140,7 @@ try {
   await spanish.page.locator("#street").fill("1 Example St");
   await spanish.page.locator("#zip").fill("40701");
   await spanish.page.locator("#step-next").click();
+  await spanish.page.locator("#household_size").waitFor({ state: "visible" });
   await spanish.page.locator("#household_size").fill("1");
   await spanish.page.locator("#step-next").click();
   await spanish.page.locator("#step-next").click();
@@ -1018,6 +1153,143 @@ try {
   await spanish.page.screenshot({ path: path.join(artifacts, "signup_food_es_390.png"), fullPage: false });
   await spanish.page.evaluate(() => localStorage.removeItem("signupLang"));
   await spanish.page.close();
+
+  async function reachAddress(page) {
+    await page.locator("#first_name").fill("Example");
+    await page.locator("#last_name").fill("Test");
+    await page.locator("#step-next").click();
+    await page.locator("#street").waitFor({ state: "visible" });
+    await page.locator("#street").fill("1 Example St");
+    await page.locator("#city").fill("Corbin");
+    await page.locator("#state").selectOption("KY");
+    await page.locator("#zip").fill("40701");
+  }
+
+  const addressMatch = await open("/signup", "address-match");
+  await reachAddress(addressMatch.page);
+  await addressMatch.page.locator("#step-next").click();
+  await addressMatch.page.locator("#address-check").waitFor();
+  const foundText = await addressMatch.page.locator("#address-check").innerText();
+  check(foundText.includes("We found this address:"), "a different address is offered");
+  check(foundText.includes("1 Example Street"), "the suggestion shows the street");
+  check(foundText.includes("Corbin, KY 40701-1234"), "the suggestion shows ZIP+4");
+  check(!foundText.includes("1 EXAMPLE STREET") && !foundText.includes("CORBIN"), "the suggestion is not shown in all capitals");
+  check(!foundText.includes("Whitley") && !/out of area|in_area/i.test(foundText), "the address card does not mention county or area");
+  await addressMatch.page.setViewportSize({ width: 390, height: 844 });
+  await addressMatch.page.locator("#address-check").scrollIntoViewIfNeeded();
+  await axe(addressMatch.page, "address suggestion");
+  await addressMatch.page.screenshot({ path: path.join(artifacts, "signup_address_390.png"), fullPage: false });
+  await addressMatch.page.locator("#lang-es").click();
+  check((await addressMatch.page.locator("#address-check-lead").innerText()).includes("Encontramos esta dirección:"), "the address card switches to Spanish");
+  await addressMatch.page.locator("#address-check").scrollIntoViewIfNeeded();
+  await addressMatch.page.screenshot({ path: path.join(artifacts, "signup_address_es_390.png"), fullPage: false });
+  await addressMatch.page.locator("#lang-en").click();
+  await addressMatch.page.locator("#address-primary").click();
+  await addressMatch.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressMatch.page.locator("#street").inputValue()) === "1 Example Street", "Use this address fills the street");
+  check((await addressMatch.page.locator("#zip").inputValue()) === "40701-1234", "Use this address fills ZIP+4");
+  check((await addressMatch.page.locator("#address_verified").inputValue()) === "usps", "using the suggestion marks the address as checked");
+  check((await addressMatch.page.locator("#zip4").inputValue()) === "1234", "ZIP+4 is stored when the suggestion is used");
+  await addressMatch.page.evaluate(() => localStorage.removeItem("signupLang"));
+  await addressMatch.page.close();
+
+  const addressKeep = await open("/signup", "address-match");
+  await reachAddress(addressKeep.page);
+  await addressKeep.page.locator("#step-next").click();
+  await addressKeep.page.locator("#address-secondary").click();
+  await addressKeep.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressKeep.page.locator("#street").inputValue()) === "1 Example St", "Keep what I typed leaves the street");
+  check((await addressKeep.page.locator("#zip").inputValue()) === "40701", "Keep what I typed leaves the ZIP");
+  check((await addressKeep.page.locator("#address_verified").inputValue()) === "kept", "keeping the typed address is recorded");
+  check((await addressKeep.page.locator("#zip4").inputValue()) === "", "keeping the typed address does not add ZIP+4");
+  await addressKeep.page.close();
+
+  const addressMiss = await open("/signup", "address-miss");
+  await reachAddress(addressMiss.page);
+  await addressMiss.page.locator("#step-next").click();
+  await addressMiss.page.locator("#address-check").waitFor();
+  const missText = await addressMiss.page.locator("#address-check").innerText();
+  check(missText.includes("We couldn't find that address. That's OK, you can keep going. A volunteer will check it with you."), "a missing address can still continue");
+  check(!missText.includes("Whitley"), "a missing address does not mention the county");
+  await addressMiss.page.locator("#address-primary").click();
+  await addressMiss.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressMiss.page.locator("#address_verified").inputValue()) === "not_found", "continuing past a missing address is recorded");
+  await addressMiss.page.close();
+
+  const addressSame = await open("/signup", "address-same");
+  await reachAddress(addressSame.page);
+  await addressSame.page.locator("#step-next").click();
+  await addressSame.page.locator("#household_size").waitFor({ state: "visible" });
+  check(await addressSame.page.locator("#address-check").isHidden(), "the same address does not open a card");
+  check((await addressSame.page.locator("#street").inputValue()) === "1 Example St", "a capitalized match leaves what was typed");
+  check((await addressSame.page.locator("#address_verified").inputValue()) === "usps", "a matching address is marked checked");
+  check((await addressSame.page.locator("#zip4").inputValue()) === "1234", "ZIP+4 is saved when the address already matches");
+  await addressSame.page.close();
+
+  const addressUnit = await open("/signup", "address-unit");
+  await reachAddress(addressUnit.page);
+  await addressUnit.page.locator("#step-next").click();
+  await addressUnit.page.locator("#address-check-unit").waitFor();
+  const unitText = await addressUnit.page.locator("#address-check").innerText();
+  check(unitText.includes("401 N Laurel Ave"), "a unit prompt still shows the address in title case");
+  check(unitText.includes("Do you have an apartment or unit number? Add it above."), "a missing apartment is mentioned on the card");
+  check(!unitText.includes("401 N LAUREL"), "the unit card is not in all capitals");
+  await addressUnit.page.setViewportSize({ width: 390, height: 844 });
+  await addressUnit.page.locator("#address-check").scrollIntoViewIfNeeded();
+  await addressUnit.page.screenshot({ path: path.join(artifacts, "signup_address_unit_390.png"), fullPage: false });
+  await addressUnit.page.locator("#apt").fill("2");
+  await addressUnit.page.locator("#address-primary").click();
+  await addressUnit.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressUnit.page.locator("#street").inputValue()) === "401 N Laurel Ave", "using the address keeps title case");
+  check((await addressUnit.page.locator("#apt").inputValue()) === "2", "an apartment added above is kept");
+  check((await addressUnit.page.locator("#address_verified").inputValue()) === "usps", "a unit prompt still lets the person continue");
+  await addressUnit.page.close();
+
+  const addressSkipped = await open("/signup", "address-skipped");
+  await reachAddress(addressSkipped.page);
+  await addressSkipped.page.locator("#step-next").click();
+  await addressSkipped.page.locator("#household_size").waitFor({ state: "visible" });
+  check(await addressSkipped.page.locator("#address-check").isHidden(), "a skipped address check shows nothing");
+  check((await addressSkipped.page.locator("#address_verified").inputValue()) === "unchecked", "a skipped address check stays unchecked");
+  await addressSkipped.page.close();
+
+  const addressUspsError = await open("/signup", "address-usps-error");
+  await reachAddress(addressUspsError.page);
+  await addressUspsError.page.locator("#step-next").click();
+  await addressUspsError.page.locator("#household_size").waitFor({ state: "visible" });
+  check(await addressUspsError.page.locator("#address-check").isHidden(), "an address service error shows nothing");
+  check((await addressUspsError.page.locator("#address_verified").inputValue()) === "unchecked", "an address service error stays unchecked");
+  await addressUspsError.page.close();
+
+  const addressBad = await open("/signup", "address-bad");
+  await reachAddress(addressBad.page);
+  await addressBad.page.locator("#step-next").click();
+  await addressBad.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressBad.page.locator("#address_verified").inputValue()) === "unchecked", "a failed address check continues");
+  await addressBad.page.close();
+
+  const addressJunk = await open("/signup", "address-junk");
+  await reachAddress(addressJunk.page);
+  await addressJunk.page.locator("#step-next").click();
+  await addressJunk.page.locator("#household_size").waitFor({ state: "visible" });
+  check((await addressJunk.page.locator("#address_verified").inputValue()) === "unchecked", "a non-JSON address check continues");
+  await addressJunk.page.close();
+
+  const addressSlow = await open("/signup", "address-slow");
+  await reachAddress(addressSlow.page);
+  await addressSlow.page.locator("#step-next").click();
+  await addressSlow.page.locator("#household_size").waitFor({ state: "visible", timeout: 8000 });
+  check((await addressSlow.page.locator("#address_verified").inputValue()) === "unchecked", "a slow address check continues");
+  await addressSlow.page.close();
+
+  const addressOff = await open("/signup", "address-match");
+  await reachAddress(addressOff.page);
+  await addressOff.page.evaluate(() => window.PantrySignup.setAddressCheck(false));
+  await addressOff.page.locator("#step-next").click();
+  await addressOff.page.locator("#household_size").waitFor({ state: "visible" });
+  check(await addressOff.page.locator("#address-check").isHidden(), "the address check can be turned off");
+  check((await addressOff.page.locator("#address_verified").inputValue()) === "unchecked", "a turned-off address check stays unchecked");
+  await addressOff.page.close();
 
   const moreHelp = await open("/more-help", "block");
   await moreHelp.page.locator("#call-211").waitFor();

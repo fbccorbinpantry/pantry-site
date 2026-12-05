@@ -97,6 +97,14 @@
         memberFirst: "Please enter this person's first name.",
         save: "We could not save your sign-up. Please try again. If it still does not work, call us and we will help you."
       },
+      addressCheck: {
+        found: "We found this address:",
+        use: "Use this address",
+        keep: "Keep what I typed",
+        missing: "We couldn't find that address. That's OK, you can keep going. A volunteer will check it with you.",
+        continue: "Continue",
+        unit: "Do you have an apartment or unit number? Add it above."
+      },
       confirm: {
         title: "You're signed up",
         thanks: "Thank you.",
@@ -196,12 +204,20 @@
         dobYear: "Revise el año.",
         dobFuture: "Esa fecha todavía no llega.",
         dobIncomplete: "Escriba la fecha completa: MM/DD/AAAA.",
-        phone: "Escriba un teléfono de 10 números.",
+        phone: "Escriba un número de teléfono de 10 dígitos.",
         income: "Escriba un número del 0 al 100000.",
         check: "Revise esta respuesta.",
         limit: "Use {n} caracteres o menos.",
         memberFirst: "Escriba el nombre de esta persona.",
         save: "No pudimos guardar su inscripción. Inténtelo de nuevo. Si sigue sin funcionar, llámenos y le ayudamos."
+      },
+      addressCheck: {
+        found: "Encontramos esta dirección:",
+        use: "Usar esta dirección",
+        keep: "Dejar lo que escribí",
+        missing: "No encontramos esa dirección. Está bien, puede seguir. Un voluntario la revisará con usted.",
+        continue: "Continuar",
+        unit: "¿Tiene un número de apartamento o unidad? Agréguelo arriba."
       },
       confirm: {
         title: "Ya está inscrito",

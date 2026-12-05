@@ -47,7 +47,9 @@ The lists are in `signup/index.html`.
 
 `zip` is 5 digits. ZIP+4 (`12345-6789`) is also allowed.
 
-`phone` is 10 digits after spaces, dashes, parentheses, and a leading 1 are removed.
+`phone` is typed as digits and shown as `(606) 555-0100`. A leading 1 is dropped. An empty phone is allowed. One to nine digits shows "Please enter a 10-digit phone number." The form sends the formatted number.
+
+On the address step, Next asks the sign-up service to check the street, apartment, city, state, and ZIP. The mailing address is not checked. The check waits at most 5 seconds. A suggested address is shown in title case when it is different from what was typed, ignoring capitals and extra spaces. A ZIP+4 by itself does not open the card. It is saved in `zip4` and `address_verified` is set to `usps`. If the building matched but the apartment is missing, the card asks for a unit number and still lets the person continue. If nothing is found, they can keep going (`not_found`). If the check is skipped, errors, times out, returns `ok: false`, or is turned off, nothing is shown and `address_verified` stays `unchecked`. `ADDRESS_CHECK_ENABLED` in `js/signup.js` turns the check on. It starts on. Submit also sends `form_lang` (`en` or `es`) and `zip4` (blank when there is none). The page does not tell the person which county the address is in.
 
 `income_monthly` is a number from 0 to 100000. `$` and commas are allowed. Two decimals are allowed.
 
