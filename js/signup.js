@@ -500,8 +500,8 @@
     var box = document.createElement("div");
     box.className = "confirmation";
     addParagraph(box, "Thank you.");
-    addLead(box, "At the pantry now?", "Let a volunteer know. You'll go over your info together today.");
-    addLead(box, "Signed up from home?", "Come during open hours. A volunteer will go over your info with you then.");
+    addLead(box, "At the pantry now?", "Wait for your number. When it's called, come to the office. We'll finish your sign-up there and give you your ticket.");
+    addLead(box, "Signed up from home?", "Come during open hours. In the office, we'll finish your sign-up and give you your ticket.");
 
     if (data.hours) {
       var hours = document.createElement("p");

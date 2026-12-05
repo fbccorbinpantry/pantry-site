@@ -868,8 +868,8 @@ try {
   await success.page.getByRole("heading", { name: "You're signed up" }).waitFor();
   const successText = await success.page.locator("body").innerText();
   check(successText.includes("Thank you."), "confirmation thanks the person");
-  check(successText.includes("At the pantry now?") && successText.includes("go over your info together today."), "confirmation covers people already at the pantry");
-  check(successText.includes("Signed up from home?") && successText.includes("Come during open hours."), "confirmation covers people signing up from home");
+  check(successText.includes("At the pantry now?") && successText.includes("Wait for your number.") && successText.includes("give you your ticket."), "confirmation covers people already at the pantry");
+  check(successText.includes("Signed up from home?") && successText.includes("Come during open hours.") && successText.includes("finish your sign-up and give you your ticket."), "confirmation covers people signing up from home");
   check(successText.includes("Thursdays, 12 to 2 PM"), "confirmation includes hours");
   check(successText.includes("401 N. Laurel Ave, Corbin, KY 40701"), "confirmation includes the address");
   check((await success.page.locator("#signup-form").count()) === 0, "the form is replaced after success");
