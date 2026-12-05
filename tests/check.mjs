@@ -347,7 +347,7 @@ try {
   }));
   check(homeFacts.hours === "Thursdays, 12 to 2 PM", "hours come from the data file");
   check(homeFacts.openTime === "12:00" && homeFacts.closeTime === "14:00", "open and close times stay in the data file");
-  await home.page.locator("#next-service-heading").getByText("Open most Thursdays. Closed on the 5th Thursday").waitFor();
+  await home.page.locator("#next-service-heading").getByText("Open Thursdays, Noon - 2 PM. Closed 5th Thursdays & some holidays").waitFor();
   check((await home.page.locator("#next-service-status").innerText()).includes("Thursdays, 12 to 2 PM"), "a bad schedule feed shows the hours line");
   check(!(await home.page.locator("#next-service").innerText()).includes("Next service:"), "a bad feed does not invent a service date");
   check((await home.page.locator("#next-service-upcoming").count()) === 0, "coming up is not on the page");
@@ -463,10 +463,14 @@ try {
         days: [{ date: "2026-12-24", open: false, reason: "Christmas Eve" }]
       }, new Date("2026-12-04T23:57:19-05:00"), "10:30 AM"),
       clocks: api.formatClock("12:00") + "|" + api.formatClock("14:00") + "|" + api.formatClock("09:30"),
+      regular: api.regularLine("12:00", "14:00"),
+      regularLater: api.regularLine("13:30", "15:00"),
       eastern: api.easternParts(new Date("2026-12-10T14:45:00Z"))
     };
   });
   check(scheduleCases.clocks === "noon|2 PM|9:30 AM", "clock times read noon, 2 PM, and 9:30 AM");
+  check(scheduleCases.regular === "Open Thursdays, Noon - 2 PM. Closed 5th Thursdays & some holidays", "noon starts the regular schedule line");
+  check(scheduleCases.regularLater === "Open Thursdays, 1:30 PM - 3 PM. Closed 5th Thursdays & some holidays", "other start times stay on the regular schedule line");
   check(scheduleCases.eastern.ymd === "2026-12-10" && scheduleCases.eastern.hour === 9 && scheduleCases.eastern.minute === 45, "Eastern time ignores the computer zone");
   check(scheduleCases.friday.date === "2026-12-10" && scheduleCases.friday.countdown === "in 6 days" && scheduleCases.friday.headingDate === "Thursday, Dec 10", "Friday points at Thursday six days later");
   check(scheduleCases.friday.closed.length === 0, "later closures are not listed before the next open day");
@@ -570,7 +574,9 @@ try {
   }));
   check(when.datetime === "2026-12-10" && when.text === "Thursday, Dec 10", "the date is a real time element");
   check((await nextService.page.locator("#next-service-count").getAttribute("aria-live")) === null, "the countdown is not a live region");
-  check((await nextService.page.locator("#hours-faq").textContent()).includes("noon to 2 PM"), "the FAQ repeats the regular hours");
+  const regularHours = "Open Thursdays, Noon - 2 PM. Closed 5th Thursdays & some holidays";
+  check((await nextService.page.locator("#next-service-regular").textContent()) === regularHours, "the regular schedule line uses James's wording");
+  check((await nextService.page.locator("#hours-faq").textContent()) === regularHours, "the FAQ repeats the regular hours");
   await nextService.page.setViewportSize({ width: 320, height: 700 });
   await noOverflow(nextService.page, "next service 320");
   const legendAt320 = await legendLayout(nextService.page);

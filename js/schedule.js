@@ -393,10 +393,18 @@
     renderCalendar();
   }
 
+  function scheduleRange(openTime, closeTime) {
+    var open = formatClock(openTime);
+    var close = formatClock(closeTime);
+    if (!open || !close) return "";
+    if (open === "noon") open = "Noon";
+    return open + " - " + close;
+  }
+
   function regularLine(openTime, closeTime) {
-    var range = formatRange(openTime, closeTime);
+    var range = scheduleRange(openTime, closeTime);
     if (!range) return "";
-    return "Open Thursdays, " + range + ". Closed on the 5th Thursday of a month and on some holidays.";
+    return "Open Thursdays, " + range + ". Closed 5th Thursdays & some holidays";
   }
 
   function loadingLine(openTime, closeTime) {
@@ -477,7 +485,7 @@
 
     var result = describe(feed, nowDate(), data.openTime, data.closeTime);
     if (!result.ok) {
-      heading.textContent = "Open most Thursdays. Closed on the 5th Thursday of a month and on some holidays.";
+      heading.textContent = rule || "Open Thursdays. Closed 5th Thursdays & some holidays";
       clearNode(count);
       clearNode(closed);
       clearNode(status);
