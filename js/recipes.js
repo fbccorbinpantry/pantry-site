@@ -217,6 +217,100 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     statusEl.textContent = "";
     for (var n = 0; n < ready.length; n++) listEl.appendChild(buildCard(ready[n]));
     watchCardImages(listEl);
+    mountRecipeFilter(listEl);
+  }
+
+  var FILTERS = [
+    { id: "all", label: "All", icon: "" },
+    { id: "beef", label: "Beef", icon: "cow" },
+    { id: "poultry", label: "Poultry", icon: "chicken" },
+    { id: "pork", label: "Pork", icon: "pig" },
+    { id: "fish", label: "Fish", icon: "fish" },
+    { id: "vegetable", label: "Vegetable", icon: "greens" },
+    { id: "other", label: "Other", icon: "pot" }
+  ];
+
+  function filterButton(choice) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("data-category", choice.id);
+    button.setAttribute("aria-pressed", "false");
+    var chip = document.createElement("span");
+    chip.className = "recipe-filter-icon";
+    chip.setAttribute("aria-hidden", "true");
+    if (choice.id === "all" && window.PantryRecipeIcons) chip.appendChild(window.PantryRecipeIcons.grid());
+    else if (choice.icon) chip.appendChild(recipeIcon(choice.icon));
+    if (chip.firstChild) button.appendChild(chip);
+    var label = document.createElement("span");
+    label.textContent = choice.label;
+    button.appendChild(label);
+    return button;
+  }
+
+  function hashCategory() {
+    var hash = "";
+    try { hash = decodeURIComponent(location.hash || "").replace(/^#/, "").toLowerCase(); } catch (error) { hash = ""; }
+    for (var i = 0; i < FILTERS.length; i++) {
+      if (FILTERS[i].id === hash) return hash;
+    }
+    return "all";
+  }
+
+  function mountRecipeFilter(listEl) {
+    var filter = document.getElementById("recipe-filter");
+    var countEl = document.getElementById("recipe-count");
+    var emptyEl = document.getElementById("recipe-empty");
+    if (!filter) return;
+    var cards = listEl.querySelectorAll(".recipe-card");
+    var present = {};
+    for (var i = 0; i < cards.length; i++) present[cards[i].getAttribute("data-category")] = true;
+    var kinds = Object.keys(present);
+    filter.textContent = "";
+    if (kinds.length < 2) {
+      filter.hidden = true;
+      if (countEl) countEl.textContent = "";
+      if (emptyEl) emptyEl.hidden = true;
+      return;
+    }
+    filter.hidden = false;
+    filter.setAttribute("role", "group");
+    filter.setAttribute("aria-label", "Recipe type");
+    for (var n = 0; n < FILTERS.length; n++) {
+      if (FILTERS[n].id !== "all" && !present[FILTERS[n].id]) continue;
+      filter.appendChild(filterButton(FILTERS[n]));
+    }
+    function apply(id) {
+      if (id !== "all" && !present[id]) id = "all";
+      var shown = 0;
+      for (var c = 0; c < cards.length; c++) {
+        var match = id === "all" || cards[c].getAttribute("data-category") === id;
+        cards[c].hidden = !match;
+        if (match) shown += 1;
+      }
+      var buttons = filter.querySelectorAll("button");
+      for (var b = 0; b < buttons.length; b++) {
+        buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-category") === id ? "true" : "false");
+      }
+      if (countEl) countEl.textContent = shown === 1 ? "1 recipe" : shown + " recipes";
+      if (emptyEl) emptyEl.hidden = shown !== 0;
+    }
+    filter.onclick = function (event) {
+      var button = event.target.closest ? event.target.closest("button") : null;
+      if (!button || !filter.contains(button)) return;
+      var id = button.getAttribute("data-category") || "all";
+      apply(id);
+      var next = id === "all" ? location.pathname + location.search : location.pathname + location.search + "#" + id;
+      var current = location.pathname + location.search + location.hash;
+      if (current !== next) history.pushState(null, "", next);
+    };
+    apply(hashCategory());
+    if (!mountRecipeFilter.listening) {
+      mountRecipeFilter.listening = true;
+      window.addEventListener("popstate", function () {
+        var current = document.getElementById("recipe-list");
+        if (current && current.querySelector(".recipe-card")) mountRecipeFilter(current);
+      });
+    }
   }
 
   function buildCard(recipe) {
@@ -225,6 +319,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     link.className = "recipe-card";
     link.href = "/recipe?r=" + encodeURIComponent(slug);
     link.setAttribute("data-slug", slug);
+    link.setAttribute("data-category", window.PantryRecipeIcons ? window.PantryRecipeIcons.category(recipe) : "other");
     if (recipe.hasImage) link.setAttribute("data-has-image", "true");
 
     var media = document.createElement("span");
@@ -582,7 +677,10 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     loadRecipeList: loadRecipeList,
     renderRecipeCards: renderRecipeCards,
     renderRecipe: renderRecipe,
-    pickIcon: recipeIconName
+    pickIcon: recipeIconName,
+    category: function (recipe) {
+      return window.PantryRecipeIcons ? window.PantryRecipeIcons.category(recipe) : "other";
+    }
   };
 
   if (document.getElementById("recipe-list")) loadAndRender(false);

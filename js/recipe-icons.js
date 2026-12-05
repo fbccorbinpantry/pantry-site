@@ -10,19 +10,19 @@
   var NS = "http://www.w3.org/2000/svg";
 
   var KEYWORDS = [
-    { name: "chicken", words: ["chicken"] },
-    { name: "turkey", words: ["turkey"] },
-    { name: "pig", words: ["pork", "bacon", "sausage", "ham"] },
-    { name: "cow", words: ["oxtail", "ground beef", "hamburger", "steak", "beef", "roast"] },
-    { name: "fish", words: ["catfish", "salmon", "tuna", "fish"] },
-    { name: "beans", words: ["lentil", "chickpea", "bean", "pea"] },
-    { name: "greens", words: ["collard", "cabbage", "kale", "spinach", "greens"] },
-    { name: "potato", words: ["sweet potato", "potato"] },
+    { name: "chicken", words: ["chicken", "poultry", "hen"] },
+    { name: "turkey", words: ["turkey", "duck"] },
+    { name: "pig", words: ["pork", "bacon", "sausage", "chorizo", "kielbasa", "bratwurst", "ham", "ribs"] },
+    { name: "cow", words: ["oxtail", "ground beef", "hamburger", "meatball", "meatloaf", "brisket", "steak", "beef", "roast"] },
+    { name: "fish", words: ["catfish", "salmon", "tuna", "tilapia", "trout", "cod", "shrimp", "prawn", "crawfish", "crab", "scallop", "fish"] },
+    { name: "beans", words: ["lentil", "chickpea", "black-eyed pea", "pinto", "kidney bean", "lima bean", "bean", "pea"] },
+    { name: "greens", words: ["collard", "cabbage", "kale", "spinach", "broccoli", "lettuce", "greens"] },
+    { name: "potato", words: ["sweet potato", "potato", "yam"] },
     { name: "rice", words: ["oatmeal", "oats", "barley", "quinoa", "rice", "grain"] },
     { name: "pasta", words: ["spaghetti", "macaroni", "noodle", "pasta"] },
     { name: "egg", words: ["egg"] },
     { name: "corn", words: ["corn"] },
-    { name: "carrot", words: ["carrot", "vegetable", "veggie"] },
+    { name: "carrot", words: ["carrot", "broccoli", "okra", "squash", "zucchini", "tomato", "cucumber", "beet", "turnip", "vegetable", "veggie"] },
     { name: "apple", words: ["apple", "peach", "banana", "fruit"] },
     { name: "bread", words: ["cornbread", "biscuit", "bread", "roll"] }
   ];
@@ -233,6 +233,19 @@
     ]);
   }
 
+  var CATEGORY_BY_ICON = {
+    cow: "beef",
+    chicken: "poultry",
+    turkey: "poultry",
+    pig: "pork",
+    fish: "fish",
+    beans: "vegetable",
+    greens: "vegetable",
+    potato: "vegetable",
+    corn: "vegetable",
+    carrot: "vegetable"
+  };
+
   var DRAW = {
     chicken: chicken,
     turkey: turkey,
@@ -259,22 +272,34 @@
     return "";
   }
 
-  function hasWord(text, word) {
+  function wordAt(text, word) {
     var escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     var plural = /s$/i.test(word) ? "" : "s?";
-    return new RegExp("\\b" + escaped + plural + "\\b", "i").test(text);
+    var match = new RegExp("\\b" + escaped + plural + "\\b", "i").exec(text);
+    return match ? match.index : -1;
   }
 
   function matchText(text) {
     var value = String(text || "");
     if (!value.trim()) return "";
+    var bestAt = -1;
+    var bestName = "";
     for (var i = 0; i < KEYWORDS.length; i++) {
       var words = KEYWORDS[i].words;
       for (var w = 0; w < words.length; w++) {
-        if (hasWord(value, words[w])) return KEYWORDS[i].name;
+        var at = wordAt(value, words[w]);
+        if (at >= 0 && (bestAt < 0 || at < bestAt)) {
+          bestAt = at;
+          bestName = KEYWORDS[i].name;
+        }
       }
     }
-    return "";
+    return bestName;
+  }
+
+  function categoryForIcon(name) {
+    var icon = knownName(name) || "pot";
+    return CATEGORY_BY_ICON[icon] || "other";
   }
 
   function pickIcon(recipe) {
@@ -296,9 +321,25 @@
     return draw();
   }
 
+  function categoryFor(recipe) {
+    return categoryForIcon(pickIcon(recipe));
+  }
+
+  function gridIcon() {
+    return svg([
+      shape("rect", { x: "14", y: "14", width: "14", height: "14", rx: "2", fill: "#E8C36A" }),
+      shape("rect", { x: "36", y: "14", width: "14", height: "14", rx: "2", fill: "#8FBF7A" }),
+      shape("rect", { x: "14", y: "36", width: "14", height: "14", rx: "2", fill: "#E07A3D" }),
+      shape("rect", { x: "36", y: "36", width: "14", height: "14", rx: "2", fill: "#C44536" })
+    ]);
+  }
+
   window.PantryRecipeIcons = {
     names: Object.keys(DRAW),
     pick: pickIcon,
-    draw: drawIcon
+    draw: drawIcon,
+    category: categoryFor,
+    categoryForIcon: categoryForIcon,
+    grid: gridIcon
   };
 })();

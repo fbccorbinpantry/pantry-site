@@ -127,6 +127,14 @@ function recipeMock(url, mode) {
     if (recipe) return { ...EXAMPLE_RECIPE, hasImage: true };
     return [{ ...EXAMPLE_CARD, hasImage: true }];
   }
+  if (mode === "recipes-filter" && url.searchParams.get("recipes") === "list") {
+    return [
+      { id: "EX1", slug: "example-oxtail-soup", title: "Example Oxtail Soup", hasImage: false },
+      { id: "EX2", slug: "example-chicken-soup", title: "Example Chicken Soup", hasImage: false },
+      { id: "EX3", slug: "example-white-beans", title: "Example White Beans", hasImage: false },
+      { id: "EX4", slug: "example-mystery-dish", title: "Example Mystery Dish", hasImage: false }
+    ];
+  }
   if (img) return { error: "no image" };
   if (recipe) return recipe === "example-bean-soup" ? EXAMPLE_RECIPE : { error: "not found" };
   return [EXAMPLE_CARD];
@@ -992,6 +1000,24 @@ try {
   check((await recipes.page.locator(".recipe-tile").getAttribute("data-icon")) === "beans", "the example bean card uses the bean icon");
   check((await recipes.page.locator(".recipe-tile").innerText()).trim() === "", "the icon tile has no letter");
   check((await recipes.page.locator(".recipe-tile svg").getAttribute("aria-hidden")) === "true", "the recipe icon is decorative");
+  check(await recipes.page.locator("#recipe-filter").isHidden(), "one recipe group hides the filter");
+  const groups = await recipes.page.evaluate(() => {
+    const category = window.PantryRecipes.category;
+    return {
+      beef: category({ title: "Example Oxtail Soup" }),
+      poultry: category({ title: "Example Turkey Chili" }),
+      chicken: category({ title: "Example Baked Chicken", icon: "chicken" }),
+      pork: category({ title: "Example Ham" }),
+      fish: category({ title: "Example Cod" }),
+      shrimp: category({ title: "Example Garlic Shrimp" }),
+      vegetable: category({ title: "Example Pinto Beans with Ham Hocks" }),
+      greens: category({ title: "Example Collard Greens", summary: "With pork" }),
+      other: category({ title: "Example Chocolate Frosting" }),
+      forced: category({ title: "Example White Beans", icon: "chicken" })
+    };
+  });
+  check(groups.beef === "beef" && groups.poultry === "poultry" && groups.chicken === "poultry" && groups.pork === "pork" && groups.fish === "fish" && groups.shrimp === "fish", "icons map to beef, poultry, pork, and fish");
+  check(groups.vegetable === "vegetable" && groups.greens === "vegetable" && groups.other === "other" && groups.forced === "poultry", "beans stay vegetables, frosting is other, and an icon override changes the group");
   await recipes.page.setViewportSize({ width: 1280, height: 800 });
   const columns = await recipes.page.locator(".recipe-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
   check(columns >= 2, "recipe cards use more than one column on a wide screen");
@@ -1009,6 +1035,27 @@ try {
   check(imageSrc && imageSrc.startsWith("data:image/gif;base64,"), "card image comes from the example thumbnail");
   check(await imageRecipes.page.locator(".recipe-tile").isHidden(), "a photo replaces the icon");
   await imageRecipes.page.close();
+
+  const filtered = await open("/recipes#beef", "recipes-filter");
+  await filtered.page.getByRole("heading", { name: "Example Oxtail Soup" }).waitFor();
+  await filtered.page.locator("#recipe-filter button[data-category='beef']").waitFor();
+  const filterLabels = await filtered.page.locator("#recipe-filter button").evaluateAll((els) => els.map((el) => el.textContent.trim()));
+  check(filterLabels.indexOf("All") === 0 && filterLabels.includes("Beef") && filterLabels.includes("Poultry") && filterLabels.includes("Vegetable") && filterLabels.includes("Other") && !filterLabels.includes("Pork") && !filterLabels.includes("Fish"), "empty recipe groups are hidden");
+  check((await filtered.page.locator("#recipe-filter button[data-category='beef']").getAttribute("aria-pressed")) === "true", "the beef group is restored from the link");
+  const beefTitles = await filtered.page.locator(".recipe-card:not([hidden]) h2").allTextContents();
+  check(beefTitles.length === 1 && beefTitles[0] === "Example Oxtail Soup", "the hash shows only the beef example");
+  check((await filtered.page.locator("#recipe-count").innerText()) === "1 recipe", "the recipe count is announced");
+  check(await filtered.page.locator("#recipe-empty").isHidden(), "a group with recipes has no empty line");
+  await filtered.page.locator("#recipe-filter button[data-category='all']").click();
+  check((await filtered.page.locator(".recipe-card:not([hidden])").count()) === 4, "All shows every example recipe");
+  check((await filtered.page.evaluate(() => location.hash)) === "", "All clears the group from the link");
+  await filtered.page.setViewportSize({ width: 320, height: 700 });
+  const filterButtons = await filtered.page.locator("#recipe-filter button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+  check(filterButtons.every((height) => height >= 44), "recipe group buttons are at least 44 pixels");
+  await noOverflow(filtered.page, "recipes filter 320");
+  await filtered.page.setViewportSize({ width: 375, height: 812 });
+  await axe(filtered.page, "recipes filter");
+  await filtered.page.close();
 
   const recipePage = await open("/recipe?r=example-bean-soup", "recipes-example");
   await recipePage.page.getByRole("heading", { name: "Example Bean Soup", level: 1 }).waitFor();

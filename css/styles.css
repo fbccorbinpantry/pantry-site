@@ -1144,7 +1144,8 @@ a.button-secondary:visited {
   color: #ffffff;
 }
 
-.county-toggle {
+.county-toggle,
+.recipe-filter {
   display: flex;
   flex-wrap: wrap;
   margin: 0 0 0.5rem;
@@ -1153,7 +1154,8 @@ a.button-secondary:visited {
   overflow: hidden;
 }
 
-.county-toggle button {
+.county-toggle button,
+.recipe-filter button {
   flex: 1 1 25%;
   min-width: 44px;
   min-height: 44px;
@@ -1166,13 +1168,43 @@ a.button-secondary:visited {
   cursor: pointer;
 }
 
-.county-toggle button + button {
+.recipe-filter {
+  margin: 0.75rem 0 1rem;
+}
+
+.recipe-filter button {
+  flex: 1 1 8.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.county-toggle button + button,
+.recipe-filter button + button {
   border-left: 2px solid #14532d;
 }
 
-.county-toggle button[aria-pressed="true"] {
+.county-toggle button[aria-pressed="true"],
+.recipe-filter button[aria-pressed="true"] {
   background: #14532d;
   color: #ffffff;
+}
+
+.recipe-filter-icon {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #f6f1e4;
+}
+
+.recipe-filter-icon svg {
+  width: 22px;
+  height: 22px;
 }
 
 .county-help {
