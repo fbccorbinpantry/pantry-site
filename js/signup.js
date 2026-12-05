@@ -458,6 +458,16 @@
     return p;
   }
 
+  function addLead(parent, lead, rest) {
+    var p = document.createElement("p");
+    var strong = document.createElement("strong");
+    strong.textContent = lead;
+    p.appendChild(strong);
+    p.appendChild(document.createTextNode(" " + rest));
+    parent.appendChild(p);
+    return p;
+  }
+
   function showFailure() {
     var box = document.getElementById("form-alert");
     var data = window.PANTRY || {};
@@ -482,14 +492,16 @@
     var data = window.PANTRY || {};
     var title = document.querySelector("main h1");
     if (title) {
-      title.textContent = "You are signed up";
+      title.textContent = "You're signed up";
       title.tabIndex = -1;
     }
-    document.title = "You are signed up | First Baptist Food Pantry";
+    document.title = "You're signed up | First Baptist Food Pantry";
 
     var box = document.createElement("div");
     box.className = "confirmation";
-    addParagraph(box, "Thank you. A volunteer will check your info with you at your next visit.");
+    addParagraph(box, "Thank you.");
+    addLead(box, "At the pantry now?", "Let a volunteer know. You'll go over your info together today.");
+    addLead(box, "Signed up from home?", "Come during open hours. A volunteer will go over your info with you then.");
 
     if (data.hours) {
       var hours = document.createElement("p");
