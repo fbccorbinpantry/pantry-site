@@ -230,14 +230,12 @@
     var today = easternParts(now).ymd;
     var worshipText = worship || "10:30 AM";
     var cells = [];
-    var closed = [];
     for (var blank = 0; blank < pad; blank++) cells.push(null);
     for (var day = 1; day <= count; day++) {
       var info = dayKind(year, month, day, byDate);
       info.number = day;
       info.today = info.ymd === today;
       info.label = dayLabel(info, worshipText);
-      if (info.kind === "closed") closed.push(monthDay(info.ymd) + ": closed" + (info.reason ? ", " + info.reason : ""));
       cells.push(info);
     }
     while (cells.length % 7 !== 0) cells.push(null);
@@ -245,8 +243,7 @@
     for (var w = 0; w < cells.length; w += 7) weeks.push(cells.slice(w, w + 7));
     return {
       caption: FULL_MONTHS[month - 1] + " " + year,
-      weeks: weeks,
-      closed: closed
+      weeks: weeks
     };
   }
 
@@ -289,7 +286,6 @@
   function renderCalendar() {
     var body = document.getElementById("cal-body");
     var caption = document.getElementById("cal-caption");
-    var closedList = document.getElementById("cal-closed");
     var legend = document.getElementById("cal-legend");
     var prev = document.getElementById("cal-prev");
     var next = document.getElementById("cal-next");
@@ -338,14 +334,6 @@
         row.appendChild(cell);
       }
       body.appendChild(row);
-    }
-    if (closedList) {
-      closedList.textContent = "";
-      for (var i = 0; i < model.closed.length; i++) {
-        var item = document.createElement("li");
-        item.textContent = model.closed[i];
-        closedList.appendChild(item);
-      }
     }
     if (legend) legend.textContent = legendText(data);
     var current = easternParts(nowDate());

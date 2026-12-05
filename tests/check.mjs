@@ -482,7 +482,7 @@ try {
   }));
   check(byLabel["2026-12-03"].kind === "open" && byLabel["2026-12-10"].kind === "open" && byLabel["2026-12-24"].kind === "open", "Thursdays in weeks 1 to 4 are open");
   check(byLabel["2026-12-31"].kind === "closed" && byLabel["2026-12-31"].reason === "5th Thursday", "the 5th Thursday is closed by the rule");
-  check(december.closed.indexOf("Dec 31: closed, 5th Thursday") !== -1, "the closed list names the 5th Thursday");
+  check(byLabel["2026-12-31"].label === "Thursday, December 31: closed, 5th Thursday", "a closed Thursday label includes the reason");
   check(byLabel["2026-12-06"].kind === "sunday" && byLabel["2026-12-06"].label === "Sunday, December 6: worship 10:30 AM", "Sundays invite people to worship");
   check(byLabel["2026-12-04"].today === true, "today is marked from Eastern time");
   check(byLabel["2026-12-10"].label === "Thursday, December 10: open", "open Thursday labels include the date");
@@ -515,7 +515,8 @@ try {
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 10: open" }).count()) === 1, "December 10 is labeled open");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 31: closed, 5th Thursday" }).count()) === 1, "December 31 is labeled closed");
   check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");
-  check((await nextService.page.locator("#cal-closed").innerText()).includes("Dec 31: closed, 5th Thursday"), "the calendar lists the closed Thursday");
+  check((await nextService.page.locator("#cal-closed").count()) === 0, "the calendar has no closed-days list");
+  check((await nextService.page.locator("#month-calendar").innerText()).includes("Dec 31: closed") === false, "the closed reason is not repeated under the grid");
   check((await nextService.page.locator("#cal-legend").innerText()).includes("Green = open, noon to 2 PM. Red = closed. Purple = Sunday worship. Sunday School 9:30 AM, Worship 10:30 AM."), "the legend names each color");
   check((await nextService.page.locator(".cal-invite").innerText()).includes("whether or not you attend church"), "pantry welcome does not depend on church");
   check((await nextService.page.locator("a[data-pantry='church']").first().getAttribute("href")) === "http://www.corbinfbc.org/", "the church name links to the church site");
