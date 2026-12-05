@@ -1,9 +1,9 @@
 /* Recipes come from the Apps Script feed (see docs/recipes-api.md).
-   RECIPES_API is the only place that address lives.
+   The feed address lives in js/config.js as PANTRY_API.
    If it is still the placeholder, the page uses data/recipes.json. */
 
-var RECIPES_API = "https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec";
-var RECIPES_API_PLACEHOLDER = "RECIPES_API_URL_HERE";
+var RECIPES_API = typeof PANTRY_API === "string" ? PANTRY_API : "RECIPES_API_URL_HERE";
+var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTRY_API_PLACEHOLDER : "RECIPES_API_URL_HERE";
 
 (function () {
   var LIST_KEY = "pantryRecipes:list";

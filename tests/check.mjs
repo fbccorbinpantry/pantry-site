@@ -90,6 +90,24 @@ const EXAMPLE_RECIPE = {
 
 const EXAMPLE_GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+function scheduleMock(mode) {
+  if (mode === "schedule-next" || mode === "schedule-nocal") {
+    return {
+      tz: "America/New_York",
+      generated: "2026-12-04T15:00:00-05:00",
+      calendar: mode !== "schedule-nocal",
+      days: [
+        { date: "2026-12-10", open: true },
+        { date: "2026-12-17", open: true },
+        { date: "2026-12-24", open: false, reason: "Christmas Eve" },
+        { date: "2026-12-31", open: false, reason: "5th Thursday" },
+        { date: "2027-01-07", open: true }
+      ]
+    };
+  }
+  return { ok: true, service: "pantry-signup" };
+}
+
 function recipeMock(url, mode) {
   const recipe = url.searchParams.get("recipe");
   const img = url.searchParams.get("img");
@@ -113,6 +131,13 @@ async function arm(page, mode) {
     const request = route.request();
     const url = new URL(request.url());
     if (url.hostname === SIGNUP_HOST) {
+      if (url.searchParams.get("schedule") === "next") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(scheduleMock(mode))
+        });
+      }
       if (typeof mode === "string" && mode.indexOf("recipes-") === 0) {
         return route.fulfill({
           status: 200,
@@ -264,8 +289,13 @@ try {
     locale: "en-US"
   });
 
-  async function open(pathname, mode) {
+  async function open(pathname, mode, clockIso) {
     const page = await context.newPage();
+    if (clockIso) {
+      await page.addInitScript((iso) => {
+        window.PANTRY_CLOCK = function () { return new Date(iso); };
+      }, clockIso);
+    }
     if (typeof mode === "string" && mode.indexOf("recipes-") === 0) {
       await page.addInitScript(() => {
         try { sessionStorage.clear(); } catch (error) { /* storage unavailable */ }
@@ -290,7 +320,9 @@ try {
 
   const home = await open("/", "block");
   const homeFacts = await home.page.evaluate(() => ({
-    hours: document.querySelector("[data-pantry='hours']").textContent,
+    hours: window.PANTRY.hours,
+    openTime: window.PANTRY.openTime,
+    closeTime: window.PANTRY.closeTime,
     address: document.querySelector("[data-pantry='address']").textContent,
     phone: document.querySelector("[data-pantry='phone']").textContent,
     email: document.querySelector("[data-pantry='email']").textContent,
@@ -299,6 +331,10 @@ try {
     pantry: window.PANTRY
   }));
   check(homeFacts.hours === "Thursdays, 12 to 2 PM", "hours come from the data file");
+  check(homeFacts.openTime === "12:00" && homeFacts.closeTime === "14:00", "open and close times stay in the data file");
+  await home.page.locator("#next-service-heading").getByText("Open most Thursdays. Closed on the 5th Thursday").waitFor();
+  check((await home.page.locator("#next-service-status").innerText()).includes("Thursdays, 12 to 2 PM"), "a bad schedule feed shows the hours line");
+  check(!(await home.page.locator("#next-service").innerText()).includes("Next service:"), "a bad feed does not invent a service date");
   check(homeFacts.address === "401 N. Laurel Ave, Corbin, KY 40701", "address comes from the data file");
   check(homeFacts.phone === "606-528-4738", "phone comes from the data file");
   check(homeFacts.email === "fbccorbinpantry@gmail.com", "email comes from the data file");
@@ -353,6 +389,54 @@ try {
   }
   await sectionShot("#getting-here", "home_getting_here_v2_375.png");
   await sectionShot("#once-inside", "home_once_inside_v2_375.png");
+  await sectionShot("#next-service", "home_schedule_fallback_375.png");
+  const scheduleCases = await home.page.evaluate(() => {
+    const api = window.PantrySchedule;
+    const open = "12:00";
+    const close = "14:00";
+    const feed = {
+      calendar: true,
+      days: [
+        { date: "2026-12-10", open: true },
+        { date: "not-a-date", open: true },
+        { date: "2026-12-17", open: true },
+        { date: "2026-12-24", open: false, reason: "Christmas Eve" },
+        { date: "2026-12-31", open: false, reason: "5th Thursday" },
+        { date: "2027-01-07", open: true },
+        { date: "2027-01-14", open: false, reason: "" }
+      ]
+    };
+    const at = (iso, source) => api.describe(source || feed, new Date(iso), open, close);
+    return {
+      friday: at("2026-12-04T20:00:00Z"),
+      wednesday: at("2026-12-09T15:00:00Z"),
+      beforeOpen: at("2026-12-10T14:45:00Z"),
+      openNow: at("2026-12-10T17:30:00Z"),
+      afterClose: at("2026-12-10T19:05:00Z"),
+      closedNext: at("2026-12-18T15:00:00Z"),
+      pacific: at("2026-12-10T03:00:00Z"),
+      nocal: at("2026-12-04T20:00:00Z", { calendar: false, days: [{ date: "2026-12-10", open: true }] }),
+      none: api.describe({ ok: true, service: "pantry-signup" }, new Date("2026-12-04T20:00:00Z"), open, close),
+      blank: at("2026-12-18T15:00:00Z", { calendar: true, days: [{ date: "2026-12-24", open: false, reason: "   " }, { date: "2027-01-07", open: true }] }),
+      clocks: api.formatClock("12:00") + "|" + api.formatClock("14:00") + "|" + api.formatClock("09:30"),
+      eastern: api.easternParts(new Date("2026-12-10T14:45:00Z"))
+    };
+  });
+  check(scheduleCases.clocks === "noon|2 PM|9:30 AM", "clock times read noon, 2 PM, and 9:30 AM");
+  check(scheduleCases.eastern.ymd === "2026-12-10" && scheduleCases.eastern.hour === 9 && scheduleCases.eastern.minute === 45, "Eastern time ignores the computer zone");
+  check(scheduleCases.friday.date === "2026-12-10" && scheduleCases.friday.countdown === "in 6 days" && scheduleCases.friday.headingDate === "Thursday, Dec 10", "Friday points at Thursday six days later");
+  check(scheduleCases.friday.closed.length === 0, "later closures are not listed before the next open day");
+  check(scheduleCases.wednesday.countdown === "tomorrow", "Wednesday says tomorrow");
+  check(scheduleCases.beforeOpen.countdown === "today, starts in 2 hours 15 minutes", "morning countdown counts hours and minutes");
+  check(scheduleCases.openNow.countdown === "open now until 2 PM", "midday says open now");
+  check(scheduleCases.afterClose.date === "2026-12-17", "after 2 PM the next Thursday is used");
+  check(scheduleCases.closedNext.date === "2027-01-07", "closed Thursdays are skipped");
+  check(scheduleCases.closedNext.closed.indexOf("Closed Dec 24 for Christmas Eve") !== -1, "Christmas Eve is named");
+  check(scheduleCases.closedNext.closed.indexOf("Closed Dec 31 (5th Thursday of the month)") !== -1, "5th Thursday uses the month wording");
+  check(scheduleCases.pacific.countdown === "tomorrow" && scheduleCases.pacific.date === "2026-12-10", "a Pacific evening still follows Eastern dates");
+  check(scheduleCases.nocal.ok === true && scheduleCases.nocal.calendarMissing === true, "a missing calendar still has a next day");
+  check(scheduleCases.none.ok === false, "a feed with no days does not invent a date");
+  check(scheduleCases.blank.closed.indexOf("Closed Dec 24") !== -1, "a blank reason stays plain");
   const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
@@ -368,6 +452,33 @@ try {
   check(mapBytes < 80000, `map files in the first load stay small (${mapBytes} bytes)`);
   check(home.traffic.posts.length === 0 && home.traffic.blocked.length === 0, "home did not call Google");
   await home.page.close();
+
+  const nextService = await open("/", "schedule-next", "2026-12-04T20:00:00Z");
+  await nextService.page.locator("#next-service-heading").getByText("Next service:").waitFor();
+  await nextService.page.locator("#next-service-count").getByText("in 6 days").waitFor();
+  const when = await nextService.page.locator("#next-service-heading time").evaluate((el) => ({
+    text: el.textContent,
+    datetime: el.getAttribute("datetime")
+  }));
+  check(when.datetime === "2026-12-10" && when.text === "Thursday, Dec 10", "the date is a real time element");
+  check((await nextService.page.locator("#next-service-count").getAttribute("aria-live")) === null, "the countdown is not a live region");
+  check((await nextService.page.locator("#hours-faq").textContent()).includes("noon to 2 PM"), "the FAQ repeats the regular hours");
+  await nextService.page.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(nextService.page, "next service 320");
+  await nextService.page.setViewportSize({ width: 1280, height: 800 });
+  await noOverflow(nextService.page, "next service desktop");
+  await nextService.page.setViewportSize({ width: 375, height: 812 });
+  await axe(nextService.page, "next service");
+  const nextBox = await nextService.page.locator("#next-service").evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { y: Math.max(0, rect.top + window.scrollY - 8), height: rect.height + 24 };
+  });
+  await nextService.page.screenshot({
+    path: path.join(artifacts, "home_next_service_375.png"),
+    fullPage: true,
+    clip: { x: 0, y: nextBox.y, width: 375, height: nextBox.height }
+  });
+  await nextService.page.close();
 
   const signup = await open("/signup", "block");
   check((await signup.page.locator("#city").inputValue()) === "Corbin", "city defaults to Corbin");
@@ -424,7 +535,9 @@ try {
   await signup.page.screenshot({ path: path.join(artifacts, "signup_validation_375.png"), fullPage: true });
   await signup.page.close();
 
-  check(recipesJs.includes("https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec"), "recipe feed URL is configured");
+  const configJs = await readFile(path.join(root, "js/config.js"), "utf8");
+  check(configJs.includes("https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec"), "feed URL lives in one config file");
+  check(recipesJs.includes("PANTRY_API"), "recipes use the shared feed address");
   check(!/headers\s*:/.test(recipesJs), "recipe fetch sets no custom headers");
   const recipeHtml = await readFile(path.join(root, "recipe/index.html"), "utf8");
   check(recipeHtml.includes('content="noindex, nofollow"'), "recipe page asks search engines to stay away");

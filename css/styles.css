@@ -228,6 +228,21 @@ main .wrap:first-child {
   font-weight: 700;
 }
 
+#next-service-count {
+  margin-top: 0.25rem;
+  font-size: 1.25rem;
+}
+
+.next-status,
+.next-regular,
+#next-service-closed p {
+  margin: 0.35rem 0;
+}
+
+.next-regular {
+  color: #44403c;
+}
+
 .stack-link {
   display: flex;
   align-items: center;

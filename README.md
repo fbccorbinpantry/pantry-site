@@ -12,7 +12,11 @@ Edit one file:
 
 Change the words inside the quotes. Keep the quotes. Every page reads this file.
 
-- `hours` — when the pantry is open
+- `hours` — the words for the regular schedule, such as Thursdays, 12 to 2 PM
+- `openTime` — when we open, 24-hour Eastern time, such as 12:00
+- `closeTime` — when we close, 24-hour Eastern time, such as 14:00
+
+`hours`, `openTime`, and `closeTime` must match. The home page countdown uses `openTime` and `closeTime`. Closings come from the pantry calendar, not from this file.
 - `locationName` — the building name
 - `address` — street, city, state, and ZIP
 - `phone` — the phone number people call

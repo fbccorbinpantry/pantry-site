@@ -5,6 +5,9 @@
 
 window.PANTRY = {
   hours: "Thursdays, 12 to 2 PM",
+  /* openTime and closeTime must match the hours line above. 24-hour, Eastern. */
+  openTime: "12:00",
+  closeTime: "14:00",
   locationName: "FBC Family Life Center, beside the church",
   address: "401 N. Laurel Ave, Corbin, KY 40701",
   phone: "606-528-4738",

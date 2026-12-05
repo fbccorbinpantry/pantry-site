@@ -50,9 +50,16 @@
     </figure>
 
     <div class="wrap">
-      <section>
-        <h2>Hours</h2>
-        <p class="hours-big" data-pantry="hours"></p>
+      <section id="next-service" aria-labelledby="next-service-heading">
+        <h2 id="next-service-heading" class="hours-big">Open most Thursdays, noon to 2 PM.</h2>
+        <p id="next-service-count"></p>
+        <div id="next-service-closed"></div>
+        <p id="next-service-status" class="next-status" aria-live="polite"></p>
+        <p id="next-service-regular" class="next-regular" hidden></p>
+        <details id="next-service-upcoming" class="faq" hidden>
+          <summary>Coming up</summary>
+          <ul></ul>
+        </details>
       </section>
 
       <section>
@@ -125,7 +132,7 @@
         <div class="faq">
           <details>
             <summary>When can I come?</summary>
-            <p>We are open <span data-pantry="hours"></span>.</p>
+            <p id="hours-faq">Open Thursdays, noon to 2 PM. Closed on the 5th Thursday of a month and on some holidays.</p>
           </details>
           <details>
             <summary>What if I do not have a card?</summary>
@@ -191,6 +198,8 @@
     </div>
   </footer>
   <script src="/js/pantry-data.js"></script>
+  <script src="/js/config.js"></script>
   <script src="/js/site.js"></script>
+  <script src="/js/schedule.js"></script>
 </body>
 </html>
