@@ -30,29 +30,7 @@ Do not edit below the line that says STOP.
 
 ## Change recipes
 
-Edit one file:
-
-`data/recipes.json`
-
-It starts as an empty list: `[]`
-
-The recipes page then says "Recipes coming soon."
-
-When you add recipes, use this shape. The sample is not a real recipe. It only shows where the words go. Do not publish the sample as a recipe.
-
-```json
-[
-  {
-    "title": "ExampleTest recipe DeleteMe",
-    "ingredients": ["Example ingredient DeleteMe"],
-    "steps": ["Example step DeleteMe"]
-  }
-]
-```
-
-A picture is optional. Add `"image": "/images/your-photo.jpg"` only when you have a real photo file. Do not use photos of people.
-
-You do not need to edit `js/recipes.js` to add a recipe. That file only draws the cards. The list of recipes stays in `data/recipes.json`.
+To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format; it shows up within an hour.
 
 ## Sign-up form
 
@@ -89,7 +67,7 @@ Church leaders still need to approve this site. Search engines are asked not to 
 
 At launch, remove both of these:
 
-- The line `<meta name="robots" content="noindex, nofollow">` on every page (`index.html`, `signup/index.html`, and `recipes/index.html`)
+- The line `<meta name="robots" content="noindex, nofollow">` on every page (`index.html`, `signup/index.html`, `recipes/index.html`, and `recipe/index.html`)
 - The file `robots.txt` (it says `Disallow: /`)
 
 ## Pages
@@ -97,6 +75,7 @@ At launch, remove both of these:
 - Home: `index.html`
 - Sign up: `signup/index.html` (the address is `/signup`)
 - Recipes: `recipes/index.html` (the address is `/recipes`)
+- One recipe: `recipe/index.html` (the address is `/recipe`)
 - Shared look: `css/styles.css`
 
 ## Important

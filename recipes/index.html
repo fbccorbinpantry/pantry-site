@@ -26,8 +26,10 @@
     <div class="wrap">
       <h1>Recipes</h1>
       <p>Simple meals that use common pantry foods.</p>
-      <p id="recipes-status">Recipes coming soon. Please check back later.</p>
-      <div id="recipe-list"></div>
+      <div id="recipes-status" aria-live="polite">
+        <p>Loading recipes…</p>
+      </div>
+      <div id="recipe-list" class="recipe-grid"></div>
     </div>
   </main>
   <footer class="site-footer">

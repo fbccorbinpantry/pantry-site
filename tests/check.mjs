@@ -64,6 +64,48 @@ async function waitForServer(port) {
   throw new Error("Local server did not start");
 }
 
+const EXAMPLE_CARD = {
+  id: "EXAMPLE_FILE_ID_1",
+  slug: "example-bean-soup",
+  title: "Example Bean Soup",
+  summary: "Example subtitle line",
+  source: { name: "Example Recipe Site", url: "https://www.example.com/example-bean-soup" },
+  hasImage: false
+};
+
+const EXAMPLE_RECIPE = {
+  id: "EXAMPLE_FILE_ID_1",
+  slug: "example-bean-soup",
+  title: "Example Bean Soup",
+  hasImage: false,
+  summary: "Example subtitle line",
+  servings: "4",
+  time: { prep: "10 min", cook: "30 min", total: "40 min", soak: "1 hour" },
+  method: "Stovetop",
+  ingredients: ["1 can example beans", "For the topping:", "1 example green onion"],
+  steps: ["Example step one.", "Example step two."],
+  notes: ["Example pantry note."],
+  source: { name: "Example Recipe Site", url: "https://www.example.com/example-bean-soup" }
+};
+
+const EXAMPLE_GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+function recipeMock(url, mode) {
+  const recipe = url.searchParams.get("recipe");
+  const img = url.searchParams.get("img");
+  if (mode === "recipes-error") return { error: "unavailable" };
+  if (mode === "recipes-empty") return url.searchParams.get("recipes") === "list" ? [] : { error: "not found" };
+  if (mode === "recipes-missing") return { error: "not found" };
+  if (mode === "recipes-image") {
+    if (img) return { mime: "image/gif", data: EXAMPLE_GIF };
+    if (recipe) return { ...EXAMPLE_RECIPE, hasImage: true };
+    return [{ ...EXAMPLE_CARD, hasImage: true }];
+  }
+  if (img) return { error: "no image" };
+  if (recipe) return recipe === "example-bean-soup" ? EXAMPLE_RECIPE : { error: "not found" };
+  return [EXAMPLE_CARD];
+}
+
 async function arm(page, mode) {
   const posts = [];
   const blocked = [];
@@ -71,6 +113,13 @@ async function arm(page, mode) {
     const request = route.request();
     const url = new URL(request.url());
     if (url.hostname === SIGNUP_HOST) {
+      if (typeof mode === "string" && mode.indexOf("recipes-") === 0) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(recipeMock(url, mode))
+        });
+      }
       posts.push({
         url: request.url(),
         method: request.method(),
@@ -199,7 +248,7 @@ try {
   const signupJs = await readFile(path.join(root, "js/signup.js"), "utf8");
   const signupUrl = "https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec";
   check(signupJs.includes(signupUrl), "SIGNUP_URL is the Apps Script address");
-  check(signupJs.indexOf(signupUrl) === signupJs.lastIndexOf(signupUrl), "SIGNUP_URL appears once");
+  check(signupJs.split(signupUrl).length === 2, "SIGNUP_URL appears once in the sign-up script");
   check(!/headers\s*:/.test(signupJs), "fetch sets no custom headers");
 
   const recipesJs = await readFile(path.join(root, "js/recipes.js"), "utf8");
@@ -217,6 +266,11 @@ try {
 
   async function open(pathname, mode) {
     const page = await context.newPage();
+    if (typeof mode === "string" && mode.indexOf("recipes-") === 0) {
+      await page.addInitScript(() => {
+        try { sessionStorage.clear(); } catch (error) { /* storage unavailable */ }
+      });
+    }
     const files = [];
     page.on("response", async (response) => {
       try {
@@ -370,39 +424,80 @@ try {
   await signup.page.screenshot({ path: path.join(artifacts, "signup_validation_375.png"), fullPage: true });
   await signup.page.close();
 
-  const recipes = await open("/recipes", "block");
-  check((await recipes.page.locator("#recipes-status").innerText()).includes("Recipes coming soon"), "empty recipes show a kind message");
-  check((await recipes.page.locator(".recipe").count()) === 0, "no recipe cards are invented");
-  const loaded = await recipes.page.evaluate(() => window.PantryRecipes.loadRecipeData("/data/recipes.json"));
-  check(Array.isArray(loaded) && loaded.length === 0, "loader returns the empty list");
-  await recipes.page.evaluate(() => {
-    window.PantryRecipes.renderRecipeCards(
-      [
-        {
-          title: "ExampleTest soup DeleteMe",
-          ingredients: ["Example ingredient DeleteMe"],
-          steps: ["Example step DeleteMe"],
-          image: "javascript:alert(1)"
-        }
-      ],
-      document.getElementById("recipe-list"),
-      document.getElementById("recipes-status")
-    );
-  });
-  check((await recipes.page.getByRole("heading", { name: "ExampleTest soup DeleteMe" }).count()) === 1, "card renderer draws a title from data");
-  check((await recipes.page.locator(".recipe img").count()) === 0, "unsafe image paths are dropped");
-  check((await recipes.page.locator("body").innerText()).includes("Example ingredient DeleteMe"), "card renderer draws ingredients");
+  check(recipesJs.includes("https://script.google.com/macros/s/AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg/exec"), "recipe feed URL is configured");
+  check(!/headers\s*:/.test(recipesJs), "recipe fetch sets no custom headers");
+  const recipeHtml = await readFile(path.join(root, "recipe/index.html"), "utf8");
+  check(recipeHtml.includes('content="noindex, nofollow"'), "recipe page asks search engines to stay away");
+
+  const emptyRecipes = await open("/recipes", "recipes-empty");
+  await emptyRecipes.page.locator("#recipes-status").getByText("Recipes coming soon").waitFor();
+  check((await emptyRecipes.page.locator(".recipe-card").count()) === 0, "empty feed shows no cards");
+  await axe(emptyRecipes.page, "recipes empty");
+  await emptyRecipes.page.close();
+
+  const errorRecipes = await open("/recipes", "recipes-error");
+  await errorRecipes.page.getByRole("button", { name: "Try again" }).waitFor();
+  const recipeErrorText = await errorRecipes.page.locator("body").innerText();
+  check(recipeErrorText.includes("We couldn't load recipes right now."), "recipe error is friendly");
+  check(!recipeErrorText.includes("unavailable"), "raw recipe error is hidden");
+  await axe(errorRecipes.page, "recipes error");
+  await errorRecipes.page.close();
+
+  const recipes = await open("/recipes", "recipes-example");
+  await recipes.page.getByRole("heading", { name: "Example Bean Soup" }).waitFor();
+  check((await recipes.page.locator(".recipe-card").getAttribute("href")) === "/recipe?r=example-bean-soup", "card links to the recipe");
+  check((await recipes.page.locator("body").innerText()).includes("Adapted from Example Recipe Site"), "card credits the example source as text");
+  check((await recipes.page.locator(".recipe-card a").count()) === 0, "card has no nested link");
+  await recipes.page.setViewportSize({ width: 1280, height: 800 });
+  const columns = await recipes.page.locator(".recipe-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
+  check(columns >= 2, "recipe cards use more than one column on a wide screen");
+  await recipes.page.setViewportSize({ width: 375, height: 812 });
   await noOverflow(recipes.page, "recipes 375");
-  await recipes.page.evaluate(() => {
-    document.getElementById("recipe-list").textContent = "";
-    const status = document.getElementById("recipes-status");
-    status.hidden = false;
-    status.textContent = "Recipes coming soon. Please check back later.";
-  });
+  await fontAndTargets(recipes.page, "recipes");
   await axe(recipes.page, "recipes");
-  await recipes.page.screenshot({ path: path.join(artifacts, "recipes_375.png"), fullPage: true });
-  check(recipes.traffic.blocked.length === 0, "recipes page stays on this site");
+  await recipes.page.screenshot({ path: path.join(artifacts, "recipes_list_375.png"), fullPage: true });
+  check(recipes.traffic.blocked.length === 0, "recipe list mock stayed local");
   await recipes.page.close();
+
+  const imageRecipes = await open("/recipes", "recipes-image");
+  await imageRecipes.page.locator(".recipe-card img").waitFor();
+  const imageSrc = await imageRecipes.page.locator(".recipe-card img").getAttribute("src");
+  check(imageSrc && imageSrc.startsWith("data:image/gif;base64,"), "card image comes from the example thumbnail");
+  await imageRecipes.page.close();
+
+  const recipePage = await open("/recipe?r=example-bean-soup", "recipes-example");
+  await recipePage.page.getByRole("heading", { name: "Example Bean Soup", level: 1 }).waitFor();
+  const recipeText = await recipePage.page.locator("body").innerText();
+  check(recipeText.includes("Serves 4"), "recipe shows servings");
+  check(recipeText.includes("Prep 10 min"), "recipe shows prep time");
+  check(recipeText.includes("Soak 1 hour"), "recipe shows soak time");
+  check(recipeText.includes("For the topping:"), "colon lines stay labels");
+  check((await recipePage.page.locator(".ingredient-group").count()) === 1, "topping line is not a checkbox");
+  check((await recipePage.page.getByRole("checkbox", { name: "1 can example beans" }).count()) === 1, "ingredient has a checkbox");
+  await recipePage.page.getByRole("checkbox", { name: "1 can example beans" }).check();
+  const struck = await recipePage.page.locator("label[for='ing-0']").evaluate((el) => getComputedStyle(el).textDecorationLine);
+  check(String(struck).includes("line-through"), "checked ingredients are crossed off");
+  const savedChecks = await recipePage.page.evaluate(() => sessionStorage.getItem("pantryRecipes:checks:example-bean-soup"));
+  check(savedChecks && savedChecks.includes("0"), "checkbox state is stored for this example");
+  const sourceHref = await recipePage.page.getByRole("link", { name: /Example Recipe Site/ }).getAttribute("href");
+  check(sourceHref === "https://www.example.com/example-bean-soup", "source link is the example https URL");
+  const blockedScript = await recipePage.page.evaluate(() => window.PantryRecipes.safeHttpUrl("javascript:alert(1)"));
+  check(blockedScript === "", "script source URLs are dropped");
+  const sheetSize = await recipePage.page.locator(".recipe-sheet").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  check(sheetSize >= 20, `recipe page text is ${sheetSize}px`);
+  await recipePage.page.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(recipePage.page, "recipe 320");
+  await recipePage.page.setViewportSize({ width: 375, height: 812 });
+  await fontAndTargets(recipePage.page, "recipe");
+  await axe(recipePage.page, "recipe");
+  await recipePage.page.screenshot({ path: path.join(artifacts, "recipe_example_375.png"), fullPage: true });
+  await recipePage.page.close();
+
+  const missingRecipe = await open("/recipe?r=example-missing", "recipes-missing");
+  await missingRecipe.page.getByText("We couldn't find that recipe.").waitFor();
+  check((await missingRecipe.page.locator("body").innerText()).includes("← All recipes"), "missing recipe links back");
+  await axe(missingRecipe.page, "recipe missing");
+  await missingRecipe.page.close();
 
   const success = await open("/signup", "success-slow");
   let release;
