@@ -330,6 +330,8 @@ try {
   }
   check(JSON.stringify(optionValues(signupHtml, "language")) === JSON.stringify(["English", "Spanish", "Chinese", "Japanese", "French", "Vietnamese", "German", "Arabic", "Swahili", "Ukrainian", "Cantonese", "Other"]), "language choices match");
   check(JSON.stringify(boxValues(signupHtml, "benefits")) === JSON.stringify(["Medicaid", "Medicare", "Social Security", "Veterans", "WIC", "SSDI", "TANF", "Food stamps", "Wellcare", "Prefer not to say", "Other"]), "benefit values match");
+  check(signupHtml.includes("Does anyone in your home have a food allergy or special diet?"), "the food question matches its choices");
+  check(signupHtml.includes("Is any of this true for anyone in your home right now?"), "the home-situation question matches pregnant and housing");
   check(JSON.stringify(optionValues(signupHtml, "education")) === JSON.stringify(["Grade 0-8", "HS incomplete", "HS/GED", "Trade/Tech", "College incomplete", "2-yr", "4-yr", "Master's", "PhD", "Prefer not to say"]), "education values match");
   check((optionValues(signupHtml, "state") || []).length === 51 && optionValues(signupHtml, "state").includes("KY") && optionValues(signupHtml, "state").includes("DC"), "state list is 50 states plus DC");
   check(!/name="benefits"|name="dietary"|name="ethnicity"|name="other_concerns"/.test(signupHtml.replace(/type="hidden" name="(benefits|dietary|ethnicity|other_concerns)"/g, "")), "checkbox groups are not named on their own");
