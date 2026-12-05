@@ -1117,6 +1117,41 @@ a.button-secondary:visited {
   color: #ffffff;
 }
 
+.county-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0.5rem;
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.county-toggle button {
+  flex: 1 1 25%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.35rem;
+  border: 0;
+  background: #ffffff;
+  color: #14532d;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.county-toggle button + button {
+  border-left: 2px solid #14532d;
+}
+
+.county-toggle button[aria-pressed="true"] {
+  background: #14532d;
+  color: #ffffff;
+}
+
+.county-help {
+  margin-top: 0;
+}
+
 .help-jump {
   margin: 0 0 1.25rem;
 }

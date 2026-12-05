@@ -44,7 +44,27 @@ To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format; i
 
 ## More help
 
-The More help page is `/more-help`. The list of groups is in `js/more-help-data.js`. Edit that file to change a phone number, address, or link. Do not add another food pantry. Do not add the senior food box.
+The More help page is `/more-help`. The list of groups is in `js/more-help-data.js`. Edit that file to change a phone number, address, link, or county. Do not add another food pantry. Do not add the senior food box.
+
+`counties` is `["all"]` for help that covers the whole state, or `whitley`, `knox`, and/or `laurel` for a local office. The buttons at the top show statewide help plus the county someone picks.
+
+New Laurel County entries, from official pages:
+
+- Laurel County Family Support office, 31 S. Laurel Road, London, phone 855-306-8959. Source: https://prd.webapps.chfs.ky.gov/Office_Phone/index.aspx?county=65 The street and phone match. The ZIP is left off because one state page says 40743 and another says 40744.
+- Laurel County Health Department, 525 Whitley Street, London, KY 40741, phone 606-864-5187. Source: https://www.laurelcohealthdept.org/contact-us
+- Laurel County heating help, Daniel Boone Community Action Agency, 188 Dog Patch Trading Center, London, KY 40741, LIHEAP appointment line 606-729-4000. Sources: https://danielboonecaa.org/contact-us and https://danielboonecaa.org/programs/liheap
+
+These were not added because a phone or address could not be checked on an official page: a Laurel-only Medicaid ride number, a Laurel veterans benefits representative, a Laurel legal aid office, and a Laurel mental health center other than the lines already listed for Whitley and Knox.
+
+More county offices, from official pages:
+
+- Housing Authority of London, 100 Scott Street, Suite 100, London, KY 40741, phone 606-864-5474. Source: https://www.hud.gov/sites/dfiles/PIH/documents/PHA_Contact_Report_KY.pdf
+- Laurel County Section 8, 194 County Extension Road, London, KY 40741, phone 606-878-0512, extension 22. Source: the same HUD list.
+- Housing Authority of Williamsburg address, 600 Brush Arbor Apartments, Williamsburg, KY 40769. The phone was already on the page. Source: the same HUD list.
+- Laurel County senior center, Laurel County OPAC, 426 1/2 East Fourth Street, London, KY 40741, phone 606-878-6261. Source: https://cvadd.org/aging-independent-living/senior-centers/
+- Whitley County Extension office, 4275 N. Highway 25W, Williamsburg, KY 40769, phone 606-549-1430. Source: https://extension.mgcafe.uky.edu/whitley
+- Knox County Extension office, 215 Treuhaft Boulevard, Suite 7, Barbourville, KY 40906, phone 606-546-3447. Source: https://extension.mgcafe.uky.edu/knox
+- Laurel County Extension office, 200 County Extension Road, London, KY 40741, phone 606-864-4167. Source: https://extension.mgcafe.uky.edu/laurel
 
 ## Sign-up form
 

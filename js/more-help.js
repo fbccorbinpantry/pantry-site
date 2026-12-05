@@ -43,9 +43,32 @@
     return { label: label, number: number };
   }
 
+  root.textContent = "";
+
   data.intro.forEach(function (line) {
     addText(root, "p", "", line);
   });
+
+  var picker = document.createElement("div");
+  picker.className = "county-toggle";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", "County");
+  var countyChoices = [
+    { id: "all", label: "All" },
+    { id: "whitley", label: "Whitley" },
+    { id: "knox", label: "Knox" },
+    { id: "laurel", label: "Laurel" }
+  ];
+  countyChoices.forEach(function (choice) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = choice.label;
+    button.setAttribute("data-county", choice.id);
+    button.setAttribute("aria-pressed", "false");
+    picker.appendChild(button);
+  });
+  root.appendChild(picker);
+  addText(root, "p", "county-help", "Not sure which county you live in? Corbin addresses can be in Whitley, Knox, or Laurel County. Check your tax bill or voter card, or ask a volunteer.");
 
   var jump = document.createElement("nav");
   jump.className = "help-jump";
@@ -95,6 +118,7 @@
       count += 1;
       var card = document.createElement("article");
       card.className = "help-card";
+      card.setAttribute("data-counties", (entry.counties || ["all"]).join(" "));
       addText(card, "h3", "", entry.name);
       addText(card, "p", "", entry.text);
       (entry.lines || []).forEach(function (line) {
@@ -116,4 +140,33 @@
   });
 
   root.setAttribute("data-entry-count", String(count));
+
+  function showCounty(county) {
+    var buttons = picker.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-county") === county ? "true" : "false");
+    }
+    var cards = root.querySelectorAll(".help-card");
+    for (var c = 0; c < cards.length; c++) {
+      var tags = (cards[c].getAttribute("data-counties") || "all").split(" ");
+      var show = county === "all" || tags.indexOf("all") !== -1 || tags.indexOf(county) !== -1;
+      cards[c].hidden = !show;
+    }
+    try { localStorage.setItem("moreHelpCounty", county); } catch (error) { /* storage off */ }
+  }
+
+  picker.addEventListener("click", function (event) {
+    var button = event.target.closest ? event.target.closest("button") : null;
+    if (!button) return;
+    showCounty(button.getAttribute("data-county"));
+  });
+
+  var startCounty = "all";
+  try {
+    var asked = new URLSearchParams(window.location.search).get("county");
+    var saved = localStorage.getItem("moreHelpCounty");
+    if (asked === "whitley" || asked === "knox" || asked === "laurel" || asked === "all") startCounty = asked;
+    else if (saved === "whitley" || saved === "knox" || saved === "laurel" || saved === "all") startCounty = saved;
+  } catch (error) { /* keep All */ }
+  showCounty(startCounty);
 })();

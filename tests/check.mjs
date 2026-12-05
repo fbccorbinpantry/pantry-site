@@ -991,7 +991,45 @@ try {
       tel: document.querySelectorAll("#more-help a[href^='tel:']").length
     };
   });
-  check(helpFacts.count === "39" && helpFacts.cards === 39, "more help lists 39 groups");
+  const expectedHelp = await moreHelp.page.evaluate(() => window.MORE_HELP.sections.reduce((sum, section) => sum + section.entries.length, 0));
+  check(helpFacts.count === String(expectedHelp) && helpFacts.cards === expectedHelp, `more help lists ${expectedHelp} groups`);
+  await moreHelp.page.setViewportSize({ width: 390, height: 844 });
+  await moreHelp.page.locator("[data-county='laurel']").click();
+  const laurel = await moreHelp.page.evaluate(() => {
+    const cards = [...document.querySelectorAll(".help-card")];
+    const visible = cards.filter((card) => !card.hidden).map((card) => card.querySelector("h3").textContent);
+    return {
+      showsLaurelOffice: visible.some((name) => name.includes("Laurel County Family Support")),
+      hidesWilliamsburg: !visible.some((name) => name.includes("Williamsburg")),
+      showsSnap: visible.some((name) => name.startsWith("SNAP"))
+    };
+  });
+  check(laurel.showsLaurelOffice && laurel.hidesWilliamsburg && laurel.showsSnap, "Laurel shows statewide help plus Laurel offices");
+  const missingOffices = await moreHelp.page.evaluate(() => {
+    const cards = [...document.querySelectorAll(".help-card")].map((card) => ({
+      name: card.querySelector("h3").textContent,
+      counties: card.dataset.counties.split(/\s+/)
+    }));
+    const wanted = {
+      whitley: ["Whitley County Family Support", "Whitley County Health Department", "Whitley County heating", "Housing Authority of Williamsburg", "Senior Citizens of Whitley", "Whitley County Extension"],
+      knox: ["Knox County Family Support", "Knox County Health Department", "Knox County heating", "Housing Authority of Barbourville", "KCEOC Senior", "Knox County Extension"],
+      laurel: ["Laurel County Family Support", "Laurel County Health Department", "Laurel County help with heating", "Housing Authority of London", "Laurel County senior", "Laurel County Extension"]
+    };
+    const missing = [];
+    Object.entries(wanted).forEach(([county, names]) => {
+      names.forEach((name) => {
+        const found = cards.some((card) => (card.counties.includes("all") || card.counties.includes(county)) && card.name.includes(name));
+        if (!found) missing.push(county + " " + name);
+      });
+    });
+    return missing;
+  });
+  check(missingOffices.length === 0, missingOffices.length ? "missing county offices: " + missingOffices.join("; ") : "each county has the main local offices");
+  await moreHelp.page.evaluate(() => window.scrollTo(0, 0));
+  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_laurel_390.png"), fullPage: false });
+  await moreHelp.page.locator("[data-county='all']").click();
+  const allVisible = await moreHelp.page.locator(".help-card:not([hidden])").count();
+  check(allVisible === expectedHelp, "All shows every group");
   check(!/CSFP|Senior food box|godspantry/i.test(helpFacts.text), "the senior food box is not listed");
   check(helpFacts.text.includes("Phone numbers were checked in December 2026."), "the checked date is on the page");
   check(helpFacts.text.includes("Call 211") && helpFacts.tel > 0, "phone numbers are tap-to-call links");
@@ -1001,7 +1039,8 @@ try {
   await fontAndTargets(moreHelp.page, "more help");
   await axe(moreHelp.page, "more help");
   check(moreHelp.pageErrors.length === 0, "more help has no console errors");
-  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_top_375.png"), fullPage: false });
+  await moreHelp.page.evaluate(() => window.scrollTo(0, 0));
+  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_all_390.png"), fullPage: false });
   const foodBox = await moreHelp.page.locator("#food").evaluate((el) => {
     const rect = el.getBoundingClientRect();
     return { y: Math.max(0, rect.top + window.scrollY), height: Math.min(rect.height, 1400) };
@@ -1014,6 +1053,13 @@ try {
   await moreHelp.page.setViewportSize({ width: 320, height: 700 });
   await noOverflow(moreHelp.page, "more help 320");
   await moreHelp.page.close();
+
+  const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  const plainPage = await plain.newPage();
+  await plainPage.goto(base + "/more-help/", { waitUntil: "load" });
+  const plainCount = await plainPage.locator(".help-card").count();
+  check(plainCount === expectedHelp, "without JavaScript every group is on the page");
+  await plain.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });
