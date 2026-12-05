@@ -656,9 +656,15 @@ try {
     const today = new Date(2026, 11, 5);
     return {
       old: api.isValidDob("01/01/1899", today),
+      turned120: api.isValidDob("12/05/1906", today),
+      under120: api.isValidDob("12/06/1906", today),
       future: api.isValidDob("12/31/2099", today),
       real: api.isValidDob("01/31/1990", today),
       fake: api.isValidDob("02/31/1990", today),
+      digits: api.formatDob("05101985"),
+      pasted: api.formatDob("5/10/1985"),
+      partial: api.formatDob("0510"),
+      backspace: api.formatDob("05", "05/"),
       phone: api.cleanPhone("(606) 555-0100"),
       phoneLong: api.cleanPhone("1-606-555-0100"),
       phoneBad: api.phoneOk("555"),
@@ -667,13 +673,15 @@ try {
       joined: api.joinChecks(["WIC", "Food stamps"])
     };
   });
-  check(rules.old === false && rules.future === false && rules.fake === false && rules.real === true, "dates reject 1899, the future, and impossible days");
+  check(rules.old === false && rules.turned120 === false && rules.under120 === true && rules.future === false && rules.fake === false && rules.real === true, "dates must be real, in the past, and under 120");
+  check(rules.digits === "05/10/1985" && rules.pasted === "05/10/1985" && rules.partial === "05/10/" && rules.backspace === "0", "the birth date formatter adds slashes and handles paste and backspace");
   check(rules.phone === "6065550100" && rules.phoneLong === "6065550100" && rules.phoneBad === false, "phone cleaning keeps 10 digits");
   check(rules.income === 1234.5 && rules.incomeBad === false, "income parsing allows a dollar sign and commas");
   check(rules.joined === "WIC|Food stamps", "checked boxes join with a bar");
   check((await signup.page.locator("#city").inputValue()) === "Corbin", "city defaults to Corbin");
   check((await signup.page.locator("#state").inputValue()) === "KY", "state defaults to KY");
-  check((await signup.page.locator("#dob").getAttribute("type")) === "text", "date of birth is plain text");
+  check((await signup.page.locator("#dob").getAttribute("type")) === "text" && (await signup.page.locator("#dob").getAttribute("inputmode")) === "numeric" && (await signup.page.locator("#dob").getAttribute("autocomplete")) === "bday", "the client's birth date uses a number keypad");
+  check((await signup.page.locator("label[for='dob']").innerText()).includes("Birth date (MM/DD/YYYY)"), "the birth date label shows the format");
   check((await signup.page.locator("#dob").getAttribute("placeholder")) === "MM/DD/YYYY", "date placeholder");
   check((await signup.page.locator("#step-status").innerText()) === "Step 1 of 6: About you", "step 1 is showing");
   check(await signup.page.locator(".step[data-step='2']").isHidden(), "later steps stay hidden");
@@ -706,7 +714,7 @@ try {
   check((await signup.page.locator("#first_name").getAttribute("aria-invalid")) === "true", "invalid first name is marked");
   check((await signup.page.locator("#first_name").getAttribute("aria-describedby")) === "first_name-error", "first name error is tied to the field");
   check((await signup.page.locator("#first_name-error").innerText()).includes("Please enter your first name."), "first name message");
-  check((await signup.page.locator("#dob-error").innerText()).includes("real date"), "date message");
+  check((await signup.page.locator("#dob-error").innerText()).includes("real birth date in the past"), "date message");
   check(signup.traffic.posts.length === 0, "invalid form does not submit");
   await axe(signup.page, "signup validation");
   await signup.page.screenshot({ path: path.join(artifacts, "signup_validation_375.png"), fullPage: true });

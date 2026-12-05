@@ -43,7 +43,7 @@
     income_monthly: "income_monthly-hint"
   };
 
-  var DOB_MSG = "Please enter a real date, like 01/31/1990. It cannot be in the future.";
+  var DOB_MSG = "Please enter a real birth date in the past.";
   var MEMBER_KEYS = ["first", "last", "dob", "relationship", "gender"];
   var TOP_FIELDS = [
     "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
@@ -54,18 +54,67 @@
     "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
   ];
 
+  function pad2(part) {
+    var digits = String(part || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.length === 1) return "0" + digits;
+    return digits.slice(0, 2);
+  }
+
+  function formatDob(value, previous) {
+    var raw = String(value || "");
+    var prev = String(previous || "");
+    if (prev && raw === prev.slice(0, -1) && prev.charAt(prev.length - 1) === "/") {
+      raw = raw.slice(0, -1);
+    }
+    var trimmed = raw.trim();
+    var iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
+    if (iso) return pad2(iso[2]) + "/" + pad2(iso[3]) + "/" + iso[1];
+    if (/[/\-.]/.test(trimmed)) {
+      var parts = trimmed.split(/[/\-.]/);
+      var chunks = [];
+      for (var p = 0; p < parts.length; p++) {
+        var bit = parts[p].replace(/\D/g, "");
+        if (bit) chunks.push(bit);
+      }
+      if (chunks.length === 3) {
+        if (chunks[0].length === 4) return pad2(chunks[1]) + "/" + pad2(chunks[2]) + "/" + chunks[0].slice(0, 4);
+        return pad2(chunks[0]) + "/" + pad2(chunks[1]) + "/" + chunks[2].slice(0, 4);
+      }
+    }
+    var digits = trimmed.replace(/\D/g, "").slice(0, 8);
+    if (!digits) return "";
+    var out = digits.slice(0, Math.min(2, digits.length));
+    if (digits.length >= 2) out += "/";
+    if (digits.length > 2) out += digits.slice(2, Math.min(4, digits.length));
+    if (digits.length >= 4) out += "/";
+    if (digits.length > 4) out += digits.slice(4);
+    return out;
+  }
+
   function isValidDob(value, now) {
-    var match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value || "").trim());
-    if (!match) return false;
-    var month = Number(match[1]);
-    var day = Number(match[2]);
-    var year = Number(match[3]);
-    if (year < 1900) return false;
+    var text = String(value || "").trim();
+    var month;
+    var day;
+    var year;
+    var written = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+    var iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+    if (written) {
+      month = Number(written[1]);
+      day = Number(written[2]);
+      year = Number(written[3]);
+    } else if (iso) {
+      year = Number(iso[1]);
+      month = Number(iso[2]);
+      day = Number(iso[3]);
+    } else return false;
     var date = new Date(year, month - 1, day);
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return false;
     var today = now instanceof Date ? now : new Date();
     var end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    return date.getTime() <= end.getTime();
+    if (date.getTime() > end.getTime()) return false;
+    var oldest = new Date(end.getFullYear() - 120, end.getMonth(), end.getDate());
+    return date.getTime() > oldest.getTime();
   }
 
   function cleanPhone(value) {
@@ -100,6 +149,7 @@
 
   window.PantrySignup = {
     isValidDob: isValidDob,
+    formatDob: formatDob,
     cleanPhone: cleanPhone,
     phoneOk: phoneOk,
     parseIncome: parseIncome,
@@ -543,8 +593,40 @@
     syncGroup(group);
   }
 
+  function isDobField(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    return el.id === "dob" || el.getAttribute("data-key") === "dob" || /_dob$/.test(el.name || "");
+  }
+
+  function applyDobFormat(el) {
+    var prev = el._dobPrev || "";
+    var original = el.value;
+    var start = typeof el.selectionStart === "number" ? el.selectionStart : original.length;
+    var atEnd = start === original.length && el.selectionEnd === original.length;
+    var digitsBefore = String(original).slice(0, start).replace(/\D/g, "").length;
+    var next = formatDob(original, prev);
+    el._dobPrev = next;
+    if (el.value !== next) el.value = next;
+    if (!el.setSelectionRange) return;
+    if (atEnd) {
+      el.setSelectionRange(next.length, next.length);
+      return;
+    }
+    var digitsBefore = String(el.value || "").slice(0, start).replace(/\D/g, "").length;
+    var pos = 0;
+    var seen = 0;
+    while (pos < next.length && seen < digitsBefore) {
+      if (/\d/.test(next.charAt(pos))) seen += 1;
+      pos += 1;
+    }
+    if (next.charAt(pos) === "/") pos += 1;
+    el.setSelectionRange(pos, pos);
+  }
+
   form.addEventListener("input", function (event) {
-    var name = event.target && event.target.name;
+    var target = event.target;
+    if (isDobField(target)) applyDobFormat(target);
+    var name = target && target.name;
     if (name) clearFieldError(name);
     updateSkip();
   });

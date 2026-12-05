@@ -43,7 +43,7 @@ The lists are in `signup/index.html`.
 
 `middle_name`, `maiden_name`, `nickname`, `dob`, `phone`, `apt`, `mailing_address`, `income_monthly`, `certify_read` (`yes` when checked), `notes`.
 
-`dob` and `member{n}_dob` look like `MM/DD/YYYY`. The year is 1900 or later, the date is real, and it is not in the future.
+`dob` and `member{n}_dob` are typed as `MM/DD/YYYY`. The page adds the slashes while someone types. The date must be a real day, already here or today, for a person younger than 120. The form sends `MM/DD/YYYY`, which is the format the intake script checks. With JavaScript off, the script also accepts `YYYY-MM-DD`. Only the client's own birth date uses `autocomplete="bday"`.
 
 `zip` is 5 digits. ZIP+4 (`12345-6789`) is also allowed.
 
