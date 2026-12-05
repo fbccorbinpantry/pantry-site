@@ -1,0 +1,64 @@
+# Sign-up fields (intake version 2)
+
+The page is `/signup`. `Code-intake.gs` is the matching server. The site posts to the same Apps Script address in `SIGNUP_URL` at the top of `js/signup.js`. The hidden field `form_version` is `2`.
+
+Do not put a real person's answers in this repo. Use example data only.
+
+## How answers are sent
+
+- One `POST` with `URLSearchParams`. No custom headers.
+- Checkbox groups are one field. Checked values are joined with `|`, such as `WIC|Food stamps`. The boxes themselves have no `name`.
+- `Prefer not to say` clears the other boxes in that group.
+- Empty household people are left out. People are numbered `member1` through `member10`.
+- The honeypot field is `website`. It should be empty.
+
+## Required
+
+`first_name`, `last_name`, `street`, `city`, `state`, `zip`, `household_size`.
+
+`state` is a two-letter code (`KY`, `TN`, and the other states, plus `DC`). City starts as Corbin. State starts as KY.
+
+`household_size` is a whole number from 1 to 30.
+
+## Optional choices
+
+The lists are in `signup/index.html`.
+
+- `language`: English, Spanish, Chinese, Japanese, French, Vietnamese, German, Arabic, Swahili, Ukrainian, Cantonese, Other
+- `household_disability`: Yes, No, Prefer not to say
+- `household_military`: No one, Veteran, Active duty, National Guard or Reserve, Prefer not to say
+- `benefits`: Medicaid, Medicare, Social Security, Veterans, WIC, SSDI, TANF, Food stamps, Wellcare, Prefer not to say, Other
+- `other_concerns`: At risk of homeless, Unhoused, Pregnant, Evacuee, Other
+- `dietary`: Low sugar, Low sodium, Gluten-free, Dairy allergy, Peanut allergy, Tree nut allergy, Seafood allergy, Vegetarian, Vegan, Kosher, Soft diet, Halal, Infant formula, Infant food, Nutrition supplements, Prefer not to say, Other
+- `cooks_holiday_meals`: Yes, No, Prefer not to say
+- `gender` and `member{n}_gender`: Female, Male, Non-binary, Other, Prefer not to say
+- `ethnicity`: African American/Black, Asian, Caucasian/White, Hispanic/Latino, Middle Eastern, Native American, Pacific Islander, North African, Native Alaskan, Native Hawaiian, Other Multi Racial, Prefer not to say
+- `marital_status`: Single, Married, Living together, Common law, Separated, Divorced, Widowed, Prefer not to say
+- `education`: Grade 0-8, HS incomplete, HS/GED, Trade/Tech, College incomplete, 2-yr, 4-yr, Master's, PhD, Prefer not to say
+- `employment`: Employed full-time, Employed part-time, Self-employed, Unemployed, Retired, Unable to work, Student, Homemaker, Prefer not to say
+- `housing_type`: Own, Rent, Staying with family or friends, Shelter or transitional housing, Motel or hotel, Other, Prefer not to say
+- `member{n}_relationship`: Spouse or partner, Child, Grandchild, Parent, Sibling, Other relative, Not related, Prefer not to say
+
+## Other fields
+
+`middle_name`, `maiden_name`, `nickname`, `dob`, `phone`, `apt`, `mailing_address`, `income_monthly`, `certify_read` (`yes` when checked), `notes`.
+
+`dob` and `member{n}_dob` look like `MM/DD/YYYY`. The year is 1900 or later, the date is real, and it is not in the future.
+
+`zip` is 5 digits. ZIP+4 (`12345-6789`) is also allowed.
+
+`phone` is 10 digits after spaces, dashes, parentheses, and a leading 1 are removed.
+
+`income_monthly` is a number from 0 to 100000. `$` and commas are allowed. Two decimals are allowed.
+
+`certify_read` is optional. It is not a signature.
+
+## Household people
+
+After the household size, up to 10 people can be added. The person filling out the form is not one of those people. Names are `member1_first`, `member1_last`, `member1_dob`, `member1_relationship`, `member1_gender`, then `member2_...`. If any line for a person is filled in, the first name is required. Removing a person renumbers the rest.
+
+## Privacy
+
+Only pantry volunteers see the answers. They are used only to sign the household up for food. They are never sold. Questions that are not marked required can be skipped.
+
+`intake-forms/FIELD-SPEC.md` was not in this repo. The page uses the privacy sentences from the intake brief. If that file's section 6 is different, it should replace the note on step 6.

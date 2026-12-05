@@ -44,9 +44,11 @@ To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format; i
 
 ## Sign-up form
 
-The sign-up page is `/signup`. Answers go to a private Google Sheet for pantry volunteers. They are not saved in this project.
+The sign-up page is `/signup`. It has 6 steps. Answers go to a private Google Sheet for pantry volunteers. They are not saved in this project.
 
-The form address is the `SIGNUP_URL` line at the top of `js/signup.js`. Change that line only if the church makes a new form.
+Only pantry volunteers see the answers. They are used only to sign someone up for food. They are never sold. A person can skip any question that is not marked required.
+
+The form address is the `SIGNUP_URL` line at the top of `js/signup.js`. Change that line only if the church makes a new form. The field list is in `docs/signup-fields.md`. The hidden `form_version` is `2`. Option lists are in `signup/index.html`.
 
 ## Donate button
 

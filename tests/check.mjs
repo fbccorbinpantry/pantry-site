@@ -176,6 +176,13 @@ async function arm(page, mode) {
           body: JSON.stringify({ ok: false, error: "missing last_name" })
         });
       }
+      if (mode === "error-field") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, error: "bad zip", field: "zip" })
+        });
+      }
       blocked.push(request.url());
       return route.abort("failed");
     }
@@ -247,15 +254,21 @@ async function fontAndTargets(page, label) {
 }
 
 async function fillExample(page, options = {}) {
-  await page.locator("#first_name").fill("ExampleTest");
-  await page.locator("#last_name").fill("DeleteMe");
-  await page.locator("#dob").fill(options.dob === undefined ? "01/02/1900" : options.dob);
+  await page.locator("#first_name").fill("Example");
+  await page.locator("#last_name").fill("Test");
+  if (options.dob !== "") await page.locator("#dob").fill(options.dob === undefined ? "01/31/1990" : options.dob);
   if (options.language) await page.locator("#language").selectOption(options.language);
-  await page.locator("#street").fill("123 Example Lane");
-  await page.locator("#apt").fill("DeleteMe");
-  await page.locator("#city").fill("Exampletown");
-  await page.locator("#state").fill("KY");
-  await page.locator("#zip").fill("99999");
+  await page.locator("#phone").fill("(606) 555-0100");
+  await page.locator("#step-next").click();
+  await page.locator("#street").fill("1 Example St");
+  await page.locator("#city").fill("Corbin");
+  await page.locator("#zip").fill("40701");
+  await page.locator("#step-next").click();
+  await page.locator("#household_size").fill("2");
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  await page.locator("#step-next").click();
+  await page.locator("#submit-button").waitFor();
 }
 
 const port = await freePort();
@@ -290,6 +303,34 @@ try {
   check(signupJs.includes(signupUrl), "SIGNUP_URL is the Apps Script address");
   check(signupJs.split(signupUrl).length === 2, "SIGNUP_URL appears once in the sign-up script");
   check(!/headers\s*:/.test(signupJs), "fetch sets no custom headers");
+  check(signupHtml.includes('name="form_version" value="2"'), "sign-up sends form version 2");
+  const signupNames = [...signupHtml.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map((match) => match[1]);
+  const expectedNames = [
+    "website", "form_version", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
+    "street", "apt", "city", "state", "zip", "mailing_address", "household_size", "household_disability", "household_military",
+    "income_monthly", "certify_read", "benefits", "other_concerns", "dietary", "cooks_holiday_meals",
+    "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
+  ];
+  check(JSON.stringify([...new Set(signupNames)].sort()) === JSON.stringify([...expectedNames].sort()), "sign-up names match the intake list");
+  const radioNames = new Set(["household_disability", "cooks_holiday_meals"]);
+  const nameCounts = {};
+  signupNames.forEach((name) => { nameCounts[name] = (nameCounts[name] || 0) + 1; });
+  check(expectedNames.every((name) => nameCounts[name] === (radioNames.has(name) ? 3 : 1)), "each sign-up name appears once, except radio groups");
+  function optionValues(html, id) {
+    const block = html.match(new RegExp(`id="${id}"[\\s\\S]*?</select>`));
+    if (!block) return null;
+    return [...block[0].matchAll(/<option value="([^"]*)"/g)].map((match) => match[1]).filter(Boolean);
+  }
+  function boxValues(html, group) {
+    const block = html.match(new RegExp(`id="${group}-group"[\\s\\S]*?</fieldset>`));
+    if (!block) return null;
+    return [...block[0].matchAll(/type="checkbox" value="([^"]*)"/g)].map((match) => match[1]);
+  }
+  check(JSON.stringify(optionValues(signupHtml, "language")) === JSON.stringify(["English", "Spanish", "Chinese", "Japanese", "French", "Vietnamese", "German", "Arabic", "Swahili", "Ukrainian", "Cantonese", "Other"]), "language choices match");
+  check(JSON.stringify(boxValues(signupHtml, "benefits")) === JSON.stringify(["Medicaid", "Medicare", "Social Security", "Veterans", "WIC", "SSDI", "TANF", "Food stamps", "Wellcare", "Prefer not to say", "Other"]), "benefit values match");
+  check(JSON.stringify(optionValues(signupHtml, "education")) === JSON.stringify(["Grade 0-8", "HS incomplete", "HS/GED", "Trade/Tech", "College incomplete", "2-yr", "4-yr", "Master's", "PhD", "Prefer not to say"]), "education values match");
+  check((optionValues(signupHtml, "state") || []).length === 51 && optionValues(signupHtml, "state").includes("KY") && optionValues(signupHtml, "state").includes("DC"), "state list is 50 states plus DC");
+  check(!/name="benefits"|name="dietary"|name="ethnicity"|name="other_concerns"/.test(signupHtml.replace(/type="hidden" name="(benefits|dietary|ethnicity|other_concerns)"/g, "")), "checkbox groups are not named on their own");
 
   const recipesJs = await readFile(path.join(root, "js/recipes.js"), "utf8");
   check(recipesJs.includes("function loadRecipeData"), "recipe loader is separate");
@@ -317,6 +358,8 @@ try {
       });
     }
     const files = [];
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
     page.on("response", async (response) => {
       try {
         const url = new URL(response.url());
@@ -330,7 +373,7 @@ try {
     const traffic = await arm(page, mode);
     await page.goto(base + pathname, { waitUntil: "load" });
     await prepare(page);
-    return { page, traffic, files };
+    return { page, traffic, files, pageErrors };
   }
 
   const home = await open("/", "block");
@@ -608,22 +651,34 @@ try {
   await nextService.page.close();
 
   const signup = await open("/signup", "block");
+  const rules = await signup.page.evaluate(() => {
+    const api = window.PantrySignup;
+    const today = new Date(2026, 11, 5);
+    return {
+      old: api.isValidDob("01/01/1899", today),
+      future: api.isValidDob("12/31/2099", today),
+      real: api.isValidDob("01/31/1990", today),
+      fake: api.isValidDob("02/31/1990", today),
+      phone: api.cleanPhone("(606) 555-0100"),
+      phoneLong: api.cleanPhone("1-606-555-0100"),
+      phoneBad: api.phoneOk("555"),
+      income: api.parseIncome("$1,234.50").value,
+      incomeBad: api.parseIncome("12.345").ok,
+      joined: api.joinChecks(["WIC", "Food stamps"])
+    };
+  });
+  check(rules.old === false && rules.future === false && rules.fake === false && rules.real === true, "dates reject 1899, the future, and impossible days");
+  check(rules.phone === "6065550100" && rules.phoneLong === "6065550100" && rules.phoneBad === false, "phone cleaning keeps 10 digits");
+  check(rules.income === 1234.5 && rules.incomeBad === false, "income parsing allows a dollar sign and commas");
+  check(rules.joined === "WIC|Food stamps", "checked boxes join with a bar");
   check((await signup.page.locator("#city").inputValue()) === "Corbin", "city defaults to Corbin");
   check((await signup.page.locator("#state").inputValue()) === "KY", "state defaults to KY");
   check((await signup.page.locator("#dob").getAttribute("type")) === "text", "date of birth is plain text");
   check((await signup.page.locator("#dob").getAttribute("placeholder")) === "MM/DD/YYYY", "date placeholder");
-  const fieldNames = await signup.page.$$eval("#signup-form input, #signup-form select, #signup-form textarea", (els) =>
-    els.map((el) => el.getAttribute("name"))
-  );
-  check(
-    JSON.stringify([...fieldNames].sort()) === JSON.stringify(["apt", "city", "dob", "first_name", "language", "last_name", "state", "street", "website", "zip"]),
-    "form has only the requested fields plus the honeypot"
-  );
-  const languages = await signup.page.$$eval("#language option", (els) => els.map((el) => el.value).filter(Boolean));
-  check(
-    JSON.stringify(languages) === JSON.stringify(["English", "Spanish", "Chinese", "Japanese", "French", "Vietnamese", "German", "Arabic", "Swahili", "Ukrainian", "Cantonese", "Other"]),
-    "language choices match"
-  );
+  check((await signup.page.locator("#step-status").innerText()) === "Step 1 of 6: About you", "step 1 is showing");
+  check(await signup.page.locator(".step[data-step='2']").isHidden(), "later steps stay hidden");
+  const boxNames = await signup.page.locator("#benefits-group input[type='checkbox']").evaluateAll((els) => els.map((el) => el.getAttribute("name")));
+  check(boxNames.every((name) => !name), "benefit checkboxes have no name");
   const honeypot = await signup.page.evaluate(() => {
     const input = document.getElementById("website");
     const box = input.getBoundingClientRect();
@@ -636,30 +691,74 @@ try {
     };
   });
   check(honeypot.tab === "-1" && honeypot.auto === "off" && honeypot.hidden === "true" && honeypot.parentHidden === "true" && honeypot.off, "honeypot is off screen and hidden from assistive tech");
-  const privacy = await signup.page.locator("#privacy-note").innerText();
-  check(/never sell/i.test(privacy) && /volunteers/i.test(privacy), "privacy note is above the button");
+  check((await signup.page.locator("body").innerText()).includes("Only pantry volunteers see your answers. You can skip any question that is not marked required."), "step 1 says who sees the answers");
   await noOverflow(signup.page, "signup 375");
   await fontAndTargets(signup.page, "signup");
   await axe(signup.page, "signup");
-  await signup.page.screenshot({ path: path.join(artifacts, "signup_375.png"), fullPage: true });
+  check(signup.pageErrors.length === 0, "sign-up step 1 has no console errors");
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_step1_375.png"), fullPage: true });
 
   await signup.page.locator("#first_name").fill("");
   await signup.page.locator("#last_name").fill("");
   await signup.page.locator("#dob").fill("13/40/1990");
-  await signup.page.locator("#street").fill("");
-  await signup.page.locator("#city").fill("");
-  await signup.page.locator("#state").fill("");
-  await signup.page.locator("#zip").fill("12");
-  await signup.page.locator("#submit-button").click();
+  await signup.page.locator("#step-next").click();
   await signup.page.locator("#first_name-error").waitFor();
   check((await signup.page.locator("#first_name").getAttribute("aria-invalid")) === "true", "invalid first name is marked");
   check((await signup.page.locator("#first_name").getAttribute("aria-describedby")) === "first_name-error", "first name error is tied to the field");
   check((await signup.page.locator("#first_name-error").innerText()).includes("Please enter your first name."), "first name message");
-  check((await signup.page.locator("#dob-error").innerText()).includes("MM/DD/YYYY"), "date message");
-  check((await signup.page.locator("#zip-error").innerText()).includes("5-digit"), "ZIP message");
+  check((await signup.page.locator("#dob-error").innerText()).includes("real date"), "date message");
   check(signup.traffic.posts.length === 0, "invalid form does not submit");
   await axe(signup.page, "signup validation");
   await signup.page.screenshot({ path: path.join(artifacts, "signup_validation_375.png"), fullPage: true });
+
+  await signup.page.locator("#first_name").fill("Example");
+  await signup.page.locator("#last_name").fill("Test");
+  await signup.page.locator("#dob").fill("01/31/1990");
+  await signup.page.locator("#step-next").click();
+  await signup.page.locator("#zip").fill("12");
+  await signup.page.locator("#street").fill("");
+  await signup.page.locator("#step-next").click();
+  check((await signup.page.locator("#zip-error").innerText()).includes("5-digit"), "ZIP message");
+  await signup.page.locator("#street").fill("1 Example St");
+  await signup.page.locator("#zip").fill("40701");
+  await signup.page.locator("#step-next").click();
+  await signup.page.locator("#household_size").fill("2");
+  await signup.page.locator("#add-member").click();
+  await signup.page.locator("#add-member").click();
+  await signup.page.locator("#member1_first").fill("Example");
+  await signup.page.locator("#member1_last").fill("Test");
+  await signup.page.locator("#member2_first").fill("Example");
+  await signup.page.locator("#member2_last").fill("Two");
+  check((await signup.page.locator("#member-list .member").count()) === 2, "two household people were added");
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_members_375.png"), fullPage: true });
+  await signup.page.locator(".member-remove").first().click();
+  check((await signup.page.locator("#member1_last").inputValue()) === "Two", "removing a person renumbers the rest");
+  await signup.page.locator(".member-remove").click();
+  for (let n = 0; n < 10; n++) await signup.page.locator("#add-member").click();
+  const memberNames = await signup.page.locator("#member-list [data-key]").evaluateAll((els) => els.map((el) => el.getAttribute("name")));
+  const expectedMembers = [];
+  for (let n = 1; n <= 10; n++) ["first", "last", "dob", "relationship", "gender"].forEach((key) => expectedMembers.push(`member${n}_${key}`));
+  check(JSON.stringify(memberNames) === JSON.stringify(expectedMembers), "ten people use member1 through member10");
+  check(await signup.page.locator("#add-member").isDisabled(), "the form stops at 10 people");
+  for (let n = 0; n < 10; n++) await signup.page.locator(".member-remove").first().click();
+  await signup.page.locator("#step-next").click();
+  check((await signup.page.locator(".statement").innerText()).includes("I certify that my monthly gross household income"), "step 4 shows the Kentucky statement");
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_statement_375.png"), fullPage: true });
+  await signup.page.locator("#benefits-group input[value='Prefer not to say']").check();
+  await signup.page.locator("#benefits-group input[value='WIC']").check();
+  const preferCleared = await signup.page.locator("#benefits-group input[value='Prefer not to say']").isChecked();
+  check(preferCleared === false, "another benefit clears Prefer not to say");
+  await signup.page.locator("#benefits-group input[value='Food stamps']").check();
+  await signup.page.locator("#step-next").click();
+  check((await signup.page.locator("#step-next").innerText()) === "Skip this step", "an empty food step can be skipped");
+  await signup.page.locator("#step-next").click();
+  check((await signup.page.locator("#privacy-note").innerText()).includes("We never sell them."), "the short privacy note sits with the sign-up button");
+  check((await signup.page.locator(".privacy-full").innerText()).includes("Only pantry volunteers see your answers."), "the last step lists who sees the answers");
+  await axe(signup.page, "signup last step");
+  await signup.page.screenshot({ path: path.join(artifacts, "signup_privacy_375.png"), fullPage: true });
+  await signup.page.locator("#step-back").click();
+  await signup.page.locator("#step-back").click();
+  await axe(signup.page, "signup income step");
   await signup.page.close();
 
   const configJs = await readFile(path.join(root, "js/config.js"), "utf8");
@@ -766,20 +865,20 @@ try {
   check(String(post.headers["content-type"] || "").includes("application/x-www-form-urlencoded"), "body is URL encoded");
   check(!String(post.headers["content-type"] || "").includes("application/json"), "body is not JSON");
   const params = new URLSearchParams(post.body);
-  check(params.get("first_name") === "ExampleTest", "example first name was sent");
-  check(params.get("last_name") === "DeleteMe", "example last name was sent");
-  check(params.get("dob") === "01/02/1900", "example date was sent");
+  check(params.get("form_version") === "2", "form version 2 was sent");
+  check(params.get("first_name") === "Example", "example first name was sent");
+  check(params.get("last_name") === "Test", "example last name was sent");
+  check(params.get("dob") === "01/31/1990", "example date was sent");
   check(params.get("language") === "English", "language was sent");
-  check(params.get("street") === "123 Example Lane", "example street was sent");
-  check(params.get("apt") === "DeleteMe", "example apartment was sent");
-  check(params.get("city") === "Exampletown", "example city was sent");
+  check(params.get("phone") === "(606) 555-0100", "example phone was sent");
+  check(params.get("street") === "1 Example St", "example street was sent");
+  check(params.get("city") === "Corbin", "example city was sent");
   check(params.get("state") === "KY", "state was sent");
-  check(params.get("zip") === "99999", "example ZIP was sent");
+  check(params.get("zip") === "40701", "example ZIP was sent");
+  check(params.get("household_size") === "2", "household size was sent");
   check(params.get("website") === "", "empty honeypot was sent");
-  check(
-    JSON.stringify([...params.keys()].sort()) === JSON.stringify(["apt", "city", "dob", "first_name", "language", "last_name", "state", "street", "website", "zip"]),
-    "request has no extra fields"
-  );
+  check(params.get("benefits") === "", "an empty checkbox group is one empty value");
+  check([...params.keys()].filter((key) => key.startsWith("member")).length === 0, "empty household people are left out");
   check(success.traffic.blocked.length === 0, "success path did not leave the mock");
   await axe(success.page, "signup confirmation");
   await success.page.screenshot({ path: path.join(artifacts, "signup_confirmation_375.png"), fullPage: true });
@@ -793,13 +892,21 @@ try {
   check(errorText.includes("We could not save your sign-up."), "server error is friendly");
   check(!errorText.includes("missing last_name"), "raw server error is not shown");
   check(errorText.includes("606-528-4738"), "server error shows the phone number");
-  check((await errorPage.page.locator("#first_name").inputValue()) === "ExampleTest", "form keeps the example first name");
-  check((await errorPage.page.locator("#last_name").inputValue()) === "DeleteMe", "form keeps the example last name");
-  check((await errorPage.page.locator("#street").inputValue()) === "123 Example Lane", "form keeps the example street");
+  check((await errorPage.page.locator("#first_name").inputValue()) === "Example", "form keeps the example first name");
+  check((await errorPage.page.locator("#last_name").inputValue()) === "Test", "form keeps the example last name");
+  check((await errorPage.page.locator("#street").inputValue()) === "1 Example St", "form keeps the example street");
   check(await errorPage.page.locator("#submit-button").isEnabled(), "button works again after an error");
   await axe(errorPage.page, "signup server error");
   await errorPage.page.screenshot({ path: path.join(artifacts, "signup_server_error_375.png"), fullPage: true });
   await errorPage.page.close();
+
+  const fieldError = await open("/signup", "error-field");
+  await fillExample(fieldError.page, { dob: "", language: "" });
+  await fieldError.page.locator("#submit-button").click();
+  await fieldError.page.locator("#zip-error").waitFor();
+  check((await fieldError.page.locator("#zip-error").innerText()).includes("Please check this answer."), "a server field error is shown on that question");
+  check((await fieldError.page.locator("#step-status").innerText()).includes("Where you live"), "a server field error jumps to that step");
+  await fieldError.page.close();
 
   const network = await open("/signup", "network");
   await fillExample(network.page, { dob: "", language: "" });
@@ -826,6 +933,8 @@ try {
   await narrow.goto(base + "/signup", { waitUntil: "load" });
   await prepare(narrow);
   await noOverflow(narrow, "signup 320");
+  await narrow.setViewportSize({ width: 1280, height: 800 });
+  await noOverflow(narrow, "signup desktop");
   await narrow.close();
 } finally {
   if (browser) await browser.close();
