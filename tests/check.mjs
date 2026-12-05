@@ -519,6 +519,15 @@ try {
   await nextService.page.locator("#next-service-count").getByText("in 6 days").waitFor();
   check((await nextService.page.locator("#next-service").innerText()).includes("Coming up") === false, "the next service block has no coming up list");
   check((await nextService.page.locator("#cal-caption").textContent()) === "December 2026", "the calendar opens on the current month");
+  check((await nextService.page.locator("#cal-table-caption").textContent()) === "December 2026", "the table still names the month");
+  check(((await nextService.page.locator("#cal-heading").getAttribute("class")) || "").includes("visually-hidden"), "the Calendar heading is for screen readers");
+  check((await nextService.page.locator("#cal-prev").getAttribute("aria-label")) === "Previous month" && (await nextService.page.locator("#cal-next").getAttribute("aria-label")) === "Next month", "month buttons keep their names");
+  const monthNav = await nextService.page.locator(".cal-nav > *").evaluateAll((nodes) => nodes.map((node) => {
+    const rect = node.getBoundingClientRect();
+    return { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+  }));
+  check(monthNav.length === 3 && monthNav[0].left < monthNav[1].left && monthNav[1].left < monthNav[2].left && Math.abs(monthNav[0].top - monthNav[2].top) <= 4, "the month sits between the arrow buttons");
+  check(monthNav[0].width >= 44 && monthNav[0].height >= 44 && monthNav[2].width >= 44 && monthNav[2].height >= 44, "month buttons are at least 44 pixels");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 10: open" }).count()) === 1, "December 10 is labeled open");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 31: closed, 5th Thursday" }).count()) === 1, "December 31 is labeled closed");
   check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");

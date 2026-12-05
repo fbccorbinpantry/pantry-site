@@ -245,21 +245,41 @@ main .wrap:first-child {
 
 .cal-nav {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
-  margin: 0.5rem 0 0.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.cal-month {
+  flex: 1 1 auto;
+  margin: 0;
+  min-width: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .cal-nav-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
   min-width: 44px;
   min-height: 44px;
-  padding: 0.4rem 0.75rem;
+  padding: 0;
   border: 2px solid #44403c;
   border-radius: 8px;
   background: #ffffff;
   color: #1c1917;
   font: inherit;
+  font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1;
+}
+
+.cal-nav-btn:focus-visible {
+  outline: 3px solid #1c1917;
+  outline-offset: 3px;
 }
 
 .cal-nav-btn:disabled {
@@ -273,13 +293,6 @@ main .wrap:first-child {
   border-collapse: separate;
   border-spacing: 3px;
   table-layout: fixed;
-}
-
-.month-cal caption {
-  margin-bottom: 0.35rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  text-align: left;
 }
 
 .month-cal th {

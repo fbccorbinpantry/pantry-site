@@ -59,13 +59,14 @@
       </section>
 
       <section id="month-calendar" aria-labelledby="cal-heading">
-        <h2 id="cal-heading">Calendar</h2>
+        <h2 id="cal-heading" class="visually-hidden">Calendar</h2>
         <div class="cal-nav">
-          <button type="button" id="cal-prev" class="cal-nav-btn">Previous month</button>
-          <button type="button" id="cal-next" class="cal-nav-btn">Next month</button>
+          <button type="button" id="cal-prev" class="cal-nav-btn" aria-label="Previous month"><span aria-hidden="true">&lt;</span></button>
+          <p id="cal-caption" class="cal-month"></p>
+          <button type="button" id="cal-next" class="cal-nav-btn" aria-label="Next month"><span aria-hidden="true">&gt;</span></button>
         </div>
         <table class="month-cal">
-          <caption id="cal-caption"></caption>
+          <caption id="cal-table-caption" class="visually-hidden"></caption>
           <thead>
             <tr>
               <th scope="col"><abbr title="Sunday">Sun</abbr></th>

@@ -316,6 +316,7 @@
   function renderCalendar() {
     var body = document.getElementById("cal-body");
     var caption = document.getElementById("cal-caption");
+    var tableCaption = document.getElementById("cal-table-caption");
     var legend = document.getElementById("cal-legend");
     var prev = document.getElementById("cal-prev");
     var next = document.getElementById("cal-next");
@@ -324,6 +325,7 @@
     var data = window.PANTRY || {};
     var model = buildMonth(viewYear, viewMonth, latestFeed, nowDate(), data.worship);
     if (caption) caption.textContent = model.caption;
+    if (tableCaption) tableCaption.textContent = model.caption;
     body.textContent = "";
     for (var w = 0; w < model.weeks.length; w++) {
       var row = document.createElement("tr");
