@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Sign up for the First Baptist Food Pantry in Corbin, Kentucky.">
+  <meta name="theme-color" content="#14532d">
+  <title>Sign up | First Baptist Food Pantry</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">First Baptist Food Pantry</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/signup" aria-current="page">Sign up</a>
+        <a href="/recipes">Recipes</a>
+        <a href="/more-help">More help</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <h1 id="signup-heading" data-i18n="pageTitle">Sign up</h1>
+      <div id="signup-panel">
+        <noscript>
+          <p>This form needs JavaScript. You can still come during open hours.</p>
+        </noscript>
+        <p id="signup-intro" data-i18n="intro">Welcome. This form starts your sign-up. If you are here now, wait for your number. When it's called, come to the office. We'll finish your sign-up there and give you your ticket. If you signed up from home, come during open hours. In the office, we'll finish your sign-up and give you your ticket.</p>
+        <div class="lang-toggle" role="group" aria-labelledby="lang-label">
+          <span id="lang-label" class="visually-hidden" data-i18n="langLabel">Language</span>
+          <button type="button" id="lang-en" lang="en" aria-pressed="true">English</button>
+          <button type="button" id="lang-es" lang="es" aria-pressed="false">Español</button>
+        </div>
+        <div class="step-progress">
+          <p id="step-status" aria-live="polite">Step 1 of 6: About you</p>
+          <div id="step-meter" class="step-meter" role="progressbar" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" aria-valuetext="Step 1 of 6: About you" aria-labelledby="step-status">
+            <span id="step-meter-fill"></span>
+          </div>
+        </div>
+        <div id="form-alert" class="form-alert" role="alert" tabindex="-1" hidden></div>
+        <p id="step-summary" class="field-error" role="alert" hidden>Please check the highlighted questions.</p>
+        <form id="signup-form" action="/signup" method="post" novalidate>
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" value="">
+          </div>
+          <input type="hidden" name="form_version" value="2">
+          <input type="hidden" name="form_lang" id="form_lang" value="en">
+          <input type="hidden" name="address_verified" id="address_verified" value="unchecked">
+          <input type="hidden" name="zip4" id="zip4" value="">
+
+          <fieldset class="step" data-step="1">
+            <legend class="step-heading" tabindex="-1">About you</legend>
+            <p data-i18n="privacyIntro">Only pantry volunteers see your answers. You can skip any question that is not marked required.</p>
+
+            <div class="field">
+              <label for="first_name">First name <span class="note" data-note="required">(required)</span></label>
+              <input id="first_name" name="first_name" type="text" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" required maxlength="100">
+              <p id="first_name-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="middle_name">Middle name <span class="note" data-note="optional">(optional)</span></label>
+              <input id="middle_name" name="middle_name" type="text" autocomplete="additional-name" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="100">
+              <p id="middle_name-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="last_name">Last name <span class="note" data-note="required">(required)</span></label>
+              <input id="last_name" name="last_name" type="text" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" required maxlength="100">
+              <p id="last_name-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="maiden_name">Another last name you have used (like before you married) <span class="note" data-note="optional">(optional)</span></label>
+              <input id="maiden_name" name="maiden_name" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="100">
+              <p id="maiden_name-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="nickname">Name you like to be called <span class="note" data-note="optional">(optional)</span></label>
+              <input id="nickname" name="nickname" type="text" autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="60">
+              <p id="nickname-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="dob">Birth date (MM/DD/YYYY) <span class="note" data-note="optional">(optional)</span></label>
+              <p id="dob-hint" class="hint">Example: 05/10/1985</p>
+              <input id="dob" name="dob" type="text" inputmode="numeric" autocomplete="bday" placeholder="MM/DD/YYYY" maxlength="10" autocapitalize="off" spellcheck="false" aria-describedby="dob-hint">
+              <p id="dob-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="language">Language you speak best <span class="note" data-note="optional">(optional)</span></label>
+              <select id="language" name="language">
+                <option value="">Select if you want</option>
+                <option value="English">English</option>
+                <option value="Spanish">Spanish</option>
+                <option value="Chinese">Chinese</option>
+                <option value="Japanese">Japanese</option>
+                <option value="French">French</option>
+                <option value="Vietnamese">Vietnamese</option>
+                <option value="German">German</option>
+                <option value="Arabic">Arabic</option>
+                <option value="Swahili">Swahili</option>
+                <option value="Ukrainian">Ukrainian</option>
+                <option value="Cantonese">Cantonese</option>
+                <option value="Other">Other</option>
+              </select>
+              <p id="language-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="phone">Best phone number <span class="note" data-note="optional">(optional)</span></label>
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32">
+              <p id="phone-error" class="field-error" hidden></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="step" data-step="2" hidden>
+            <legend class="step-heading" tabindex="-1">Where you live</legend>
+            <div class="field">
+              <label for="street">Street address <span class="note" data-note="required">(required)</span></label>
+              <input id="street" name="street" type="text" autocomplete="street-address" autocapitalize="words" required maxlength="120">
+              <p id="street-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="apt">Apartment or unit <span class="note" data-note="optional">(optional)</span></label>
+              <input id="apt" name="apt" type="text" autocomplete="address-line2" autocapitalize="words" maxlength="40">
+              <p id="apt-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="city">City <span class="note" data-note="required">(required)</span></label>
+              <input id="city" name="city" type="text" autocomplete="address-level2" autocapitalize="words" required maxlength="80" value="Corbin">
+              <p id="city-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="state">State <span class="note" data-note="required">(required)</span></label>
+              <select id="state" name="state" autocomplete="address-level1" required>
+                <option value="AL">Alabama</option>
+                <option value="AK">Alaska</option>
+                <option value="AZ">Arizona</option>
+                <option value="AR">Arkansas</option>
+                <option value="CA">California</option>
+                <option value="CO">Colorado</option>
+                <option value="CT">Connecticut</option>
+                <option value="DE">Delaware</option>
+                <option value="DC">District of Columbia</option>
+                <option value="FL">Florida</option>
+                <option value="GA">Georgia</option>
+                <option value="HI">Hawaii</option>
+                <option value="ID">Idaho</option>
+                <option value="IL">Illinois</option>
+                <option value="IN">Indiana</option>
+                <option value="IA">Iowa</option>
+                <option value="KS">Kansas</option>
+                <option value="KY" selected>Kentucky</option>
+                <option value="LA">Louisiana</option>
+                <option value="ME">Maine</option>
+                <option value="MD">Maryland</option>
+                <option value="MA">Massachusetts</option>
+                <option value="MI">Michigan</option>
+                <option value="MN">Minnesota</option>
+                <option value="MS">Mississippi</option>
+                <option value="MO">Missouri</option>
+                <option value="MT">Montana</option>
+                <option value="NE">Nebraska</option>
+                <option value="NV">Nevada</option>
+                <option value="NH">New Hampshire</option>
+                <option value="NJ">New Jersey</option>
+                <option value="NM">New Mexico</option>
+                <option value="NY">New York</option>
+                <option value="NC">North Carolina</option>
+                <option value="ND">North Dakota</option>
+                <option value="OH">Ohio</option>
+                <option value="OK">Oklahoma</option>
+                <option value="OR">Oregon</option>
+                <option value="PA">Pennsylvania</option>
+                <option value="RI">Rhode Island</option>
+                <option value="SC">South Carolina</option>
+                <option value="SD">South Dakota</option>
+                <option value="TN">Tennessee</option>
+                <option value="TX">Texas</option>
+                <option value="UT">Utah</option>
+                <option value="VT">Vermont</option>
+                <option value="VA">Virginia</option>
+                <option value="WA">Washington</option>
+                <option value="WV">West Virginia</option>
+                <option value="WI">Wisconsin</option>
+                <option value="WY">Wyoming</option>
+              </select>
+              <p id="state-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="zip">ZIP code <span class="note" data-note="required">(required)</span></label>
+              <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="10">
+              <p id="zip-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="mailing_address">Mailing address (only if it is different) <span class="note" data-note="optional">(optional)</span></label>
+              <input id="mailing_address" name="mailing_address" type="text" autocomplete="off" autocapitalize="words" maxlength="200">
+              <p id="mailing_address-error" class="field-error" hidden></p>
+            </div>
+            <div id="address-check" class="address-check" hidden>
+              <p id="address-check-lead"></p>
+              <p id="address-check-street" class="easy-read" hidden></p>
+              <p id="address-check-place" class="easy-read" hidden></p>
+              <p id="address-check-unit" hidden></p>
+              <button type="button" class="button" id="address-primary"></button>
+              <button type="button" class="button button-secondary" id="address-secondary" hidden></button>
+            </div>
+          </fieldset>
+
+          <fieldset class="step" data-step="3" hidden>
+            <legend class="step-heading" tabindex="-1">Your household</legend>
+            <div class="field">
+              <label for="household_size">How many people live in your home? Count yourself. <span class="note" data-note="required">(required)</span></label>
+              <p id="household_size-hint" class="hint">Count yourself and everyone who lives with you. You do not have to list everyone below, but it helps.</p>
+              <input id="household_size" name="household_size" type="text" inputmode="numeric" maxlength="2" required aria-describedby="household_size-hint">
+              <p id="household_size-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="member-block">
+              <h3 data-i18n="otherPeople">Other people in your home</h3>
+              <div id="member-list"></div>
+              <button type="button" class="button button-secondary" id="add-member">Add another person</button>
+            </div>
+
+            <fieldset class="choices" id="household_disability-group">
+              <legend>Does anyone in your home have a disability? <span class="note" data-note="optional">(optional)</span></legend>
+              <label class="choice"><input type="radio" name="household_disability" value="Yes"> <span>Yes</span></label>
+              <label class="choice"><input type="radio" name="household_disability" value="No"> <span>No</span></label>
+              <label class="choice"><input type="radio" name="household_disability" value="Prefer not to say"> <span>Prefer not to say</span></label>
+              <p id="household_disability-error" class="field-error" hidden></p>
+            </fieldset>
+
+            <div class="field">
+              <label for="household_military">Has anyone in your home served in the military? <span class="note" data-note="optional">(optional)</span></label>
+              <select id="household_military" name="household_military">
+                <option value="">Select if you want</option>
+                <option value="No one">No one</option>
+                <option value="Veteran">Veteran</option>
+                <option value="Active duty">Active duty</option>
+                <option value="National Guard or Reserve">National Guard or Reserve</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+              <p id="household_military-error" class="field-error" hidden></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="step" data-step="4" hidden>
+            <legend class="step-heading" tabindex="-1">Income and help</legend>
+            <h3 data-i18n="incomeHeading">Income</h3>
+            <div class="field">
+              <label for="income_monthly">About how much money does your whole household get each month, before taxes? <span class="note" data-note="optional">(optional)</span></label>
+              <p id="income_monthly-hint" class="hint">Add up what everyone in your home gets each month before taxes. Count work, Social Security, disability, unemployment, child support. A guess is fine. You do not need pay stubs or any papers.</p>
+              <div class="money">
+                <span aria-hidden="true">$</span>
+                <input id="income_monthly" name="income_monthly" type="text" inputmode="decimal" maxlength="12" aria-describedby="income_monthly-hint">
+              </div>
+              <p id="income_monthly-error" class="field-error" hidden></p>
+            </div>
+            <p data-i18n="statementIntro">A volunteer will read this with you at your visit. You can tick the box now or wait.</p>
+            <blockquote class="statement" id="income-statement">I certify that my monthly gross household income is at or below the guideline listed, based on the number in my household. I also certify that, as of today, my household resides in Kentucky. This form is being completed in connection with the receipt of Federal assistance. I understand that making false certification may result in having to pay the State for the value of the food improperly issued to me and may subject me to criminal prosecution under State and Federal law.</blockquote>
+            <label class="choice" for="certify_read">
+              <input id="certify_read" name="certify_read" type="checkbox" value="yes">
+              <span class="choice-text" data-i18n="certify">I read the statement above.</span> <span class="note" data-note="optional">(optional)</span>
+            </label>
+
+            <h3 data-i18n="benefitsHeading">Benefits and help</h3>
+            <fieldset class="choices" id="benefits-group">
+              <legend>Does anyone in your home get any of these? <span class="note" data-note="optional">(optional)</span></legend>
+              <input type="hidden" name="benefits" id="benefits" value="">
+              <label class="choice"><input type="checkbox" value="Medicaid" data-group="benefits"> <span>Medicaid</span></label>
+              <label class="choice"><input type="checkbox" value="Medicare" data-group="benefits"> <span>Medicare</span></label>
+              <label class="choice"><input type="checkbox" value="Social Security" data-group="benefits"> <span>Social Security</span></label>
+              <label class="choice"><input type="checkbox" value="Veterans" data-group="benefits"> <span>Veterans benefits</span></label>
+              <label class="choice"><input type="checkbox" value="WIC" data-group="benefits"> <span>WIC</span></label>
+              <label class="choice"><input type="checkbox" value="SSDI" data-group="benefits"> <span>SSDI (disability)</span></label>
+              <label class="choice"><input type="checkbox" value="TANF" data-group="benefits"> <span>TANF (cash help for families)</span></label>
+              <label class="choice"><input type="checkbox" value="Food stamps" data-group="benefits"> <span>Food stamps (SNAP)</span></label>
+              <label class="choice"><input type="checkbox" value="Wellcare" data-group="benefits"> <span>Wellcare</span></label>
+              <label class="choice"><input type="checkbox" value="Prefer not to say" data-group="benefits"> <span>Prefer not to say</span></label>
+              <label class="choice"><input type="checkbox" value="Other" data-group="benefits"> <span>Other</span></label>
+            </fieldset>
+            <fieldset class="choices" id="other_concerns-group">
+              <legend>Is any of this true for anyone in your home right now? <span class="note" data-note="optional">(optional)</span></legend>
+              <input type="hidden" name="other_concerns" id="other_concerns" value="">
+              <label class="choice"><input type="checkbox" value="At risk of homeless" data-group="other_concerns"> <span>At risk of losing our home</span></label>
+              <label class="choice"><input type="checkbox" value="Unhoused" data-group="other_concerns"> <span>No steady place to live</span></label>
+              <label class="choice"><input type="checkbox" value="Pregnant" data-group="other_concerns"> <span>Pregnant</span></label>
+              <label class="choice"><input type="checkbox" value="Evacuee" data-group="other_concerns"> <span>Had to leave home because of a disaster</span></label>
+              <label class="choice"><input type="checkbox" value="Other" data-group="other_concerns"> <span>Other</span></label>
+            </fieldset>
+          </fieldset>
+
+          <fieldset class="step" data-step="5" hidden>
+            <legend class="step-heading" tabindex="-1">Food needs</legend>
+            <p data-i18n="optionalBanner">These questions are optional. You can skip them.</p>
+            <fieldset class="choices" id="dietary-group">
+              <legend>Does anyone in your home have a food allergy or special diet? <span class="note" data-note="optional">(optional)</span></legend>
+              <input type="hidden" name="dietary" id="dietary" value="">
+              <label class="choice"><input type="checkbox" value="Low sugar" data-group="dietary"> <span>Low sugar</span></label>
+              <label class="choice"><input type="checkbox" value="Low sodium" data-group="dietary"> <span>Low sodium</span></label>
+              <label class="choice"><input type="checkbox" value="Gluten-free" data-group="dietary"> <span>Gluten-free</span></label>
+              <label class="choice"><input type="checkbox" value="Dairy allergy" data-group="dietary"> <span>Dairy allergy</span></label>
+              <label class="choice"><input type="checkbox" value="Peanut allergy" data-group="dietary"> <span>Peanut allergy</span></label>
+              <label class="choice"><input type="checkbox" value="Tree nut allergy" data-group="dietary"> <span>Tree nut allergy</span></label>
+              <label class="choice"><input type="checkbox" value="Seafood allergy" data-group="dietary"> <span>Seafood allergy</span></label>
+              <label class="choice"><input type="checkbox" value="Vegetarian" data-group="dietary"> <span>Vegetarian</span></label>
+              <label class="choice"><input type="checkbox" value="Vegan" data-group="dietary"> <span>Vegan</span></label>
+              <label class="choice"><input type="checkbox" value="Kosher" data-group="dietary"> <span>Kosher</span></label>
+              <label class="choice"><input type="checkbox" value="Soft diet" data-group="dietary"> <span>Soft diet</span></label>
+              <label class="choice"><input type="checkbox" value="Halal" data-group="dietary"> <span>Halal</span></label>
+              <label class="choice"><input type="checkbox" value="Infant formula" data-group="dietary"> <span>Infant formula</span></label>
+              <label class="choice"><input type="checkbox" value="Infant food" data-group="dietary"> <span>Infant food</span></label>
+              <label class="choice"><input type="checkbox" value="Nutrition supplements" data-group="dietary"> <span>Nutrition supplements</span></label>
+              <label class="choice"><input type="checkbox" value="Prefer not to say" data-group="dietary"> <span>Prefer not to say</span></label>
+              <label class="choice"><input type="checkbox" value="Other" data-group="dietary"> <span>Other</span></label>
+            </fieldset>
+            <fieldset class="choices" id="cooks_holiday_meals-group">
+              <legend>Do you cook holiday meals at home? <span class="note" data-note="optional">(optional)</span></legend>
+              <label class="choice"><input type="radio" name="cooks_holiday_meals" value="Yes"> <span>Yes</span></label>
+              <label class="choice"><input type="radio" name="cooks_holiday_meals" value="No"> <span>No</span></label>
+              <label class="choice"><input type="radio" name="cooks_holiday_meals" value="Prefer not to say"> <span>Prefer not to say</span></label>
+            </fieldset>
+          </fieldset>
+
+          <fieldset class="step" data-step="6" hidden>
+            <legend class="step-heading" tabindex="-1">More about you</legend>
+            <p data-i18n="optionalBanner">These questions are optional. You can skip them.</p>
+            <div class="field">
+              <label for="gender">Gender <span class="note" data-note="optional">(optional)</span></label>
+              <select id="gender" name="gender">
+                <option value="">Select if you want</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Non-binary">Non-binary</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <fieldset class="choices" id="ethnicity-group">
+              <legend>Which of these describe you? Pick all that apply. <span class="note" data-note="optional">(optional)</span></legend>
+              <input type="hidden" name="ethnicity" id="ethnicity" value="">
+              <label class="choice"><input type="checkbox" value="African American/Black" data-group="ethnicity"> <span>African American/Black</span></label>
+              <label class="choice"><input type="checkbox" value="Asian" data-group="ethnicity"> <span>Asian</span></label>
+              <label class="choice"><input type="checkbox" value="Caucasian/White" data-group="ethnicity"> <span>Caucasian/White</span></label>
+              <label class="choice"><input type="checkbox" value="Hispanic/Latino" data-group="ethnicity"> <span>Hispanic/Latino</span></label>
+              <label class="choice"><input type="checkbox" value="Middle Eastern" data-group="ethnicity"> <span>Middle Eastern</span></label>
+              <label class="choice"><input type="checkbox" value="Native American" data-group="ethnicity"> <span>Native American</span></label>
+              <label class="choice"><input type="checkbox" value="Pacific Islander" data-group="ethnicity"> <span>Pacific Islander</span></label>
+              <label class="choice"><input type="checkbox" value="North African" data-group="ethnicity"> <span>North African</span></label>
+              <label class="choice"><input type="checkbox" value="Native Alaskan" data-group="ethnicity"> <span>Native Alaskan</span></label>
+              <label class="choice"><input type="checkbox" value="Native Hawaiian" data-group="ethnicity"> <span>Native Hawaiian</span></label>
+              <label class="choice"><input type="checkbox" value="Other Multi Racial" data-group="ethnicity"> <span>Other Multi Racial</span></label>
+              <label class="choice"><input type="checkbox" value="Prefer not to say" data-group="ethnicity"> <span>Prefer not to say</span></label>
+            </fieldset>
+            <div class="field">
+              <label for="marital_status">Marital status <span class="note" data-note="optional">(optional)</span></label>
+              <select id="marital_status" name="marital_status">
+                <option value="">Select if you want</option>
+                <option value="Single">Single</option>
+                <option value="Married">Married</option>
+                <option value="Living together">Living together</option>
+                <option value="Common law">Common law</option>
+                <option value="Separated">Separated</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="education">How far did you go in school? <span class="note" data-note="optional">(optional)</span></label>
+              <select id="education" name="education">
+                <option value="">Select if you want</option>
+                <option value="Grade 0-8">Grades 0 to 8</option>
+                <option value="HS incomplete">Some high school</option>
+                <option value="HS/GED">High school diploma or GED</option>
+                <option value="Trade/Tech">Trade or technical school</option>
+                <option value="College incomplete">Some college</option>
+                <option value="2-yr">2-year degree</option>
+                <option value="4-yr">4-year degree</option>
+                <option value="Master's">Master's degree</option>
+                <option value="PhD">PhD or doctorate</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="employment">Work <span class="note" data-note="optional">(optional)</span></label>
+              <select id="employment" name="employment">
+                <option value="">Select if you want</option>
+                <option value="Employed full-time">Employed full-time</option>
+                <option value="Employed part-time">Employed part-time</option>
+                <option value="Self-employed">Self-employed</option>
+                <option value="Unemployed">Unemployed</option>
+                <option value="Retired">Retired</option>
+                <option value="Unable to work">Unable to work</option>
+                <option value="Student">Student</option>
+                <option value="Homemaker">Homemaker</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="housing_type">Where do you live? <span class="note" data-note="optional">(optional)</span></label>
+              <select id="housing_type" name="housing_type">
+                <option value="">Select if you want</option>
+                <option value="Own">Own</option>
+                <option value="Rent">Rent</option>
+                <option value="Staying with family or friends">Staying with family or friends</option>
+                <option value="Shelter or transitional housing">Shelter or transitional housing</option>
+                <option value="Motel or hotel">Motel or hotel</option>
+                <option value="Other">Other</option>
+                <option value="Prefer not to say">Prefer not to say</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="notes">Anything else you want us to know? If you picked Other above, tell us here. <span class="note" data-note="optional">(optional)</span></label>
+              <textarea id="notes" name="notes" maxlength="500" rows="4"></textarea>
+              <p id="notes-error" class="field-error" hidden></p>
+            </div>
+
+            <div class="privacy-full">
+              <h3 data-i18n="privacyTitle">Your answers</h3>
+              <ul>
+                <li data-i18n="privacy1">Only pantry volunteers see your answers.</li>
+                <li data-i18n="privacy2">We use them only to sign you up for food.</li>
+                <li data-i18n="privacy3">We never sell them.</li>
+                <li data-i18n="privacy4">You can skip any question that is not marked required.</li>
+              </ul>
+            </div>
+          </fieldset>
+
+          <template id="member-template">
+            <fieldset class="member">
+              <legend>Person 1</legend>
+              <button type="button" class="button button-secondary member-remove">Remove</button>
+              <div class="field">
+                <label data-for="first">First name <span class="note" data-note="optional">(optional)</span></label>
+                <input data-key="first" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="100">
+                <p class="field-error" data-error="first" hidden></p>
+              </div>
+              <div class="field">
+                <label data-for="last">Last name <span class="note" data-note="optional">(optional)</span></label>
+                <input data-key="last" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="100">
+                <p class="field-error" data-error="last" hidden></p>
+              </div>
+              <div class="field">
+                <label data-for="dob">Birth date (MM/DD/YYYY) <span class="note" data-note="optional">(optional)</span></label>
+                <p class="hint" data-hint="dob">Example: 05/10/1985</p>
+                <input data-key="dob" type="text" inputmode="numeric" autocomplete="off" placeholder="MM/DD/YYYY" maxlength="10" autocapitalize="off" spellcheck="false">
+                <p class="field-error" data-error="dob" hidden></p>
+              </div>
+              <div class="field">
+                <label data-for="relationship">How are they related to you? <span class="note" data-note="optional">(optional)</span></label>
+                <select data-key="relationship">
+                  <option value="">Select if you want</option>
+                  <option value="Spouse or partner">Spouse or partner</option>
+                  <option value="Child">Child</option>
+                  <option value="Grandchild">Grandchild</option>
+                  <option value="Parent">Parent</option>
+                  <option value="Sibling">Sibling</option>
+                  <option value="Other relative">Other relative</option>
+                  <option value="Not related">Not related</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-for="gender">Gender <span class="note" data-note="optional">(optional)</span></label>
+                <select data-key="gender">
+                  <option value="">Select if you want</option>
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                  <option value="Non-binary">Non-binary</option>
+                  <option value="Other">Other</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
+              </div>
+            </fieldset>
+          </template>
+
+          <p id="privacy-note" class="privacy" data-i18n="privacyShort" hidden>Only pantry volunteers see your answers. We use them only to sign you up for food. We never sell them.</p>
+          <div class="step-actions">
+            <button type="button" class="button button-secondary" id="step-back" hidden>Back</button>
+            <button type="button" class="button" id="step-next">Next</button>
+            <button type="submit" class="button" id="submit-button" hidden aria-describedby="privacy-note">Sign up</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <address>
+        <p>First Baptist Food Pantry is a ministry of <a data-pantry="church" href="http://www.corbinfbc.org/">First Baptist Church</a>.</p>
+        <p><a class="stack-link" href="/more-help">More help</a></p>
+        <p><a class="stack-link" data-pantry="phone" href="#phone"></a></p>
+        <p><a class="stack-link" data-pantry="email" href="#email"></a></p>
+      </address>
+    </div>
+  </footer>
+  <script src="/js/pantry-data.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/i18n-signup.js"></script>
+  <script src="/js/signup.js"></script>
+</body>
+</html>
