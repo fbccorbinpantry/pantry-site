@@ -6,7 +6,7 @@
 window.MORE_HELP = {
   "intro": [
     "These groups can help with needs beyond food. Most of them are free. You can call, or tap a link to read more.",
-    "Corbin is in Whitley County, Knox County, and Laurel County. Some offices serve only one county. If you're not sure which one you live in, ask when you call."
+    "Corbin is in three counties: Whitley, Knox, and Laurel. Some offices serve only one. Not sure which is yours? Check your tax bill or voter card, or ask a volunteer."
   ],
   "start": {
     "title": "Not sure where to start? Call 211.",

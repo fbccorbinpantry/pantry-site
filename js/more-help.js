@@ -68,7 +68,6 @@
     picker.appendChild(button);
   });
   root.appendChild(picker);
-  addText(root, "p", "county-help", "Not sure which county you live in? Corbin addresses can be in Whitley, Knox, or Laurel County. Check your tax bill or voter card, or ask a volunteer.");
 
   var jump = document.createElement("nav");
   jump.className = "help-jump";
