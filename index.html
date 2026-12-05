@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The food pantry of First Baptist Church in Corbin, Kentucky. See hours, the address, and how to sign up.">
+  <meta name="theme-color" content="#14532d">
+  <title>First Baptist Food Pantry | Corbin, KY</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314532d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">First Baptist Food Pantry</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/" aria-current="page">Home</a>
+        <a href="/signup">Sign up</a>
+        <a href="/recipes">Recipes</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <noscript>
+        <p>Please turn on JavaScript. That is how this page shows our hours, address, and phone number.</p>
+      </noscript>
+      <h1>First Baptist Food Pantry</h1>
+      <p class="ministry">a ministry of First Baptist Church</p>
+      <p class="welcome">You are welcome here.</p>
+
+      <section>
+        <h2>Hours</h2>
+        <p class="hours-big" data-pantry="hours"></p>
+      </section>
+
+      <section>
+        <h2>Where we are</h2>
+        <p class="easy-read" data-pantry="locationName"></p>
+        <p class="easy-read">
+          <span data-pantry="address"></span>
+          <a class="stack-link" data-pantry="maps" href="#map" referrerpolicy="no-referrer">Open this address in maps</a>
+        </p>
+      </section>
+
+      <section>
+        <h2>Phone</h2>
+        <p><a class="stack-link easy-read" data-pantry="phone" href="#phone"></a></p>
+      </section>
+
+      <p><a class="button" href="/signup">New here? Sign up</a></p>
+
+      <section>
+        <h2>About us</h2>
+        <p>The pantry has served the Corbin community since 1990. Each year we serve about 1,100 families. That is about 2,000 people.</p>
+        <p>There is a Blessing Box on Laurel Avenue near the Family Life Center. Anyone can take what they need or give what they can.</p>
+      </section>
+
+      <section>
+        <h2>Who can come</h2>
+        <p>You can come if you live in <span data-pantry="counties"></span> and you meet the income guidelines.</p>
+      </section>
+
+      <section>
+        <h2>What to bring</h2>
+        <p>Bring your food pantry card if you have one.</p>
+      </section>
+
+      <section>
+        <h2>Your first visit</h2>
+        <p>A volunteer at the window will help you sign up.</p>
+      </section>
+
+      <section>
+        <h2>Contact</h2>
+        <p>Email us at <a class="stack-link" data-pantry="email" href="#email"></a></p>
+        <p>Or call <a class="stack-link" data-pantry="phone" href="#phone"></a></p>
+      </section>
+
+      <section>
+        <h2>Questions</h2>
+        <div class="faq">
+          <details>
+            <summary>When can I come?</summary>
+            <p>We are open <span data-pantry="hours"></span>.</p>
+          </details>
+          <details>
+            <summary>What if I do not have a card?</summary>
+            <p>You can still come. A volunteer at the window will help you sign up.</p>
+          </details>
+          <details>
+            <summary>Who can get food here?</summary>
+            <p>You can come if you live in <span data-pantry="counties"></span> and you meet the income guidelines.</p>
+          </details>
+          <details>
+            <summary>What is the Blessing Box?</summary>
+            <p>It is on Laurel Avenue near the Family Life Center. Anyone can take what they need or give what they can.</p>
+          </details>
+        </div>
+      </section>
+
+      <p><a class="button" href="/signup">New here? Sign up</a></p>
+
+      <div class="photo-slot">
+        <!--
+          TODO: Add one or two photos here later.
+          Use real photos of the pantry or the building only.
+          No stock photos. No photos of people.
+        -->
+        <p>Pictures of the pantry will be added here.</p>
+      </div>
+
+      <!--
+        TODO: Donate button
+        The church donation URL is not confirmed yet.
+        Do not add a link until that URL is confirmed.
+        Link nothing for now.
+      -->
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <address>
+        <p>First Baptist Food Pantry is a ministry of First Baptist Church.</p>
+        <p><a class="stack-link" data-pantry="phone" href="#phone"></a></p>
+        <p><a class="stack-link" data-pantry="email" href="#email"></a></p>
+      </address>
+    </div>
+  </footer>
+  <script src="/js/pantry-data.js"></script>
+  <script src="/js/site.js"></script>
+</body>
+</html>
