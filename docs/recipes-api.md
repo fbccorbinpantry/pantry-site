@@ -6,6 +6,8 @@ The "Pantry Sign-up Form" web app also serves recipes, read-only, from the Drive
 
 Base URL: the existing `/exec` URL of the deployment (`RECIPES_API` on the site).
 
+The recipes page does not call that address for the list. It calls `/api/recipes` on this site. That small function reads `?recipes=list` and the edge keeps the answer for an hour (`s-maxage=3600`, `stale-while-revalidate=86400`). A phone that has opened recipes before shows the saved list at once, then checks for newer ones. A recipe Alice adds shows up within about an hour, without a new deploy. The list is about 4 KB and none of the current cards have photos.
+
 ## Endpoints (all GET, all JSON, CORS-safe with plain `fetch`)
 
 | Request | Returns |

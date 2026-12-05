@@ -39,11 +39,11 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     }
   }
 
-  function fetchJson(url) {
+  function fetchJson(url, timeoutMs) {
     var controller = typeof AbortController === "function" ? new AbortController() : null;
     var timer = setTimeout(function () {
       if (controller) controller.abort();
-    }, 10000);
+    }, timeoutMs || 10000);
     var options = { method: "GET" };
     if (controller) options.signal = controller.signal;
     return fetch(url, options).then(function (response) {
@@ -70,22 +70,59 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     });
   }
 
-  function loadRecipeList(force) {
-    if (!force) {
-      var cached = readStore(LIST_KEY, LIST_TTL);
-      if (Array.isArray(cached)) return Promise.resolve(cached);
+  function readListCache() {
+    try {
+      var raw = localStorage.getItem(LIST_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && Array.isArray(parsed.value)) return parsed.value;
+    } catch (error) {
+      return null;
     }
-    if (usesPlaceholder()) {
-      return loadRecipeData("/data/recipes.json").then(function (list) {
-        writeStore(LIST_KEY, list);
-        return list;
-      });
+    return null;
+  }
+
+  function writeListCache(list) {
+    try {
+      localStorage.setItem(LIST_KEY, JSON.stringify({ ts: Date.now(), value: list }));
+    } catch (error) {
+      /* private mode or a full quota */
     }
-    return fetchJson(RECIPES_API + "?recipes=list").then(function (data) {
-      if (!Array.isArray(data)) throw new Error("Recipes data was not a list");
-      writeStore(LIST_KEY, data);
-      return data;
+  }
+
+  function sameList(left, right) {
+    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+    for (var i = 0; i < left.length; i++) {
+      if (!left[i] || !right[i]) return false;
+      if (left[i].slug !== right[i].slug || left[i].title !== right[i].title || !!left[i].hasImage !== !!right[i].hasImage) return false;
+    }
+    return true;
+  }
+
+  function asRecipeList(data) {
+    if (!Array.isArray(data)) throw new Error("Recipes data was not a list");
+    return data;
+  }
+
+  function loadFreshList() {
+    if (usesPlaceholder()) return loadRecipeData("/data/recipes.json");
+    return fetchJson("/api/recipes", 20000).then(asRecipeList).catch(function () {
+      return fetchJson(RECIPES_API + "?recipes=list", 20000).then(asRecipeList);
     });
+  }
+
+  function loadRecipeList(force) {
+    var cached = force ? null : readListCache();
+    var fresh = loadFreshList().then(function (list) {
+      writeListCache(list);
+      return list;
+    });
+    if (cached && cached.length) {
+      fresh.catch(function () { /* keep the saved list */ });
+      return Promise.resolve(cached);
+    }
+    return fresh;
   }
 
   function sourceInfo(source) {
@@ -374,11 +411,21 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     var listEl = document.getElementById("recipe-list");
     var statusEl = document.getElementById("recipes-status");
     if (!listEl || !statusEl) return;
-    showStatus(statusEl, "Loading recipes…", false);
-    listEl.textContent = "";
-    loadRecipeList(force).then(function (recipes) {
+    var cached = force ? null : readListCache();
+    if (cached && cached.length) {
+      statusEl.hidden = true;
+      statusEl.textContent = "";
+      renderRecipeCards(cached, listEl, statusEl);
+    } else {
+      showStatus(statusEl, "Loading recipes…", false);
+      listEl.textContent = "";
+    }
+    loadFreshList().then(function (recipes) {
+      writeListCache(recipes);
+      if (cached && sameList(cached, recipes)) return;
       renderRecipeCards(recipes, listEl, statusEl);
     }).catch(function () {
+      if (cached && cached.length) return;
       listEl.textContent = "";
       showStatus(statusEl, "We couldn't load recipes right now. Please try again later.", true);
     });
