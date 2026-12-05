@@ -263,6 +263,7 @@
     legend.textContent = "";
     for (var i = 0; i < items.length; i++) {
       var item = document.createElement("li");
+      if (items[i].kind === "sunday") item.className = "cal-legend-sunday";
       var swatch = document.createElement("span");
       swatch.className = "cal-swatch cal-" + items[i].kind;
       swatch.setAttribute("aria-hidden", "true");
@@ -275,6 +276,7 @@
         swatch.appendChild(mark);
       }
       var words = document.createElement("span");
+      words.className = "cal-legend-words";
       words.textContent = items[i].text;
       item.appendChild(swatch);
       item.appendChild(words);

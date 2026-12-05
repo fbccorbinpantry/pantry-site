@@ -210,6 +210,13 @@ async function axe(page, label) {
   check(false, `axe ${label}: ${detail}`);
 }
 
+async function legendLayout(page) {
+  return page.locator("#cal-legend li").evaluateAll((nodes) => nodes.map((node) => {
+    const rect = node.getBoundingClientRect();
+    return { top: rect.top, bottom: rect.bottom, left: rect.left };
+  }));
+}
+
 async function noOverflow(page, label) {
   const ok = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   check(ok, `${label} has no horizontal scroll`);
@@ -537,6 +544,9 @@ try {
       && fill(".month-cal td.cal-sunday") === fill(".cal-swatch.cal-sunday");
   });
   check(sameFill, "swatches use the same fills as the calendar days");
+  const legendAt375 = await legendLayout(nextService.page);
+  check(Math.abs(legendAt375[0].top - legendAt375[1].top) <= 4, "open and closed share a legend row");
+  check(legendAt375[2].top >= legendAt375[0].bottom - 1 && legendAt375[2].top >= legendAt375[1].bottom - 1, "sunday worship is on its own row");
   check((await nextService.page.locator(".cal-invite").innerText()).includes("whether or not you attend church"), "pantry welcome does not depend on church");
   check((await nextService.page.locator("a[data-pantry='church']").first().getAttribute("href")) === "http://www.corbinfbc.org/", "the church name links to the church site");
   await nextService.page.locator("#cal-next").click();
@@ -554,6 +564,10 @@ try {
   check((await nextService.page.locator("#hours-faq").textContent()).includes("noon to 2 PM"), "the FAQ repeats the regular hours");
   await nextService.page.setViewportSize({ width: 320, height: 700 });
   await noOverflow(nextService.page, "next service 320");
+  const legendAt320 = await legendLayout(nextService.page);
+  const openClosedBottom = Math.max(legendAt320[0].bottom, legendAt320[1].bottom);
+  check(legendAt320[2].top >= openClosedBottom - 1, "sunday worship stays below open and closed at 320");
+  check(legendAt320[0].left < legendAt320[1].left || legendAt320[1].top >= legendAt320[0].bottom - 1, "open and closed sit together or wrap");
   await nextService.page.setViewportSize({ width: 1280, height: 800 });
   await noOverflow(nextService.page, "next service desktop");
   await nextService.page.setViewportSize({ width: 375, height: 812 });
