@@ -264,6 +264,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
     { id: "pork", label: "Pork", icon: "pig" },
     { id: "fish", label: "Fish", icon: "fish" },
     { id: "vegetable", label: "Vegetable", icon: "greens" },
+    { id: "dessert", label: "Dessert", icon: "cupcake" },
     { id: "other", label: "Other", icon: "pot" }
   ];
 

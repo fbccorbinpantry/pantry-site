@@ -2,7 +2,7 @@
    Volunteers: to force an icon, add a line in the recipe file:
    Icon: chicken
    Names: chicken, turkey, cow, pig, fish, beans, greens, potato, rice,
-   pasta, egg, corn, carrot, apple, bread, pot.
+   pasta, egg, corn, carrot, apple, bread, cupcake, pot.
    The list below is the keyword map. The first match wins.
    Title is checked first, then ingredients, then the summary. */
 
@@ -26,6 +26,8 @@
     { name: "apple", words: ["apple", "peach", "banana", "fruit"] },
     { name: "bread", words: ["cornbread", "biscuit", "bread", "roll"] }
   ];
+
+  var DESSERT_WORDS = ["frosting", "icing", "buttercream", "cupcake", "cookie", "brownie", "cobbler", "pudding", "dessert", "fudge", "cake", "pie"];
 
   var ALIASES = {
     beef: "cow",
@@ -53,6 +55,11 @@
     vegetables: "carrot",
     fruit: "apple",
     biscuits: "bread",
+    cake: "cupcake",
+    frosting: "cupcake",
+    cookie: "cupcake",
+    cookies: "cupcake",
+    dessert: "cupcake",
     cooking: "pot"
   };
 
@@ -216,6 +223,15 @@
     ]);
   }
 
+  function cupcake() {
+    return svg([
+      shape("path", { d: "M18 36h28l-4 16H22z", fill: "#E8C36A" }),
+      shape("path", { d: "M20 36c2 5 6 5 8 0s6-5 8 0 6 5 8 0" }),
+      shape("path", { d: "M18 30c2-12 26-12 28 0 0 6-6 10-14 10s-14-4-14-10z", fill: "#F3C1B8" }),
+      shape("circle", { cx: "32", cy: "16", r: "4", fill: "#C44536" })
+    ]);
+  }
+
   function bread() {
     return svg([
       shape("path", { d: "M14 36c0-10 8-16 18-16s18 6 18 16v10H14V36z", fill: "#E8C36A" }),
@@ -243,7 +259,8 @@
     greens: "vegetable",
     potato: "vegetable",
     corn: "vegetable",
-    carrot: "vegetable"
+    carrot: "vegetable",
+    cupcake: "dessert"
   };
 
   var DRAW = {
@@ -262,6 +279,7 @@
     carrot: carrot,
     apple: apple,
     bread: bread,
+    cupcake: cupcake,
     pot: pot
   };
 
@@ -282,6 +300,11 @@
   function matchText(text) {
     var value = String(text || "");
     if (!value.trim()) return "";
+    if (/\bpot pies?\b/i.test(value)) return "chicken";
+    if (/\bshepherd'?s?\s+pies?\b/i.test(value)) return "cow";
+    for (var d = 0; d < DESSERT_WORDS.length; d++) {
+      if (wordAt(value, DESSERT_WORDS[d]) >= 0) return "cupcake";
+    }
     var bestAt = -1;
     var bestName = "";
     for (var i = 0; i < KEYWORDS.length; i++) {

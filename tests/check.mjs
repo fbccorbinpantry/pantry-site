@@ -132,7 +132,9 @@ function recipeMock(url, mode) {
       { id: "EX1", slug: "example-oxtail-soup", title: "Example Oxtail Soup", hasImage: false },
       { id: "EX2", slug: "example-chicken-soup", title: "Example Chicken Soup", hasImage: false },
       { id: "EX3", slug: "example-white-beans", title: "Example White Beans", hasImage: false },
-      { id: "EX4", slug: "example-mystery-dish", title: "Example Mystery Dish", hasImage: false }
+      { id: "EX4", slug: "example-mystery-dish", title: "Example Mystery Dish", hasImage: false },
+      { id: "EX5", slug: "example-chocolate-frosting", title: "Example Chocolate Frosting", hasImage: false },
+      { id: "EX6", slug: "example-chicken-pot-pie", title: "Example Chicken Pot Pie", hasImage: false }
     ];
   }
   if (img) return { error: "no image" };
@@ -1012,12 +1014,18 @@ try {
       shrimp: category({ title: "Example Garlic Shrimp" }),
       vegetable: category({ title: "Example Pinto Beans with Ham Hocks" }),
       greens: category({ title: "Example Collard Greens", summary: "With pork" }),
-      other: category({ title: "Example Chocolate Frosting" }),
+      dessert: category({ title: "Example Chocolate Frosting" }),
+      cookie: category({ title: "Example Buttercream Cookies" }),
+      potPie: category({ title: "Example Pot Pie" }),
+      chickenPie: category({ title: "Example Chicken Pot Pie" }),
+      shepherd: category({ title: "Example Shepherd's Pie" }),
+      other: category({ title: "Example Mystery Dish" }),
       forced: category({ title: "Example White Beans", icon: "chicken" })
     };
   });
   check(groups.beef === "beef" && groups.poultry === "poultry" && groups.chicken === "poultry" && groups.pork === "pork" && groups.fish === "fish" && groups.shrimp === "fish", "icons map to beef, poultry, pork, and fish");
-  check(groups.vegetable === "vegetable" && groups.greens === "vegetable" && groups.other === "other" && groups.forced === "poultry", "beans stay vegetables, frosting is other, and an icon override changes the group");
+  check(groups.vegetable === "vegetable" && groups.greens === "vegetable" && groups.dessert === "dessert" && groups.cookie === "dessert" && groups.other === "other" && groups.forced === "poultry", "beans stay vegetables, sweets are dessert, and an icon override changes the group");
+  check(groups.potPie === "poultry" && groups.chickenPie === "poultry" && groups.shepherd === "beef", "savory pies stay with poultry or beef");
   await recipes.page.setViewportSize({ width: 1280, height: 800 });
   const columns = await recipes.page.locator(".recipe-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
   check(columns >= 2, "recipe cards use more than one column on a wide screen");
@@ -1040,14 +1048,20 @@ try {
   await filtered.page.getByRole("heading", { name: "Example Oxtail Soup" }).waitFor();
   await filtered.page.locator("#recipe-filter button[data-category='beef']").waitFor();
   const filterLabels = await filtered.page.locator("#recipe-filter button").evaluateAll((els) => els.map((el) => el.textContent.trim()));
-  check(filterLabels.indexOf("All") === 0 && filterLabels.includes("Beef") && filterLabels.includes("Poultry") && filterLabels.includes("Vegetable") && filterLabels.includes("Other") && !filterLabels.includes("Pork") && !filterLabels.includes("Fish"), "empty recipe groups are hidden");
+  check(filterLabels.indexOf("All") === 0 && filterLabels.includes("Beef") && filterLabels.includes("Poultry") && filterLabels.includes("Vegetable") && filterLabels.includes("Dessert") && filterLabels.includes("Other") && !filterLabels.includes("Pork") && !filterLabels.includes("Fish"), "empty recipe groups are hidden");
   check((await filtered.page.locator("#recipe-filter button[data-category='beef']").getAttribute("aria-pressed")) === "true", "the beef group is restored from the link");
   const beefTitles = await filtered.page.locator(".recipe-card:not([hidden]) h2").allTextContents();
   check(beefTitles.length === 1 && beefTitles[0] === "Example Oxtail Soup", "the hash shows only the beef example");
   check((await filtered.page.locator("#recipe-count").innerText()) === "1 recipe", "the recipe count is announced");
   check(await filtered.page.locator("#recipe-empty").isHidden(), "a group with recipes has no empty line");
   await filtered.page.locator("#recipe-filter button[data-category='all']").click();
-  check((await filtered.page.locator(".recipe-card:not([hidden])").count()) === 4, "All shows every example recipe");
+  check((await filtered.page.locator(".recipe-card:not([hidden])").count()) === 6, "All shows every example recipe");
+  await filtered.page.locator("#recipe-filter button[data-category='dessert']").click();
+  const dessertTitles = await filtered.page.locator(".recipe-card:not([hidden]) h2").allTextContents();
+  check(dessertTitles.length === 1 && dessertTitles[0] === "Example Chocolate Frosting", "Dessert shows the frosting example");
+  check((await filtered.page.evaluate(() => location.hash)) === "#dessert", "Dessert keeps its place in the link");
+  check((await filtered.page.locator(".recipe-card[data-category='poultry']:not([hidden])").count()) === 0, "chicken pot pie stays out of Dessert");
+  await filtered.page.locator("#recipe-filter button[data-category='all']").click();
   check((await filtered.page.evaluate(() => location.hash)) === "", "All clears the group from the link");
   await filtered.page.setViewportSize({ width: 320, height: 700 });
   const filterButtons = await filtered.page.locator("#recipe-filter button").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));

@@ -42,7 +42,7 @@ Do not edit below the line that says STOP.
 
 To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format. The recipes page keeps a cached copy and shows it right away. A new recipe shows up within about an hour.
 
-A recipe with no photo shows a small picture of the main ingredient. To choose it yourself, add a line `Icon: chicken`. Names: chicken, turkey, cow, pig, fish, beans, greens, potato, rice, pasta, egg, corn, carrot, apple, bread, pot. The recipes page groups those pictures into Beef, Poultry, Pork, Fish, Vegetable, and Other.
+A recipe with no photo shows a small picture of the main ingredient. To choose it yourself, add a line `Icon: chicken`. Names: chicken, turkey, cow, pig, fish, beans, greens, potato, rice, pasta, egg, corn, carrot, apple, bread, cupcake, pot. The recipes page groups those pictures into Beef, Poultry, Pork, Fish, Vegetable, Dessert, and Other.
 
 ## More help
 
