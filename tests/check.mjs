@@ -1320,6 +1320,21 @@ try {
     };
   });
   check(laurel.showsLaurelOffice && laurel.hidesWilliamsburg && laurel.showsSnap, "Laurel shows statewide help plus Laurel offices");
+  const laurelPets = await moreHelp.page.evaluate(() => {
+    const visible = [...document.querySelectorAll("#pets .help-card")].filter((card) => !card.hidden).map((card) => card.querySelector("h3").textContent);
+    return visible;
+  });
+  check(laurelPets.includes("Laurel County Animal Shelter") && laurelPets.includes("Low-cost spay and neuter for cats (Forgotten Felines)") && !laurelPets.includes("Knox-Whitley Animal Shelter"), "Laurel pets are the Laurel shelter and Forgotten Felines");
+  await moreHelp.page.locator("#pets").scrollIntoViewIfNeeded();
+  const laurelPetsBox = await moreHelp.page.locator("#pets").evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { y: Math.max(0, rect.top + window.scrollY), height: rect.height };
+  });
+  await moreHelp.page.screenshot({
+    path: path.join(artifacts, "more_help_pets_laurel_390.png"),
+    fullPage: true,
+    clip: { x: 0, y: laurelPetsBox.y, width: 390, height: laurelPetsBox.height }
+  });
   const missingOffices = await moreHelp.page.evaluate(() => {
     const cards = [...document.querySelectorAll(".help-card")].map((card) => ({
       name: card.querySelector("h3").textContent,
@@ -1345,6 +1360,18 @@ try {
   await moreHelp.page.locator("[data-county='all']").click();
   const allVisible = await moreHelp.page.locator(".help-card:not([hidden])").count();
   check(allVisible === expectedHelp, "All shows every group");
+  const allPets = await moreHelp.page.locator("#pets .help-card:not([hidden])").count();
+  check(allPets === 5, "All shows every pet group");
+  await moreHelp.page.locator("#pets").scrollIntoViewIfNeeded();
+  const allPetsBox = await moreHelp.page.locator("#pets").evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { y: Math.max(0, rect.top + window.scrollY), height: rect.height };
+  });
+  await moreHelp.page.screenshot({
+    path: path.join(artifacts, "more_help_pets_all_390.png"),
+    fullPage: true,
+    clip: { x: 0, y: allPetsBox.y, width: 390, height: allPetsBox.height }
+  });
   check(!/CSFP|Senior food box|godspantry/i.test(helpFacts.text), "the senior food box is not listed");
   check(helpFacts.text.includes("Phone numbers were checked in December 2026."), "the checked date is on the page");
   check(helpFacts.text.includes("Call 211") && helpFacts.tel > 0, "phone numbers are tap-to-call links");

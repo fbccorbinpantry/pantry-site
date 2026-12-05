@@ -1198,6 +1198,106 @@ window.MORE_HELP = {
       ]
     },
     {
+      "id": "pets",
+      "title": "Pets",
+      "entries": [
+        {
+          "name": "Knox-Whitley Animal Shelter",
+          "text": "This is the animal shelter for Whitley and Knox counties. You can look for a lost pet or adopt a pet here. The shelter also gives vouchers that lower the cost to spay or neuter your pet. Set up a time with the vet first, then pick up the voucher at the shelter. You cannot get a voucher by phone.",
+          "counties": [
+            "whitley",
+            "knox"
+          ],
+          "links": [
+            {
+              "label": "Knox-Whitley Humane Association",
+              "href": "https://knoxwhitleyhumane.org/"
+            },
+            {
+              "label": "Spay and neuter vouchers",
+              "href": "https://knoxwhitleyhumane.org/spay%2Fneuter-vouchers"
+            }
+          ],
+          "phones": [
+            "606-526-6925"
+          ],
+          "lines": [
+            "66 Busy Lane, Corbin, KY 40701",
+            "Open Tuesday and Friday, 11 a.m. to 4 p.m. Wednesday, Thursday and Saturday, 10 a.m. to 2 p.m."
+          ]
+        },
+        {
+          "name": "Whitley County Animal Control",
+          "text": "Call about a stray, lost or hurt animal in Whitley County. Open Monday to Friday, 8 a.m. to 4 p.m. After hours, call 911 for an animal emergency.",
+          "counties": [
+            "whitley"
+          ],
+          "links": [
+            {
+              "label": "Whitley County Animal Control",
+              "href": "https://www.whitleycountyfiscalcourt.com/departments/animal-control.html"
+            }
+          ],
+          "phones": [
+            "606-549-6017"
+          ],
+          "lines": []
+        },
+        {
+          "name": "Knox County Animal Control",
+          "text": "Call about a stray, lost or hurt animal in Knox County. In an emergency, call 911.",
+          "counties": [
+            "knox"
+          ],
+          "links": [],
+          "phones": [
+            "606-546-2567"
+          ],
+          "lines": []
+        },
+        {
+          "name": "Laurel County Animal Shelter",
+          "text": "This is the county animal shelter and animal control for Laurel County. Call about a stray or lost pet, or to adopt a pet. Call first to check the hours.",
+          "counties": [
+            "laurel"
+          ],
+          "links": [
+            {
+              "label": "Kentucky shelter list",
+              "href": "http://kyspayneuter.com/animal-shelter-search.aspx"
+            }
+          ],
+          "phones": [
+            "606-864-6319"
+          ],
+          "lines": [
+            "1697 Chris Hamlin Memorial Lane, London, KY 40741"
+          ]
+        },
+        {
+          "name": "Low-cost spay and neuter for cats (Forgotten Felines)",
+          "text": "Forgotten Felines runs a low-cost clinic to spay or neuter cats. The price includes a rabies shot and other shots. The surgery is at Corbin Animal Clinic, but you sign up online with Forgotten Felines, not the clinic. They may also help pay for urgent vet care for a cat.",
+          "counties": [
+            "all"
+          ],
+          "links": [
+            {
+              "label": "Cat spay and neuter clinic",
+              "href": "https://forgottenfelines40701.org/fixin-the-felines/"
+            },
+            {
+              "label": "Help with vet bills for cats",
+              "href": "https://forgottenfelines40701.org/resources/"
+            }
+          ],
+          "phones": [],
+          "lines": [
+            "Surgery at Corbin Animal Clinic, 1220 Cumberland Falls Highway, Corbin"
+          ]
+        }
+      ]
+    },
+    {
       "id": "other",
       "title": "Other programs",
       "entries": [
