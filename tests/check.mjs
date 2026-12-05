@@ -259,8 +259,10 @@ try {
   check(homeText.includes("1,100"), "about text includes 1,100 families");
   check(homeText.includes("2,000"), "about text includes 2,000 people");
   check(homeText.includes("Blessing Box"), "about text includes the Blessing Box");
-  check(homeText.includes("food pantry card"), "what to bring is on the page");
-  check(homeText.includes("volunteer at the window"), "first visit help is on the page");
+  check(homeText.includes("Bring your pantry card if you have one."), "what to bring uses the approved line");
+  check(homeText.includes("Park in the lot at the end of N Bell Ave"), "getting here uses the approved sentence");
+  check(homeText.includes("Come in and take a number."), "inside steps start with taking a number");
+  check(homeText.includes("red dot for 5 or more."), "inside steps include the ticket sizes");
   check((await home.page.locator("a.button[href='/signup']").count()) >= 1, "sign-up button points at /signup");
   check((await home.page.locator("#donate-slot a").count()) === 0, "empty donate URL is not a link");
   check((await home.page.locator("#donate-slot button").innerText()) === "Donate: coming soon", "donate says coming soon");
@@ -270,34 +272,34 @@ try {
   const lazy = await home.page.locator(".gallery img").evaluateAll((imgs) => imgs.every((img) => img.getAttribute("loading") === "lazy" && img.getAttribute("decoding") === "async" && img.alt.trim().length > 10));
   check(lazy, "gallery images are lazy and have alt text");
   await home.page.locator(".hero img").evaluate((img) => img.decode());
+  const initialFiles = home.files.slice();
   await noOverflow(home.page, "home 375");
   await fontAndTargets(home.page, "home");
   await axe(home.page, "home");
-  await home.page.screenshot({ path: path.join(artifacts, "home_hero_375.png") });
-  const galleryImages = home.page.locator(".gallery img");
-  const galleryCount = await galleryImages.count();
-  for (let i = 0; i < galleryCount; i++) {
-    await galleryImages.nth(i).scrollIntoViewIfNeeded();
-    await galleryImages.nth(i).evaluate((img) => img.decode());
+  const mapImages = home.page.locator("#getting-here img");
+  check((await mapImages.nth(0).getAttribute("loading")) === "lazy", "area map is lazy");
+  check((await mapImages.nth(1).getAttribute("loading")) === "lazy", "close-up map is lazy");
+  for (let i = 0; i < 2; i++) {
+    await mapImages.nth(i).scrollIntoViewIfNeeded();
+    await mapImages.nth(i).evaluate((img) => img.decode());
   }
-  await home.page.evaluate(() => window.scrollTo(0, 0));
-  const galleryBox = await home.page.locator(".gallery").boundingBox();
-  check(!!galleryBox, "gallery is on the page");
-  if (galleryBox) {
+  async function sectionShot(selector, filename) {
+    const box = await home.page.locator(selector).evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        y: Math.max(0, rect.top + window.scrollY - 8),
+        height: rect.height + 24
+      };
+    });
     await home.page.screenshot({
-      path: path.join(artifacts, "home_gallery_loaded_375.png"),
+      path: path.join(artifacts, filename),
       fullPage: true,
-      clip: {
-        x: 0,
-        y: Math.max(0, galleryBox.y - 8),
-        width: 375,
-        height: Math.min(galleryBox.height + 32, 3600)
-      }
+      clip: { x: 0, y: box.y, width: 375, height: box.height }
     });
   }
-  await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
-  await home.page.screenshot({ path: path.join(artifacts, "home_donate_375.png") });
-  const firstView = home.files.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
+  await sectionShot("#getting-here", "home_getting_here_v2_375.png");
+  await sectionShot("#once-inside", "home_once_inside_v2_375.png");
+  const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
   firstView
@@ -306,6 +308,10 @@ try {
   check(weight > 0 && weight < 250000, `first view stays light (${weight} bytes)`);
   check(firstView.some((file) => file.path.includes("produce-room-800.webp")), "phone hero is the small WebP");
   check(!firstView.some((file) => file.path.includes("produce-room-1600")), "phone did not need the large hero");
+  const mapLookahead = initialFiles.filter((file) => /\/images\/(area-map|map)(\.|-)/.test(file.path));
+  const mapBytes = mapLookahead.reduce((sum, file) => sum + file.bytes, 0);
+  console.log("map lookahead bytes:", mapBytes, mapLookahead.map((file) => file.path).join(", ") || "none");
+  check(mapBytes < 80000, `map files in the first load stay small (${mapBytes} bytes)`);
   check(home.traffic.posts.length === 0 && home.traffic.blocked.length === 0, "home did not call Google");
   await home.page.close();
 

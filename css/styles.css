@@ -343,6 +343,41 @@ a.button:hover {
   background: #e7e5e4;
 }
 
+.map-link {
+  display: block;
+  margin: 0.75rem 0 1.25rem;
+  color: #14532d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.map-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid #d6d3d1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.map-open {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.steps {
+  margin: 0.25rem 0 0;
+  padding-left: 1.4rem;
+}
+
+.steps li {
+  margin: 0.75rem 0;
+  padding-left: 0.35rem;
+}
+
 .field {
   margin: 0 0 1rem;
 }

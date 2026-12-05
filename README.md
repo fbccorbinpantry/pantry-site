@@ -79,6 +79,10 @@ To add or replace a photo:
 5. Put the files in `images/`.
 6. On the home page (`index.html`), point the picture at the new files and write a short alt text that says what is in the photo.
 
+## Getting here maps
+
+The two maps are `images/area-map.svg` (the wider area) and `images/map.svg` (parking and the door). The words under Getting here and Once you're inside are on the home page. Change those words only when the church says the directions or the visit steps have changed.
+
 ## Before the site goes public
 
 Church leaders still need to approve this site. Search engines are asked not to list it.
