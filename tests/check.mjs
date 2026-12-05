@@ -1383,6 +1383,10 @@ try {
   check(moreHelp.pageErrors.length === 0, "more help has no console errors");
   await moreHelp.page.evaluate(() => window.scrollTo(0, 0));
   await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_all_390.png"), fullPage: false });
+  const dangerText = await moreHelp.page.locator(".help-danger").innerText();
+  check(dangerText.includes("Call 911") && !dangerText.includes("911."), "the 911 line has no stray period");
+  await moreHelp.page.locator(".help-danger").scrollIntoViewIfNeeded();
+  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_911_390.png"), fullPage: false });
   const foodBox = await moreHelp.page.locator("#food").evaluate((el) => {
     const rect = el.getBoundingClientRect();
     return { y: Math.max(0, rect.top + window.scrollY), height: Math.min(rect.height, 1400) };

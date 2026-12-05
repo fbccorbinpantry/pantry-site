@@ -102,7 +102,6 @@
   call911.href = "tel:911";
   call911.textContent = "Call 911";
   danger.appendChild(call911);
-  danger.appendChild(document.createTextNode("."));
   root.appendChild(danger);
 
   addText(root, "p", "help-checked", data.checked);
