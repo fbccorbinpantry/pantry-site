@@ -343,7 +343,7 @@ try {
   await home.page.locator("#next-service-heading").getByText("Open most Thursdays. Closed on the 5th Thursday").waitFor();
   check((await home.page.locator("#next-service-status").innerText()).includes("Thursdays, 12 to 2 PM"), "a bad schedule feed shows the hours line");
   check(!(await home.page.locator("#next-service").innerText()).includes("Next service:"), "a bad feed does not invent a service date");
-  check(await home.page.locator("#next-service-upcoming").isHidden(), "coming up is hidden when the list is empty");
+  check((await home.page.locator("#next-service-upcoming").count()) === 0, "coming up is not on the page");
   check(homeFacts.address === "401 N. Laurel Ave, Corbin, KY 40701", "address comes from the data file");
   check(homeFacts.phone === "606-528-4738", "phone comes from the data file");
   check(homeFacts.email === "fbccorbinpantry@gmail.com", "email comes from the data file");
@@ -475,7 +475,6 @@ try {
   check(scheduleCases.none.ok === false, "a feed with no days does not invent a date");
   check(scheduleCases.blank.closed.indexOf("Closed Dec 24") !== -1, "a blank reason stays plain");
   check(scheduleCases.live.date === "2026-12-10" && scheduleCases.live.countdown === "in 6 days", "the live feed shape still picks Dec 10");
-  check(scheduleCases.live.upcoming.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "coming up lists the Thursdays after the next service");
   const december = scheduleCases.liveMonth;
   const byLabel = {};
   december.weeks.forEach((week) => week.forEach((cell) => {
@@ -511,8 +510,7 @@ try {
   const nextService = await open("/", "schedule-next", "2026-12-04T20:00:00Z");
   await nextService.page.locator("#next-service-heading").getByText("Next service:").waitFor();
   await nextService.page.locator("#next-service-count").getByText("in 6 days").waitFor();
-  const comingUp = await nextService.page.locator("#next-service-upcoming li").allTextContents();
-  check(comingUp.join("|") === "Dec 17|Dec 24|Dec 31: closed (5th Thursday)", "the coming up list is on the page");
+  check((await nextService.page.locator("#next-service").innerText()).includes("Coming up") === false, "the next service block has no coming up list");
   check((await nextService.page.locator("#cal-caption").textContent()) === "December 2026", "the calendar opens on the current month");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 10: open" }).count()) === 1, "December 10 is labeled open");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 31: closed, 5th Thursday" }).count()) === 1, "December 31 is labeled closed");

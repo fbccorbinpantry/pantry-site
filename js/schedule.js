@@ -94,15 +94,6 @@
     return text.slice(0, 60).trim();
   }
 
-  function upcomingLabel(day) {
-    var when = monthDay(day.date);
-    if (day.open) return when;
-    var reason = clipReason(day.reason);
-    if (!reason) return when + ": closed";
-    if (reason.toLowerCase() === "5th thursday") return when + ": closed (5th Thursday)";
-    return when + ": closed (" + reason + ")";
-  }
-
   function closedLine(day) {
     var when = monthDay(day.date);
     var reason = clipReason(day.reason);
@@ -172,12 +163,6 @@
       if (!days[c].open) closed.push(closedLine(days[c]));
     }
 
-    var upcoming = [];
-    for (var u = 0; u < days.length && upcoming.length < 3; u++) {
-      if (days[u].date <= next.date) continue;
-      upcoming.push(upcomingLabel(days[u]));
-    }
-
     return {
       ok: true,
       date: next.date,
@@ -185,7 +170,6 @@
       range: range,
       countdown: countdownText(parts.ymd, nowMinutes, next, openMin, closeMin, formatClock(closeTime)),
       closed: closed,
-      upcoming: upcoming,
       calendarMissing: !(feed && feed.calendar === true)
     };
   }
@@ -465,7 +449,6 @@
     var closed = document.getElementById("next-service-closed");
     var status = document.getElementById("next-service-status");
     var regular = document.getElementById("next-service-regular");
-    var upcoming = document.getElementById("next-service-upcoming");
     var faq = document.getElementById("hours-faq");
     if (!heading) return;
 
@@ -480,7 +463,6 @@
       clearNode(status);
       if (status && data.hours) status.textContent = data.hours;
       if (regular) regular.hidden = true;
-      if (upcoming) upcoming.hidden = true;
       renderCalendar();
       return;
     }
@@ -519,18 +501,6 @@
       regular.textContent = rule;
     }
 
-    if (upcoming) {
-      var list = upcoming.querySelector("ul");
-      if (list) {
-        list.textContent = "";
-        for (var n = 0; n < result.upcoming.length; n++) {
-          var item = document.createElement("li");
-          item.textContent = result.upcoming[n];
-          list.appendChild(item);
-        }
-      }
-      upcoming.hidden = result.upcoming.length === 0;
-    }
     renderCalendar();
   }
 
