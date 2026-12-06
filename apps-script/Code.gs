@@ -363,6 +363,87 @@ var PantryDash = (function () {
       .slice(0, 12000);
   }
 
+  function findRecipeNode(data) {
+    if (!data) return null;
+    if (Array.isArray(data)) {
+      for (var i = 0; i < data.length; i++) {
+        var found = findRecipeNode(data[i]);
+        if (found) return found;
+      }
+      return null;
+    }
+    var type = data["@type"];
+    var types = Array.isArray(type) ? type.join(" ") : String(type || "");
+    if (types.indexOf("Recipe") !== -1 && data.name) return data;
+    if (data["@graph"]) return findRecipeNode(data["@graph"]);
+    return null;
+  }
+
+  function stepText(step) {
+    if (!step) return "";
+    if (typeof step === "string") return collapseSpaces(step);
+    return collapseSpaces(step.text || step.name || "");
+  }
+
+  function recipeFromJsonLd(html) {
+    var re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    var match;
+    while ((match = re.exec(String(html || "")))) {
+      try {
+        var node = findRecipeNode(JSON.parse(match[1]));
+        if (!node) continue;
+        var ingredients = (node.recipeIngredient || []).map(collapseSpaces).filter(Boolean);
+        var steps = (Array.isArray(node.recipeInstructions) ? node.recipeInstructions : []).map(stepText).filter(Boolean);
+        if (!ingredients.length || !steps.length) continue;
+        return {
+          title: collapseSpaces(node.name),
+          summary: collapseSpaces(node.description || ""),
+          servings: collapseSpaces(String(node.recipeYield || "")),
+          ingredients: ingredients,
+          steps: steps
+        };
+      } catch (error) { /* try the next block */ }
+    }
+    return null;
+  }
+
+  function recipeFromText(text) {
+    var lines = String(text || "").split(/\n/).map(collapseSpaces).filter(Boolean);
+    if (lines.length < 4) return null;
+    var title = lines[0].replace(/^#+\s*/, "");
+    var mode = "";
+    var ingredients = [];
+    var steps = [];
+    lines.slice(1).forEach(function (line) {
+      var lower = line.toLowerCase();
+      if (lower.indexOf("ingredient") === 0) { mode = "in"; return; }
+      if (lower.indexOf("step") === 0 || lower.indexOf("direction") === 0 || lower.indexOf("instruction") === 0) { mode = "step"; return; }
+      var bullet = line.replace(/^([-*]|\d+[.)])\s*/, "");
+      if (mode === "in" && bullet) ingredients.push(bullet);
+      if (mode === "step" && bullet) steps.push(bullet);
+    });
+    if (ingredients.length < 2 || !steps.length) return null;
+    return { title: title, summary: "", servings: "", ingredients: ingredients, steps: steps };
+  }
+
+  function extractPdfText(raw) {
+    var parts = String(raw || "").match(/\((?:\\\)|[^)]){3,}\)/g) || [];
+    return parts.map(function (part) { return part.slice(1, -1).replace(/\\n/g, "\n"); }).join("\n");
+  }
+
+  function recipeMarkdown(recipe) {
+    var lines = ["# " + collapseSpaces(recipe.title || "Recipe")];
+    if (recipe.summary) lines.push("", "*" + collapseSpaces(recipe.summary) + "*");
+    if (recipe.servings) lines.push("", "Serves " + collapseSpaces(String(recipe.servings)).replace(/^serves\s+/i, "") + ".");
+    lines.push("", "## Ingredients");
+    (recipe.ingredients || []).forEach(function (item) { lines.push("- " + collapseSpaces(item)); });
+    lines.push("", "## Steps");
+    (recipe.steps || []).forEach(function (step, index) { lines.push((index + 1) + ". " + collapseSpaces(step)); });
+    lines.push("", "## Pantry notes", "- Use what you have. A different bean or vegetable is fine.");
+    if (recipe.sourceUrl) lines.push("", "Original recipe: " + collapseSpaces(recipe.sourceUrl));
+    return lines.join("\n").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+  }
+
   function topicOk(topic) {
     var found = "other";
     HELP_TOPICS.forEach(function (item) { if (item[0] === topic) found = item[0]; });
@@ -391,7 +472,11 @@ var PantryDash = (function () {
     rowToEntry: rowToEntry,
     groupLinks: groupLinks,
     stripPage: stripPage,
-    topicOk: topicOk
+    topicOk: topicOk,
+    recipeFromJsonLd: recipeFromJsonLd,
+    recipeFromText: recipeFromText,
+    extractPdfText: extractPdfText,
+    recipeMarkdown: recipeMarkdown
   };
 })();
 
@@ -491,7 +576,57 @@ function pantryHandle(body, deps) {
   if (data.action === "links_remove") return pantryMoveLink(data, deps, true);
   if (data.action === "links_undo") return pantryMoveLink(data, deps, false);
   if (data.action === "links_draft") return pantryDraftLink(data, deps);
+  if (data.action === "recipe_link") return { ok: true, pendingUrl: deps.readSetting("pending_folder_url") || "" };
+  if (data.action === "recipes_draft") return pantryDraftRecipe(data, deps);
+  if (data.action === "recipes_save") return pantrySaveRecipe(data, deps);
   return pantryFail("Unknown request.");
+}
+
+function pantryRecipeLimit(deps) {
+  var used = Number(deps.cache.get("recipe_fetch") || "0") + 1;
+  deps.cache.put("recipe_fetch", String(used), 600);
+  return used > 8;
+}
+
+function pantryDraftRecipe(data, deps) {
+  if (pantryRecipeLimit(deps)) return pantryFail("Please wait a few minutes before another recipe.");
+  var found = null;
+  var source = "";
+  if (data.url) {
+    if (!/^https:\/\//i.test(data.url)) return pantryFail("Paste a full https link.");
+    source = String(data.url);
+    var page = deps.fetchPage(source) || {};
+    var html = page.html || page.text || "";
+    found = PantryDash.recipeFromJsonLd(html);
+    if (!found) {
+      var plain = PantryDash.recipeFromText(html);
+      found = plain || deps.askRecipe(PantryDash.stripPage(html), source);
+    }
+  } else if (data.text) {
+    found = PantryDash.recipeFromText(data.text) || deps.askRecipe(data.text, "");
+  } else if (data.file && String(data.mime || "").indexOf("image/") === 0) {
+    found = deps.askRecipeImage(data.file, data.mime);
+  } else if (data.file && String(data.mime || "").indexOf("pdf") !== -1) {
+    var pdfText = PantryDash.extractPdfText(deps.decodeFile(data.file));
+    found = PantryDash.recipeFromText(pdfText) || deps.askRecipe(pdfText, "");
+  } else if (data.file) {
+    var docText = deps.textFromDoc(data.file);
+    found = PantryDash.recipeFromText(docText) || deps.askRecipe(docText, "");
+  } else {
+    return pantryFail("Add a link, some text, or a file.");
+  }
+  if (!found || !found.title) return pantryFail("That did not look like a recipe.");
+  found.sourceUrl = found.sourceUrl || source;
+  return { ok: true, markdown: PantryDash.recipeMarkdown(found), title: found.title };
+}
+
+function pantrySaveRecipe(data, deps) {
+  if (pantryRecipeLimit(deps)) return pantryFail("Please wait a few minutes before another recipe.");
+  var markdown = String(data.markdown || "").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+  if (markdown.indexOf("# ") !== 0) return pantryFail("The recipe needs a title.");
+  var title = markdown.split("\n")[0].replace(/^#\s*/, "").slice(0, 80);
+  var url = deps.savePending(markdown, title);
+  return { ok: true, url: url || "" };
 }
 
 function pantryLinksPublic(deps) {
@@ -604,7 +739,12 @@ function pantryDeps() {
     moveLink: pantryMoveLink,
     logLink: pantryLogLink,
     fetchPage: pantryFetchPage,
-    askModel: pantryAskModel
+    askModel: pantryAskModel,
+    askRecipe: pantryAskRecipe,
+    askRecipeImage: pantryAskRecipeImage,
+    decodeFile: pantryDecodeFile,
+    textFromDoc: pantryTextFromDoc,
+    savePending: pantrySavePending
   };
 }
 
@@ -758,7 +898,10 @@ function pantryDashAction(params) {
     links_save: 1,
     links_remove: 1,
     links_undo: 1,
-    links_draft: 1
+    links_draft: 1,
+    recipe_link: 1,
+    recipes_draft: 1,
+    recipes_save: 1
   };
   return params && known[params.action] === 1;
 }
@@ -859,8 +1002,9 @@ function pantryLogLink(action, name) {
 
 function pantryFetchPage(url) {
   var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
-  if (response.getResponseCode() >= 400) return { text: "" };
-  return { text: PantryDash.stripPage(response.getContentText().slice(0, 200000)) };
+  if (response.getResponseCode() >= 400) return { text: "", html: "" };
+  var raw = response.getContentText().slice(0, 200000);
+  return { html: raw, text: PantryDash.stripPage(raw) };
 }
 
 function pantryAskModel(text, url) {
@@ -884,5 +1028,65 @@ function pantryAskModel(text, url) {
   var end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) return null;
   return JSON.parse(raw.slice(start, end + 1));
+}
+
+function pantryDecodeFile(base64) {
+  return Utilities.newBlob(Utilities.base64Decode(base64)).getDataAsString();
+}
+
+function pantryTextFromDoc(base64) {
+  try {
+    var files = Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(base64), "application/zip", "recipe.zip"));
+    for (var i = 0; i < files.length; i++) {
+      if (String(files[i].getName()).indexOf("document.xml") !== -1) return PantryDash.stripPage(files[i].getDataAsString());
+    }
+  } catch (error) { /* not a doc */ }
+  return "";
+}
+
+function pantryModelJson(prompt, extra) {
+  var provider = pantryReadSetting("ai_provider") || "gemini";
+  if (provider !== "gemini") return null;
+  var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+  if (!key) return null;
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var parts = [{ text: prompt }];
+  if (extra) parts.push(extra);
+  var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
+  var response = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    muteHttpExceptions: true,
+    payload: JSON.stringify({ contents: [{ parts: parts }] })
+  });
+  if (response.getResponseCode() >= 400) return null;
+  var body = JSON.parse(response.getContentText());
+  var raw = body.candidates && body.candidates[0] && body.candidates[0].content.parts[0].text || "";
+  var start = raw.indexOf("{");
+  var end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  return JSON.parse(raw.slice(start, end + 1));
+}
+
+function pantryAskRecipe(text) {
+  var draft = pantryModelJson("Return JSON only with title, summary, servings, ingredients (array), and steps (array). Use plain words and pantry swaps. Do not include a photo. Text:\n" + String(text || "").slice(0, 8000));
+  if (!draft || !draft.title) return null;
+  return draft;
+}
+
+function pantryAskRecipeImage(base64, mime) {
+  var draft = pantryModelJson("Read this recipe photo. Return JSON only with title, summary, servings, ingredients (array), and steps (array). Plain words. No photo.", {
+    inline_data: { mime_type: mime || "image/jpeg", data: base64 }
+  });
+  if (!draft || !draft.title) return null;
+  return draft;
+}
+
+function pantrySavePending(markdown, title) {
+  var folderId = PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID");
+  var folder = DriveApp.getFolderById(folderId);
+  var safe = String(title || "Recipe").replace(/[\\\/:*?"<>|]/g, "").slice(0, 80) || "Recipe";
+  var file = folder.createFile(safe + ".md", markdown, MimeType.PLAIN_TEXT);
+  return file.getUrl();
 }
 

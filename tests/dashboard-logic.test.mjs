@@ -152,5 +152,49 @@ const draft = helpers.pantryHandle({
 }, linkDeps);
 check(draft.ok === true && draft.note === "Filled in by AI. Please check it." && draft.draft.name === "Example Clinic", "a safe page comes back for a person to check");
 
+const recipeHtml = "<script type=\"application/ld+json\">{\"@type\":\"Recipe\",\"name\":\"Example Bean Soup\",\"recipeYield\":\"4\",\"recipeIngredient\":[\"1 can example beans\",\"1 example onion\"],\"recipeInstructions\":[\"Heat the pot.\",\"Stir.\"],\"image\":\"https://example.com/photo.jpg\"}</script>";
+const fromLd = PantryDash.recipeFromJsonLd(recipeHtml);
+const recipeMd = PantryDash.recipeMarkdown(Object.assign({ sourceUrl: "https://example.com/recipe" }, fromLd));
+check(fromLd && fromLd.ingredients.length === 2 && recipeMd.indexOf("photo.jpg") === -1 && recipeMd.indexOf("Original recipe:") !== -1, "a linked recipe keeps the source and leaves out the photo");
+check(PantryDash.recipeFromText("Cook something tasty") === null, "messy text is not treated as a finished recipe");
+const pdfWords = PantryDash.extractPdfText("(Example Bean Soup)(Ingredients)(1 can example beans)(1 example onion)(Steps)(Heat the pot.)");
+check(pdfWords.indexOf("example beans") !== -1 && PantryDash.recipeFromText(pdfWords).steps[0] === "Heat the pot.", "pdf text is read before asking the model");
+
+const recipeDeps = {
+  cache: memoryCache(),
+  readSetting: function (key) { return key === "volunteer_code" ? "apple river chair" : ""; },
+  fetchPage: function () { return { html: recipeHtml, text: "" }; },
+  askRecipe: function () { throw new Error("json-ld should not ask"); },
+  askRecipeImage: function () { return { title: "Example Photo Soup", ingredients: ["1 example bean", "1 example onion"], steps: ["Heat."] }; },
+  decodeFile: function (value) { return value; },
+  textFromDoc: function () { return ""; },
+  savePending: function (markdown) { recipeDeps.saved = markdown; return "https://drive.google.com/file/d/example-test"; }
+};
+const linked = helpers.pantryHandle({ action: "recipes_draft", volunteer_code: "apple river chair", url: "https://example.com/recipe" }, recipeDeps);
+check(linked.ok === true && linked.markdown.indexOf("photo.jpg") === -1, "the draft endpoint uses the page recipe data");
+let photoAsked = false;
+const photoDeps = Object.assign({}, recipeDeps, {
+  cache: memoryCache(),
+  askRecipeImage: function () { photoAsked = true; return { title: "Example Photo Soup", ingredients: ["1 example bean", "1 example onion"], steps: ["Heat."] }; }
+});
+const photo = helpers.pantryHandle({ action: "recipes_draft", volunteer_code: "apple river chair", file: "abc", mime: "image/png" }, photoDeps);
+check(photo.ok === true && photoAsked === true, "a photo uses the model");
+const limitDeps = Object.assign({}, recipeDeps, { cache: memoryCache() });
+var limitResult = { ok: true };
+for (var n = 0; n < 9; n++) {
+  limitResult = helpers.pantryHandle({
+    action: "recipes_draft",
+    volunteer_code: "apple river chair",
+    text: "Example Bean Soup\nIngredients\n1 can example beans\n1 example onion\nSteps\nHeat the pot."
+  }, limitDeps);
+}
+check(limitResult.ok === false, "too many recipes in a short time are refused");
+helpers.pantryHandle({
+  action: "recipes_save",
+  volunteer_code: "apple river chair",
+  markdown: "# Example Bean Soup\n![photo](https://example.com/photo.jpg)\n"
+}, recipeDeps);
+check(recipeDeps.saved.indexOf("photo.jpg") === -1 && recipeDeps.saved.indexOf("# Example Bean Soup") === 0, "a saved recipe drops a copied photo");
+
 if (process.exitCode) process.exit(process.exitCode);
 console.log("dashboard logic checks passed");

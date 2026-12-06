@@ -148,7 +148,17 @@ The public page reads this sheet about once an hour. If the script is down, the 
 
 A volunteer pastes an https link and taps Add. The script reads the page and fills a form. The form says "Filled in by AI. Please check it." Save is blocked when the page is another food pantry or food bank. Delete asks "Remove this link? You can undo this later." and moves the row to Removed. Every add, edit, remove, and undo is a row on Change log: time, action, and the link name. No personal information.
 
-## 9. Live checks (example data only)
+## 9. Pending recipes folder
+
+Create a Drive folder named **Pending recipes**. Share it with the leaders who approve recipes.
+
+Copy the folder ID into Script properties as `PENDING_FOLDER_ID`.
+
+In the Settings sheet, add `pending_folder_url` with the folder link. The dashboard tile "Recipes waiting for review" opens that link. A leader approves a recipe by moving the file into the Pantry Recipes folder. The site does not copy photos from other websites.
+
+The page says "Send recipes only. Never personal information." A link with recipe data on the page is read without the AI helper. A photo, or text that is not already a recipe, uses the helper named in `GEMINI_MODEL`.
+
+## 10. Live checks (example data only)
 
 1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries in a row lock the script for 10 minutes.
 2. Enter the three words from the settings sheet. The home tiles open. This week shows a count, not names.

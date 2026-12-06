@@ -93,7 +93,57 @@ function pantryHandle(body, deps) {
   if (data.action === "links_remove") return pantryMoveLink(data, deps, true);
   if (data.action === "links_undo") return pantryMoveLink(data, deps, false);
   if (data.action === "links_draft") return pantryDraftLink(data, deps);
+  if (data.action === "recipe_link") return { ok: true, pendingUrl: deps.readSetting("pending_folder_url") || "" };
+  if (data.action === "recipes_draft") return pantryDraftRecipe(data, deps);
+  if (data.action === "recipes_save") return pantrySaveRecipe(data, deps);
   return pantryFail("Unknown request.");
+}
+
+function pantryRecipeLimit(deps) {
+  var used = Number(deps.cache.get("recipe_fetch") || "0") + 1;
+  deps.cache.put("recipe_fetch", String(used), 600);
+  return used > 8;
+}
+
+function pantryDraftRecipe(data, deps) {
+  if (pantryRecipeLimit(deps)) return pantryFail("Please wait a few minutes before another recipe.");
+  var found = null;
+  var source = "";
+  if (data.url) {
+    if (!/^https:\/\//i.test(data.url)) return pantryFail("Paste a full https link.");
+    source = String(data.url);
+    var page = deps.fetchPage(source) || {};
+    var html = page.html || page.text || "";
+    found = PantryDash.recipeFromJsonLd(html);
+    if (!found) {
+      var plain = PantryDash.recipeFromText(html);
+      found = plain || deps.askRecipe(PantryDash.stripPage(html), source);
+    }
+  } else if (data.text) {
+    found = PantryDash.recipeFromText(data.text) || deps.askRecipe(data.text, "");
+  } else if (data.file && String(data.mime || "").indexOf("image/") === 0) {
+    found = deps.askRecipeImage(data.file, data.mime);
+  } else if (data.file && String(data.mime || "").indexOf("pdf") !== -1) {
+    var pdfText = PantryDash.extractPdfText(deps.decodeFile(data.file));
+    found = PantryDash.recipeFromText(pdfText) || deps.askRecipe(pdfText, "");
+  } else if (data.file) {
+    var docText = deps.textFromDoc(data.file);
+    found = PantryDash.recipeFromText(docText) || deps.askRecipe(docText, "");
+  } else {
+    return pantryFail("Add a link, some text, or a file.");
+  }
+  if (!found || !found.title) return pantryFail("That did not look like a recipe.");
+  found.sourceUrl = found.sourceUrl || source;
+  return { ok: true, markdown: PantryDash.recipeMarkdown(found), title: found.title };
+}
+
+function pantrySaveRecipe(data, deps) {
+  if (pantryRecipeLimit(deps)) return pantryFail("Please wait a few minutes before another recipe.");
+  var markdown = String(data.markdown || "").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+  if (markdown.indexOf("# ") !== 0) return pantryFail("The recipe needs a title.");
+  var title = markdown.split("\n")[0].replace(/^#\s*/, "").slice(0, 80);
+  var url = deps.savePending(markdown, title);
+  return { ok: true, url: url || "" };
 }
 
 function pantryLinksPublic(deps) {

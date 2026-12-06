@@ -32,7 +32,12 @@ function pantryDeps() {
     moveLink: pantryMoveLink,
     logLink: pantryLogLink,
     fetchPage: pantryFetchPage,
-    askModel: pantryAskModel
+    askModel: pantryAskModel,
+    askRecipe: pantryAskRecipe,
+    askRecipeImage: pantryAskRecipeImage,
+    decodeFile: pantryDecodeFile,
+    textFromDoc: pantryTextFromDoc,
+    savePending: pantrySavePending
   };
 }
 
@@ -186,7 +191,10 @@ function pantryDashAction(params) {
     links_save: 1,
     links_remove: 1,
     links_undo: 1,
-    links_draft: 1
+    links_draft: 1,
+    recipe_link: 1,
+    recipes_draft: 1,
+    recipes_save: 1
   };
   return params && known[params.action] === 1;
 }
@@ -287,8 +295,9 @@ function pantryLogLink(action, name) {
 
 function pantryFetchPage(url) {
   var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
-  if (response.getResponseCode() >= 400) return { text: "" };
-  return { text: PantryDash.stripPage(response.getContentText().slice(0, 200000)) };
+  if (response.getResponseCode() >= 400) return { text: "", html: "" };
+  var raw = response.getContentText().slice(0, 200000);
+  return { html: raw, text: PantryDash.stripPage(raw) };
 }
 
 function pantryAskModel(text, url) {
@@ -312,5 +321,65 @@ function pantryAskModel(text, url) {
   var end = raw.lastIndexOf("}");
   if (start === -1 || end === -1) return null;
   return JSON.parse(raw.slice(start, end + 1));
+}
+
+function pantryDecodeFile(base64) {
+  return Utilities.newBlob(Utilities.base64Decode(base64)).getDataAsString();
+}
+
+function pantryTextFromDoc(base64) {
+  try {
+    var files = Utilities.unzip(Utilities.newBlob(Utilities.base64Decode(base64), "application/zip", "recipe.zip"));
+    for (var i = 0; i < files.length; i++) {
+      if (String(files[i].getName()).indexOf("document.xml") !== -1) return PantryDash.stripPage(files[i].getDataAsString());
+    }
+  } catch (error) { /* not a doc */ }
+  return "";
+}
+
+function pantryModelJson(prompt, extra) {
+  var provider = pantryReadSetting("ai_provider") || "gemini";
+  if (provider !== "gemini") return null;
+  var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+  if (!key) return null;
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var parts = [{ text: prompt }];
+  if (extra) parts.push(extra);
+  var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
+  var response = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    muteHttpExceptions: true,
+    payload: JSON.stringify({ contents: [{ parts: parts }] })
+  });
+  if (response.getResponseCode() >= 400) return null;
+  var body = JSON.parse(response.getContentText());
+  var raw = body.candidates && body.candidates[0] && body.candidates[0].content.parts[0].text || "";
+  var start = raw.indexOf("{");
+  var end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  return JSON.parse(raw.slice(start, end + 1));
+}
+
+function pantryAskRecipe(text) {
+  var draft = pantryModelJson("Return JSON only with title, summary, servings, ingredients (array), and steps (array). Use plain words and pantry swaps. Do not include a photo. Text:\n" + String(text || "").slice(0, 8000));
+  if (!draft || !draft.title) return null;
+  return draft;
+}
+
+function pantryAskRecipeImage(base64, mime) {
+  var draft = pantryModelJson("Read this recipe photo. Return JSON only with title, summary, servings, ingredients (array), and steps (array). Plain words. No photo.", {
+    inline_data: { mime_type: mime || "image/jpeg", data: base64 }
+  });
+  if (!draft || !draft.title) return null;
+  return draft;
+}
+
+function pantrySavePending(markdown, title) {
+  var folderId = PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID");
+  var folder = DriveApp.getFolderById(folderId);
+  var safe = String(title || "Recipe").replace(/[\\\/:*?"<>|]/g, "").slice(0, 80) || "Recipe";
+  var file = folder.createFile(safe + ".md", markdown, MimeType.PLAIN_TEXT);
+  return file.getUrl();
 }
 

@@ -46,6 +46,10 @@
       var line = document.getElementById("week-count");
       if (data && data.ok) line.textContent = "Online sign-ups this week: " + data.count;
     }).catch(function () {});
+    post("recipe_link").then(function (data) {
+      var tile = document.getElementById("pending-tile");
+      if (data && data.ok && data.pendingUrl) tile.href = data.pendingUrl;
+    }).catch(function () {});
     post("leaders").then(function (data) {
       var tile = document.getElementById("leaders-tile");
       if (data && data.ok && data.signupSheetUrl) tile.href = data.signupSheetUrl;

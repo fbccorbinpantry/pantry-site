@@ -288,7 +288,7 @@ async function arm(page, mode) {
         headers: request.headers(),
         body: request.postData() || ""
       });
-      if (mode === "links" || mode === "volunteer") {
+      if (mode === "links" || mode === "volunteer" || mode === "recipe") {
         if (mode === "links") {
           const params = new URLSearchParams(request.postData() || "");
           const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -314,6 +314,20 @@ async function arm(page, mode) {
             linkGone = false;
             payload = { ok: true };
           }
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+        }
+        if (mode === "recipe") {
+          const params = new URLSearchParams(request.postData() || "");
+          const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
+          if (code !== "apple river chair") {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "That code is not right." }) });
+          }
+          const action = params.get("action");
+          let payload = { ok: true };
+          if (action === "recipes_draft") {
+            payload = { ok: true, title: "Example Bean Soup", markdown: "# Example Bean Soup\n\n## Ingredients\n- 1 can example beans\n\n## Steps\n1. Heat the pot.\n\nOriginal recipe: https://example.com/recipe" };
+          }
+          if (action === "recipes_save") payload = { ok: true, url: "https://drive.google.com/file/d/example-test" };
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
         }
         const params = new URLSearchParams(request.postData() || "");
@@ -1696,6 +1710,24 @@ try {
   await noOverflow(linksPage, "help links 390");
   await axe(linksPage, "help links");
   await linksPage.close();
+
+  const addRecipe = await context.newPage();
+  await addRecipe.setViewportSize({ width: 390, height: 844 });
+  await addRecipe.addInitScript(() => localStorage.setItem("pantryVolunteerCode", "apple river chair"));
+  await arm(addRecipe, "recipe");
+  await addRecipe.goto(base + "/volunteer/recipe", { waitUntil: "load" });
+  await addRecipe.getByText("Send recipes only. Never personal information.").waitFor();
+  await addRecipe.locator("#recipe-url").fill("https://example.com/recipe");
+  await addRecipe.getByRole("button", { name: "Read the recipe" }).click();
+  await addRecipe.getByText("Check this before saving").waitFor();
+  check((await addRecipe.locator("#recipe-markdown").inputValue()).includes("Example Bean Soup"), "the recipe preview can be edited");
+  check(!(await addRecipe.locator("#recipe-markdown").inputValue()).includes("photo.jpg"), "the recipe preview has no copied photo");
+  await addRecipe.screenshot({ path: path.join(artifacts, "recipe_preview_390.png"), fullPage: false });
+  await addRecipe.getByRole("button", { name: "Save for review" }).click();
+  await addRecipe.getByText("Saved for review.").waitFor();
+  await noOverflow(addRecipe, "add recipe 390");
+  await axe(addRecipe, "add recipe");
+  await addRecipe.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });

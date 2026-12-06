@@ -363,6 +363,87 @@ var PantryDash = (function () {
       .slice(0, 12000);
   }
 
+  function findRecipeNode(data) {
+    if (!data) return null;
+    if (Array.isArray(data)) {
+      for (var i = 0; i < data.length; i++) {
+        var found = findRecipeNode(data[i]);
+        if (found) return found;
+      }
+      return null;
+    }
+    var type = data["@type"];
+    var types = Array.isArray(type) ? type.join(" ") : String(type || "");
+    if (types.indexOf("Recipe") !== -1 && data.name) return data;
+    if (data["@graph"]) return findRecipeNode(data["@graph"]);
+    return null;
+  }
+
+  function stepText(step) {
+    if (!step) return "";
+    if (typeof step === "string") return collapseSpaces(step);
+    return collapseSpaces(step.text || step.name || "");
+  }
+
+  function recipeFromJsonLd(html) {
+    var re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+    var match;
+    while ((match = re.exec(String(html || "")))) {
+      try {
+        var node = findRecipeNode(JSON.parse(match[1]));
+        if (!node) continue;
+        var ingredients = (node.recipeIngredient || []).map(collapseSpaces).filter(Boolean);
+        var steps = (Array.isArray(node.recipeInstructions) ? node.recipeInstructions : []).map(stepText).filter(Boolean);
+        if (!ingredients.length || !steps.length) continue;
+        return {
+          title: collapseSpaces(node.name),
+          summary: collapseSpaces(node.description || ""),
+          servings: collapseSpaces(String(node.recipeYield || "")),
+          ingredients: ingredients,
+          steps: steps
+        };
+      } catch (error) { /* try the next block */ }
+    }
+    return null;
+  }
+
+  function recipeFromText(text) {
+    var lines = String(text || "").split(/\n/).map(collapseSpaces).filter(Boolean);
+    if (lines.length < 4) return null;
+    var title = lines[0].replace(/^#+\s*/, "");
+    var mode = "";
+    var ingredients = [];
+    var steps = [];
+    lines.slice(1).forEach(function (line) {
+      var lower = line.toLowerCase();
+      if (lower.indexOf("ingredient") === 0) { mode = "in"; return; }
+      if (lower.indexOf("step") === 0 || lower.indexOf("direction") === 0 || lower.indexOf("instruction") === 0) { mode = "step"; return; }
+      var bullet = line.replace(/^([-*]|\d+[.)])\s*/, "");
+      if (mode === "in" && bullet) ingredients.push(bullet);
+      if (mode === "step" && bullet) steps.push(bullet);
+    });
+    if (ingredients.length < 2 || !steps.length) return null;
+    return { title: title, summary: "", servings: "", ingredients: ingredients, steps: steps };
+  }
+
+  function extractPdfText(raw) {
+    var parts = String(raw || "").match(/\((?:\\\)|[^)]){3,}\)/g) || [];
+    return parts.map(function (part) { return part.slice(1, -1).replace(/\\n/g, "\n"); }).join("\n");
+  }
+
+  function recipeMarkdown(recipe) {
+    var lines = ["# " + collapseSpaces(recipe.title || "Recipe")];
+    if (recipe.summary) lines.push("", "*" + collapseSpaces(recipe.summary) + "*");
+    if (recipe.servings) lines.push("", "Serves " + collapseSpaces(String(recipe.servings)).replace(/^serves\s+/i, "") + ".");
+    lines.push("", "## Ingredients");
+    (recipe.ingredients || []).forEach(function (item) { lines.push("- " + collapseSpaces(item)); });
+    lines.push("", "## Steps");
+    (recipe.steps || []).forEach(function (step, index) { lines.push((index + 1) + ". " + collapseSpaces(step)); });
+    lines.push("", "## Pantry notes", "- Use what you have. A different bean or vegetable is fine.");
+    if (recipe.sourceUrl) lines.push("", "Original recipe: " + collapseSpaces(recipe.sourceUrl));
+    return lines.join("\n").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+  }
+
   function topicOk(topic) {
     var found = "other";
     HELP_TOPICS.forEach(function (item) { if (item[0] === topic) found = item[0]; });
@@ -391,7 +472,11 @@ var PantryDash = (function () {
     rowToEntry: rowToEntry,
     groupLinks: groupLinks,
     stripPage: stripPage,
-    topicOk: topicOk
+    topicOk: topicOk,
+    recipeFromJsonLd: recipeFromJsonLd,
+    recipeFromText: recipeFromText,
+    extractPdfText: extractPdfText,
+    recipeMarkdown: recipeMarkdown
   };
 })();
 
