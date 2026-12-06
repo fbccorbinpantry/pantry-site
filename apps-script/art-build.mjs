@@ -1,6 +1,6 @@
 /* Draws small grayscale line-art PNGs. No clip art. */
 import { deflateSync } from "node:zlib";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const SIZE = 48;
 
@@ -15,10 +15,10 @@ function crc32(buf) {
 
 function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type), data]);
-  const out = Buffer.alloc(8 + body.length + 4);
+  const out = Buffer.alloc(8 + body.length);
   out.writeUInt32BE(data.length, 0);
   body.copy(out, 4);
-  out.writeUInt32BE(crc32(body), 8 + body.length);
+  out.writeUInt32BE(crc32(body), 4 + body.length);
   return out;
 }
 
@@ -116,7 +116,13 @@ function scenes() {
 }
 
 const art = {};
-Object.entries(scenes()).forEach(([name, px]) => { art[name] = png(px); });
+const dir = new URL("../images/meats/", import.meta.url);
+mkdirSync(dir, { recursive: true });
+Object.entries(scenes()).forEach(([name, px]) => {
+  const encoded = png(px);
+  art[name] = encoded;
+  writeFileSync(new URL(name + ".png", dir), Buffer.from(encoded, "base64"));
+});
 const body = "var PANTRY_ART = " + JSON.stringify(art) + ";\n";
 if (/[^\n\t\x20-\x7E]/.test(body)) {
   console.error("art is not ASCII");

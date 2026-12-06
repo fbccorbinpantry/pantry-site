@@ -28,10 +28,15 @@ Then these rows:
 | signup_sheet_url | the full link to the sign-up spreadsheet |
 | meats_email | the address that may later get "Meats are ready" |
 | meats_email_enabled | no |
+| pending_folder_url | leave blank. Review happens on the site. |
 
 Leave `meats_email_enabled` as `no` until James says the email may go out. The script will not send mail while it says `no`.
 
 The code is three common words, like a phrase a volunteer can read aloud. Leaders change it in this cell. There is no code-change button on the website. The script ignores capital letters and extra spaces.
+
+Add a tab named **Sign-up log**. Row 1 header: `time`
+
+The script adds one row there for each online sign-up. The row is only the time. It does not store a name or anything else. "Online sign-ups this week" counts those times for the last 7 days. The sign-up sheet's own tabs can stay named "Last, First", and deleting a tab does not change the count.
 
 Copy the spreadsheet ID from the address bar (`/d/` this part `/edit`) for the next section.
 
@@ -65,11 +70,10 @@ In the Apps Script project, open Project Settings, then Script properties. Add:
 | SETTINGS_SHEET_ID | Pantry Settings spreadsheet ID |
 | MEATS_SHEET_ID | Today's Meats spreadsheet ID |
 | MEATS_FOLDER_ID | Today's Meats printouts folder ID |
-| SIGNUP_SHEET_ID | the sign-up spreadsheet ID |
+| PENDING_FOLDER_ID | Pending recipes folder ID |
+| RECIPES_FOLDER_ID | Pantry Recipes folder ID (`1wHkxBcyMtiDSyx0BlBUBeWiUM_rmsMfl`) |
 
-The sign-up sheet's tabs for each day must be named `YYYY-MM-DD`. "Online sign-ups this week" counts those tab names from the last 7 days. It does not count new or returning people.
-
-`GEMINI_API_KEY` is for a later piece. Set it yourself when that piece says so. Never paste it into the website files.
+`GEMINI_API_KEY` is the key you set yourself. Never paste it into the website files. `GEMINI_MODEL` is already `gemini-2.5-flash`. Leave it.
 
 ## 5. Paste the script
 
@@ -91,11 +95,18 @@ var pantryPost = pantryHookPost(e);
 if (pantryPost) return pantryPost;
 ```
 
-Those two hooks answer only the volunteer actions (`check`, `meats_public`, `meats_state`, `meats_add`, `meats_done`, `meats_out`, `meats_suggest`, `week_count`, `leaders`). Sign-up posts and `verify_address` keep going to the old code. Recipe reads keep going to the old `doGet`.
+A sign-up post is not answered by the hook. The hook only adds the time to Sign-up log, then the old `doPost` still runs. `verify_address` is unchanged. Recipe reads keep going to the old `doGet`.
+
+The hook answers these actions:
+
+- GET: `meats_public`, `links_public`
+- POST, code checked on the server: `check`, `week_count`, `leaders`, `meats_state`, `meats_suggest`, `meats_add`, `meats_done`, `meats_out`, `meats_print`, `links_state`, `links_save`, `links_remove`, `links_undo`, `links_draft`, `recipes_draft`, `recipes_save`, `recipes_pending`, `recipes_read`, `recipes_edit`, `recipes_approve`, `recipes_reject`, `recipes_undo`
+
+`meats_public` uses the same schedule feed as the calendar (`?schedule=next`) when that feed is there, so a holiday Thursday stays closed. If the feed is missing, the list still follows Thursdays, not a 5th Thursday, from 11:50 AM until 2 PM Eastern.
 
 ## 6. Manifest scopes
 
-Open `appsscript.json` (View, then Show manifest file). The oauthScopes list needs these, plus the scopes the sign-up and recipe code already use:
+Open Project Settings, then Show `appsscript.json`. The oauthScopes list needs these, plus the scopes the sign-up and recipe code already use:
 
 - `https://www.googleapis.com/auth/spreadsheets`
 - `https://www.googleapis.com/auth/documents`
@@ -140,7 +151,6 @@ Add two more script properties when you are ready for the paste-a-link helper:
 | Property | Value |
 |---|---|
 | GEMINI_API_KEY | the key you create. Do not put it in the website. |
-| GEMINI_MODEL | `gemini-2.0-flash` |
 
 In the Settings tab, add a row `ai_provider` with value `gemini`. Change that cell later if you switch helpers. Leave the key out of the sheet.
 
@@ -150,19 +160,17 @@ A volunteer pastes an https link and taps Add. The script reads the page and fil
 
 ## 9. Pending recipes folder
 
-Create a Drive folder named **Pending recipes**. Share it with the leaders who approve recipes.
+Create a Drive folder named **Pending recipes**. You do not share it with leaders. Anyone with the volunteer code reviews recipes on the site.
 
-Copy the folder ID into Script properties as `PENDING_FOLDER_ID`.
+Copy the folder ID into Script properties as `PENDING_FOLDER_ID`. Set `RECIPES_FOLDER_ID` to the Pantry Recipes folder the site already reads.
 
-In the Settings sheet, add `pending_folder_url` with the folder link. The dashboard tile "Recipes waiting for review" opens that link. A leader approves a recipe by moving the file into the Pantry Recipes folder. The site does not copy photos from other websites.
-
-The page says "Send recipes only. Never personal information." A link with recipe data on the page is read without the AI helper. A photo, or text that is not already a recipe, uses the helper named in `GEMINI_MODEL`.
+The dashboard tile "Recipes waiting for review" opens `/volunteer/recipes/review`. Approve moves the file into Pantry Recipes, the same place an approved recipe is published today. Reject asks "Are you sure?" and moves the file into a Rejected folder inside Pending recipes. Undo puts it back during that visit. Approve and reject are rows on the Change log: time, action, and the recipe name. The page says "Send recipes only. Never personal information." A link that already has recipe data is read without the helper. A photo, or text that is not already a recipe, uses the helper. `GEMINI_MODEL` is already set.
 
 ## 10. Live checks (example data only)
 
-1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries in a row lock the script for 10 minutes.
-2. Enter the three words from the settings sheet. The home tiles open. This week shows a count, not names.
-3. Check two meats, tap Done, then Print sheet. Print two copies.
+1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries on one phone lock that phone for 10 minutes. Other phones still work. One hundred wrong tries in an hour lock everyone for an hour.
+2. Enter the three words from the settings sheet. The home tiles open. This week shows a count of sign-up times, not names.
+3. Check two meats, tap Done, then Print sheet. That opens `/volunteer/meats/print` and the print box. Print two copies. The Google Doc is only the saved copy.
 4. Tap Out on one meat. Within about a minute, `/meats` shows that item crossed off with the word Out.
-5. Before 11:50 AM Eastern, or on a closed day, `/meats` says "The list goes up at 11:50 on open days." and does not show the list.
-6. `curl` the old `?recipes=list` address and send one sign-up proof test, so the old code still runs.
+5. Before 11:50 AM Eastern, or on a closed day from the schedule feed, `/meats` says "The list goes up at 11:50 on open days." and does not show the list.
+6. Open Recipes waiting for review. Approve or reject an example recipe there. You do not need to open Drive.

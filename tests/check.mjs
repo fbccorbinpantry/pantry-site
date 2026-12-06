@@ -103,7 +103,14 @@ const LIVE_SCHEDULE = {
   ]
 };
 
+function easternToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
 function scheduleMock(mode) {
+  if (mode === "meats-holiday") {
+    return { tz: "America/New_York", calendar: true, days: [{ date: easternToday(), open: false, reason: "Christmas Eve" }] };
+  }
   if (mode === "schedule-next") return LIVE_SCHEDULE;
   if (mode === "schedule-nocal") {
     return {
@@ -262,7 +269,7 @@ async function arm(page, mode) {
         });
       }
       if (url.searchParams.get("action") === "meats_public") {
-        const open = mode === "meats-open";
+        const open = mode === "meats-open" || mode === "meats-holiday";
         return route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -288,7 +295,7 @@ async function arm(page, mode) {
         headers: request.headers(),
         body: request.postData() || ""
       });
-      if (mode === "links" || mode === "volunteer" || mode === "recipe") {
+      if (mode === "links" || mode === "volunteer" || mode === "recipe" || mode === "review") {
         if (mode === "links") {
           const params = new URLSearchParams(request.postData() || "");
           const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -330,6 +337,20 @@ async function arm(page, mode) {
           if (action === "recipes_save") payload = { ok: true, url: "https://drive.google.com/file/d/example-test" };
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
         }
+        if (mode === "review") {
+          const params = new URLSearchParams(request.postData() || "");
+          const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
+          if (code !== "apple river chair") {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "That code is not right." }) });
+          }
+          const action = params.get("action");
+          const sample = { id: "soup", title: "Example Bean Soup", markdown: "# Example Bean Soup\n\n## Ingredients\n- 1 can example beans\n\n## Steps\n1. Heat the pot.\n\nOriginal recipe: https://example.com/recipe" };
+          let payload = { ok: true };
+          if (action === "recipes_pending") payload = { ok: true, recipes: [{ id: "soup", title: "Example Bean Soup" }] };
+          if (action === "recipes_read") payload = { ok: true, id: sample.id, title: sample.title, markdown: sample.markdown + "\n<script>alert(1)</script>" };
+          if (action === "recipes_reject" || action === "recipes_approve" || action === "recipes_undo" || action === "recipes_edit") payload = { ok: true, title: "Example Bean Soup" };
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+        }
         const params = new URLSearchParams(request.postData() || "");
         if ((params.get("website") || "").trim()) {
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
@@ -361,6 +382,15 @@ async function arm(page, mode) {
         if (action === "meats_add") payload = { ok: true, name: params.get("confirm") || "Oxtail" };
         if (action === "meats_done") payload = { ok: true, docUrl: "https://docs.google.com/document/d/example-test", count: 1 };
         if (action === "meats_out") payload = { ok: true, today: [{ name: "Oxtail", out: true }] };
+        if (action === "meats_print") {
+          payload = {
+            ok: true,
+            season: "winter",
+            dateLabel: "December 6, 2026",
+            items: [{ name: "Example Oxtail", out: false }],
+            docUrl: "https://docs.google.com/document/d/example-test"
+          };
+        }
         return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
       }
       if (mode === "success" || mode === "success-slow") {
@@ -1642,6 +1672,16 @@ try {
   await axe(meatsOpen, "meats");
   await meatsOpen.close();
 
+  const meatsHoliday = await context.newPage();
+  await meatsHoliday.setViewportSize({ width: 390, height: 844 });
+  await arm(meatsHoliday, "meats-holiday");
+  await meatsHoliday.goto(base + "/meats", { waitUntil: "load" });
+  await meatsHoliday.waitForTimeout(400);
+  const holidayText = await meatsHoliday.locator("body").innerText();
+  check(holidayText.includes("The list goes up at 11:50 on open days."), "a schedule closure hides today's meats");
+  check(!holidayText.includes("Example Oxtail"), "a closed holiday does not list meats");
+  await meatsHoliday.close();
+
   const volunteer = await context.newPage();
   await volunteer.setViewportSize({ width: 390, height: 844 });
   const volunteerNet = await arm(volunteer, "volunteer");
@@ -1728,6 +1768,39 @@ try {
   await noOverflow(addRecipe, "add recipe 390");
   await axe(addRecipe, "add recipe");
   await addRecipe.close();
+
+  const printPage = await context.newPage();
+  await printPage.setViewportSize({ width: 390, height: 844 });
+  await printPage.addInitScript(() => {
+    localStorage.setItem("pantryVolunteerCode", "apple river chair");
+    window.print = () => { window.__printed = true; };
+  });
+  await arm(printPage, "volunteer");
+  await printPage.goto(base + "/volunteer/meats/print", { waitUntil: "load" });
+  await printPage.getByRole("heading", { name: "Today's Meats" }).waitFor();
+  check((await printPage.locator("#print-list").innerText()).includes("Example Oxtail"), "the print page lists today's meats");
+  check((await printPage.locator("#art-left").getAttribute("src")).includes("/images/meats/winter.png"), "the print page uses the seasonal art");
+  await printPage.waitForFunction(() => window.__printed === true);
+  await printPage.screenshot({ path: path.join(artifacts, "meats_print_390.png"), fullPage: false });
+  await printPage.close();
+
+  const reviewPage = await context.newPage();
+  await reviewPage.setViewportSize({ width: 390, height: 844 });
+  await reviewPage.addInitScript(() => localStorage.setItem("pantryVolunteerCode", "apple river chair"));
+  reviewPage.on("dialog", (dialog) => {
+    check(dialog.message() === "Are you sure?", "reject asks before it drops a recipe");
+    dialog.accept();
+  });
+  await arm(reviewPage, "review");
+  await reviewPage.goto(base + "/volunteer/recipes/review", { waitUntil: "load" });
+  await reviewPage.getByRole("button", { name: "Example Bean Soup" }).click();
+  await reviewPage.getByRole("heading", { name: "Example Bean Soup" }).waitFor();
+  check(await reviewPage.locator("script:not([src])").count() === 0, "recipe text is not turned into a script tag");
+  check((await reviewPage.locator("#review-ingredients").innerText()).includes("1 can example beans"), "the review shows the ingredients");
+  await reviewPage.screenshot({ path: path.join(artifacts, "recipe_review_390.png"), fullPage: false });
+  await reviewPage.getByRole("button", { name: "Reject" }).click();
+  await reviewPage.getByRole("button", { name: "Undo" }).waitFor();
+  await reviewPage.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });

@@ -550,13 +550,21 @@
     });
   }
 
+  function serviceDay(year, month, day, feed) {
+    var byDate = {};
+    var days = cleanDays(feed || {});
+    for (var i = 0; i < days.length; i++) byDate[days[i].date] = days[i];
+    return dayKind(Number(year), Number(month), Number(day), byDate);
+  }
+
   window.PantrySchedule = {
     formatClock: formatClock,
     formatRange: formatRange,
     easternParts: easternParts,
     describe: describe,
     regularLine: regularLine,
-    buildMonth: buildMonth
+    buildMonth: buildMonth,
+    serviceDay: serviceDay
   };
 
   if (!document.getElementById("next-service")) return;

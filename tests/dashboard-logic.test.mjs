@@ -32,6 +32,9 @@ check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 13, minute: 59 }
 check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 14, minute: 0 })) === false, "2:00 PM closes the meats list");
 check(PantryDash.windowOpen({ year: 2026, month: 12, day: 4, weekday: 5, hour: 12, minute: 0 }) === false, "Friday has no meats list");
 check(PantryDash.windowOpen({ year: 2026, month: 12, day: 31, weekday: 4, hour: 12, minute: 0 }) === false, "a 5th Thursday stays closed");
+const eve = { year: 2026, month: 12, day: 24, weekday: 4, hour: 12, minute: 0 };
+check(PantryDash.windowOpen(eve, 14 * 60, [], [{ date: "2026-12-24", open: false, reason: "Christmas Eve" }]) === false, "a holiday on the schedule hides the meats");
+check(PantryDash.windowOpen(eve, 14 * 60, [], null) === true, "without a schedule a regular Thursday stays open");
 
 check(JSON.stringify(PantryDash.easterSunday(2024)) === JSON.stringify({ year: 2024, month: 3, day: 31 }), "Easter 2024");
 check(JSON.stringify(PantryDash.easterSunday(2025)) === JSON.stringify({ year: 2025, month: 4, day: 20 }), "Easter 2025");
@@ -80,7 +83,19 @@ const gateDeps = {
 };
 for (let i = 0; i < 5; i++) helpers.pantryHandle({ action: "check", volunteer_code: "wrong code words" }, gateDeps);
 const locked = helpers.pantryHandle({ action: "check", volunteer_code: "apple river chair" }, gateDeps);
-check(locked.ok === false && /wait 10 minutes/.test(locked.error), "five wrong codes lock the script");
+check(locked.ok === false && /wait 10 minutes/.test(locked.error), "five wrong codes lock that device");
+const otherDevice = helpers.pantryHandle({ action: "check", volunteer_code: "apple river chair", device_id: "phoneaaaa" }, gateDeps);
+check(otherDevice.ok === true, "a different device is not locked");
+const crowd = {
+  cache: memoryCache(),
+  readSetting: function (key) { return key === "volunteer_code" ? "apple river chair" : ""; }
+};
+for (let n = 0; n < 100; n++) {
+  helpers.pantryHandle({ action: "check", volunteer_code: "wrong code words", device_id: "device" + String(n).padStart(4, "0") }, crowd);
+}
+const stopped = helpers.pantryHandle({ action: "check", volunteer_code: "apple river chair", device_id: "freshphone" }, crowd);
+check(stopped.ok === false && /hour/.test(stopped.error), "100 wrong tries lock every device");
+check(PantryDash.countRecentStamps(["2026-12-01 09:00", "2026-12-06 10:00", "2026-11-01 10:00"], "2026-12-06", 7) === 2, "this week counts sign-up times");
 
 let mailed = false;
 let savedNames = [];

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Recipes waiting for review | Volunteers</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main id="main" class="wrap">
+    <h1>Recipes waiting for review</h1>
+    <p id="review-locked">Sign in on the volunteer page first. <a class="stack-link" href="/volunteer">Volunteers</a></p>
+    <section id="review-app" hidden>
+      <p><a class="stack-link" href="/volunteer">Back to volunteers</a></p>
+      <p id="review-empty" hidden>No recipes are waiting.</p>
+      <div id="review-list"></div>
+      <article id="review-one" hidden>
+        <h2 id="review-title"></h2>
+        <h3>Ingredients</h3>
+        <ul id="review-ingredients"></ul>
+        <h3>Steps</h3>
+        <ol id="review-steps"></ol>
+        <p id="review-credit"></p>
+        <p><button type="button" class="button button-secondary" id="review-edit">Fix a typo</button></p>
+        <form id="review-fix" hidden>
+          <label for="review-markdown">Recipe</label>
+          <textarea id="review-markdown" rows="12"></textarea>
+          <button type="submit" class="button">Save the fix</button>
+        </form>
+        <p>
+          <button type="button" class="button" id="review-approve">Approve</button>
+          <button type="button" class="button button-secondary" id="review-reject">Reject</button>
+        </p>
+      </article>
+      <h2>Rejected just now</h2>
+      <div id="review-undo"></div>
+    </section>
+  </main>
+  <script src="/js/config.js"></script>
+  <script src="/js/volunteer-device.js"></script>
+  <script src="/js/recipe-review.js"></script>
+</body>
+</html>

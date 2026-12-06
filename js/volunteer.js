@@ -27,6 +27,7 @@
     var body = new URLSearchParams();
     body.set("action", action);
     body.set("volunteer_code", code());
+    body.set("device_id", window.pantryDeviceId ? pantryDeviceId() : "");
     var honey = document.getElementById("website");
     var meatHoney = document.getElementById("meat-website");
     body.set("website", (honey && honey.value) || (meatHoney && meatHoney.value) || "");
@@ -46,10 +47,6 @@
       var line = document.getElementById("week-count");
       if (data && data.ok) line.textContent = "Online sign-ups this week: " + data.count;
     }).catch(function () {});
-    post("recipe_link").then(function (data) {
-      var tile = document.getElementById("pending-tile");
-      if (data && data.ok && data.pendingUrl) tile.href = data.pendingUrl;
-    }).catch(function () {});
     post("leaders").then(function (data) {
       var tile = document.getElementById("leaders-tile");
       if (data && data.ok && data.signupSheetUrl) tile.href = data.signupSheetUrl;
@@ -64,7 +61,7 @@
       today = data.today || [];
       paintSaved();
       paintToday();
-      paintPrint(data.docUrl);
+      paintPrint();
     });
   }
 
@@ -108,14 +105,13 @@
     });
   }
 
-  function paintPrint(url) {
+  function paintPrint() {
     var slot = document.getElementById("print-link");
-    slot.hidden = !url;
+    slot.hidden = false;
     slot.textContent = "";
-    if (!url) return;
     var link = document.createElement("a");
     link.className = "stack-link";
-    link.href = url;
+    link.href = "/volunteer/meats/print";
     link.textContent = "Print sheet";
     slot.appendChild(link);
   }
@@ -194,7 +190,7 @@
     document.querySelectorAll("#today-list input:checked").forEach(function (input) { names.push(input.value); });
     post("meats_done", { meats: names.join("|") }).then(function (data) {
       if (data && data.ok) {
-        paintPrint(data.docUrl);
+        paintPrint();
         loadMeats();
       }
     });

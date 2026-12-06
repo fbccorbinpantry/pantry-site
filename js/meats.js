@@ -44,8 +44,33 @@
     });
   }
 
-  load().then(paint).catch(showClosed);
+  function loadSchedule() {
+    if (typeof PANTRY_API !== "string" || !PANTRY_API) return Promise.resolve(null);
+    return fetch(PANTRY_API + "?schedule=next").then(function (response) { return response.json(); }).then(function (data) {
+      if (!data || !Array.isArray(data.days) || !data.days.length) return null;
+      return data;
+    }).catch(function () { return null; });
+  }
+
+  function feedAllows(feed) {
+    if (!feed || !window.PantrySchedule || !PantrySchedule.serviceDay || !PantrySchedule.easternParts) return true;
+    var parts = PantrySchedule.easternParts(new Date());
+    var info = PantrySchedule.serviceDay(parts.year, parts.month, parts.day, feed);
+    return info.kind === "open";
+  }
+
+  function refresh() {
+    return Promise.all([load(), loadSchedule()]).then(function (pair) {
+      if (!feedAllows(pair[1])) {
+        showClosed();
+        return;
+      }
+      paint(pair[0]);
+    }).catch(showClosed);
+  }
+
+  refresh();
   setInterval(function () {
-    load().then(paint).catch(function () { /* keep the list we have */ });
+    refresh().catch(function () { /* keep the list we have */ });
   }, 60000);
 })();

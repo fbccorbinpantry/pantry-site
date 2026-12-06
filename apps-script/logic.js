@@ -190,11 +190,29 @@ var PantryDash = (function () {
     return parts.weekday === 4 && parts.day >= 29;
   }
 
-  function windowOpen(parts, closeMinutes, closedDays) {
-    if (!parts || parts.weekday !== 4) return false;
+  function ymdOf(parts) {
+    var month = Number(parts.month);
+    var day = Number(parts.day);
+    return parts.year + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function dayIsOpen(parts, scheduleDays) {
+    if (!parts) return false;
+    var ymd = ymdOf(parts);
+    var fromFeed = null;
+    (scheduleDays || []).forEach(function (day) {
+      if (day && day.date === ymd) fromFeed = day;
+    });
+    if (parts.weekday !== 4) return false;
     if (isFifthThursday(parts)) return false;
-    var ymd = parts.year + "-" + (parts.month < 10 ? "0" : "") + parts.month + "-" + (parts.day < 10 ? "0" : "") + parts.day;
-    if (closedDays && closedDays.indexOf(ymd) !== -1) return false;
+    if (fromFeed && fromFeed.open === false) return false;
+    return true;
+  }
+
+  function windowOpen(parts, closeMinutes, closedDays, scheduleDays) {
+    if (!dayIsOpen(parts, scheduleDays)) return false;
+    var ymd = ymdOf(parts);
+    if ((!scheduleDays || !scheduleDays.length) && closedDays && closedDays.indexOf(ymd) !== -1) return false;
     var minutes = parts.hour * 60 + parts.minute;
     var closeAt = typeof closeMinutes === "number" ? closeMinutes : 14 * 60;
     return minutes >= (11 * 60 + 50) && minutes < closeAt;
@@ -227,6 +245,26 @@ var PantryDash = (function () {
       if (diff >= 0 && diff < span) count += 1;
     });
     return count;
+  }
+
+  function countRecentStamps(stamps, todayYmd, days) {
+    var span = typeof days === "number" ? days : 7;
+    var today = new Date(todayYmd + "T12:00:00Z");
+    var count = 0;
+    (stamps || []).forEach(function (stamp) {
+      var match = String(stamp || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return;
+      var when = new Date(match[1] + "-" + match[2] + "-" + match[3] + "T12:00:00Z");
+      var diff = (today.getTime() - when.getTime()) / 86400000;
+      if (diff >= 0 && diff < span) count += 1;
+    });
+    return count;
+  }
+
+  function deviceKey(value) {
+    var text = String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (text.length < 8 || text.length > 40) return "none";
+    return text;
   }
 
   function looksLikePantry(text) {
@@ -463,6 +501,9 @@ var PantryDash = (function () {
     easterSunday: easterSunday,
     seasonFor: seasonFor,
     windowOpen: windowOpen,
+    dayIsOpen: dayIsOpen,
+    countRecentStamps: countRecentStamps,
+    deviceKey: deviceKey,
     lockState: lockState,
     docLines: docLines,
     countRecentTabs: countRecentTabs,

@@ -23,13 +23,20 @@ function pantryDeps() {
     readToday: pantryReadToday,
     writeToday: pantryWriteToday,
     setOut: pantrySetOut,
-    signupTabs: pantrySignupTabs,
+    signupStamps: pantrySignupStamps,
+    readSchedule: pantryReadSchedule,
     writeDoc: pantryWriteDoc,
     sendReadyEmail: pantrySendReadyEmail,
     readLinks: pantryReadLinks,
     readRemoved: pantryReadRemoved,
     writeLink: pantryWriteLink,
-    moveLink: pantryMoveLink,
+    moveLink: pantryShiftLink,
+    listPending: pantryListPending,
+    readPending: pantryReadPending,
+    editPending: pantryEditPending,
+    publishRecipe: pantryPublishRecipe,
+    rejectRecipe: pantryRejectRecipe,
+    undoReject: pantryUndoReject,
     logLink: pantryLogLink,
     fetchPage: pantryFetchPage,
     askModel: pantryAskModel,
@@ -129,10 +136,45 @@ function pantrySetOut(name, undo) {
   }
 }
 
-function pantrySignupTabs() {
-  var id = PropertiesService.getScriptProperties().getProperty("SIGNUP_SHEET_ID");
-  if (!id) return [];
-  return SpreadsheetApp.openById(id).getSheets().map(function (sheet) { return sheet.getName(); });
+function pantrySignupStamps() {
+  var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SETTINGS_SHEET_ID"));
+  var sheet = book.getSheetByName("Sign-up log");
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var stamps = [];
+  for (var i = 1; i < rows.length; i++) if (rows[i][0]) stamps.push(String(rows[i][0]));
+  return stamps;
+}
+
+function pantryReadSchedule() {
+  try {
+    if (typeof doGet !== "function") return null;
+    var output = doGet({ parameter: { schedule: "next" } });
+    var text = output && output.getContent ? output.getContent() : "";
+    var data = JSON.parse(text);
+    if (data && Array.isArray(data.days) && data.days.length) return data.days;
+  } catch (error) { /* Thursday rule */ }
+  return null;
+}
+
+function pantryLogSignup() {
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty("SETTINGS_SHEET_ID");
+    if (!id) return;
+    var book = SpreadsheetApp.openById(id);
+    var sheet = book.getSheetByName("Sign-up log");
+    if (!sheet) {
+      sheet = book.insertSheet("Sign-up log");
+      sheet.appendRow(["time"]);
+    }
+    sheet.appendRow([Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm")]);
+  } catch (error) { /* a missed log must not stop the sign-up */ }
+}
+
+function pantryIsSignup(params) {
+  if (!params || params.action) return false;
+  if (String(params.website || "").trim()) return false;
+  return String(params.form_version || "") === "2" || !!params.first_name;
 }
 
 function pantryArtBlob(season) {
@@ -194,7 +236,14 @@ function pantryDashAction(params) {
     links_draft: 1,
     recipe_link: 1,
     recipes_draft: 1,
-    recipes_save: 1
+    recipes_save: 1,
+    recipes_pending: 1,
+    recipes_read: 1,
+    recipes_edit: 1,
+    recipes_approve: 1,
+    recipes_reject: 1,
+    recipes_undo: 1,
+    meats_print: 1
   };
   return params && known[params.action] === 1;
 }
@@ -212,9 +261,12 @@ function pantryHookGet(e) {
 
 function pantryHookPost(e) {
   var params = (e && e.parameter) || {};
-  if (!pantryDashAction(params)) return null;
-  return ContentService.createTextOutput(JSON.stringify(pantryHandle(params, pantryDeps())))
-    .setMimeType(ContentService.MimeType.JSON);
+  if (pantryDashAction(params)) {
+    return ContentService.createTextOutput(JSON.stringify(pantryHandle(params, pantryDeps())))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  if (pantryIsSignup(params)) pantryLogSignup();
+  return null;
 }
 
 function pantrySendReadyEmail(address, docUrl) {
@@ -272,7 +324,7 @@ function pantryWriteLink(entry) {
   CacheService.getScriptCache().remove("links_rows");
 }
 
-function pantryMoveLink(id, remove) {
+function pantryShiftLink(id, remove) {
   var fromName = remove ? "Links" : "Removed";
   var toName = remove ? "Removed" : "Links";
   var book = pantryHelpBook();
@@ -290,7 +342,8 @@ function pantryMoveLink(id, remove) {
 
 function pantryLogLink(action, name) {
   var when = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm");
-  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, String(name).replace(/^'/, "")]);
+  var safe = PantryDash.sheetSafe(String(name || "").replace(/^'/, ""));
+  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, safe]);
 }
 
 function pantryFetchPage(url) {
@@ -305,7 +358,7 @@ function pantryAskModel(text, url) {
   if (provider !== "gemini") return null;
   var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
   if (!key) return null;
-  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.5-flash";
   var prompt = "Return JSON only. Never name another food pantry or food bank. If the page is a food pantry or food bank distribution site, return {\"blocked\":true}. Otherwise return name, text (one or two 6th-grade sentences), phones, website, topic (food, bills, housing, health, jobs, family, seniors, veterans, legal, crisis, pets, or other), and counties (all, or whitley knox laurel). URL: " + url + "\n" + String(text).slice(0, 8000);
   var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
   var response = UrlFetchApp.fetch(endpoint, {
@@ -342,7 +395,7 @@ function pantryModelJson(prompt, extra) {
   if (provider !== "gemini") return null;
   var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
   if (!key) return null;
-  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.5-flash";
   var parts = [{ text: prompt }];
   if (extra) parts.push(extra);
   var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
@@ -376,10 +429,74 @@ function pantryAskRecipeImage(base64, mime) {
 }
 
 function pantrySavePending(markdown, title) {
-  var folderId = PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID");
-  var folder = DriveApp.getFolderById(folderId);
+  var folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID"));
   var safe = String(title || "Recipe").replace(/[\\\/:*?"<>|]/g, "").slice(0, 80) || "Recipe";
   var file = folder.createFile(safe + ".md", markdown, MimeType.PLAIN_TEXT);
   return file.getUrl();
+}
+
+function pantryPendingFolder() {
+  return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID"));
+}
+
+function pantryRejectedFolder() {
+  var pending = pantryPendingFolder();
+  var found = pending.getFoldersByName("Rejected");
+  if (found.hasNext()) return found.next();
+  return pending.createFolder("Rejected");
+}
+
+function pantryRecipeTitle(file) {
+  return String(file.getName() || "Recipe").replace(/\.(md|markdown|txt)$/i, "");
+}
+
+function pantryListPending() {
+  var files = pantryPendingFolder().getFiles();
+  var list = [];
+  while (files.hasNext()) {
+    var file = files.next();
+    if (!/\.(md|markdown|txt)$/i.test(file.getName())) continue;
+    list.push({ id: file.getId(), title: pantryRecipeTitle(file) });
+  }
+  return list;
+}
+
+function pantryReadPending(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return null;
+  return { id: file.getId(), title: pantryRecipeTitle(file), markdown: file.getBlob().getDataAsString() };
+}
+
+function pantryEditPending(id, markdown) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.setContent(markdown);
+  var title = markdown.split("\n")[0].replace(/^#\s*/, "").slice(0, 80) || pantryRecipeTitle(file);
+  file.setName(title.replace(/[\\\/:*?"<>|]/g, "") + ".md");
+  return title;
+}
+
+function pantryPublishRecipe(id) {
+  var folderId = PropertiesService.getScriptProperties().getProperty("RECIPES_FOLDER_ID");
+  if (!folderId) return "";
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(DriveApp.getFolderById(folderId));
+  try { if (typeof clearRecipeCache === "function") clearRecipeCache(); } catch (error) { /* the site refreshes within an hour */ }
+  return pantryRecipeTitle(file);
+}
+
+function pantryRejectRecipe(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(pantryRejectedFolder());
+  return pantryRecipeTitle(file);
+}
+
+function pantryUndoReject(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(pantryPendingFolder());
+  return pantryRecipeTitle(file);
 }
 

@@ -21,6 +21,7 @@
     var body = new URLSearchParams();
     body.set("action", action);
     body.set("volunteer_code", code());
+    body.set("device_id", window.pantryDeviceId ? pantryDeviceId() : "");
     body.set("website", document.getElementById("website").value || "");
     Object.keys(extra || {}).forEach(function (key) { body.set(key, extra[key]); });
     return fetch(PANTRY_API, { method: "POST", body: body }).then(function (response) { return response.json(); });

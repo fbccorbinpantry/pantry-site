@@ -190,11 +190,29 @@ var PantryDash = (function () {
     return parts.weekday === 4 && parts.day >= 29;
   }
 
-  function windowOpen(parts, closeMinutes, closedDays) {
-    if (!parts || parts.weekday !== 4) return false;
+  function ymdOf(parts) {
+    var month = Number(parts.month);
+    var day = Number(parts.day);
+    return parts.year + "-" + (month < 10 ? "0" : "") + month + "-" + (day < 10 ? "0" : "") + day;
+  }
+
+  function dayIsOpen(parts, scheduleDays) {
+    if (!parts) return false;
+    var ymd = ymdOf(parts);
+    var fromFeed = null;
+    (scheduleDays || []).forEach(function (day) {
+      if (day && day.date === ymd) fromFeed = day;
+    });
+    if (parts.weekday !== 4) return false;
     if (isFifthThursday(parts)) return false;
-    var ymd = parts.year + "-" + (parts.month < 10 ? "0" : "") + parts.month + "-" + (parts.day < 10 ? "0" : "") + parts.day;
-    if (closedDays && closedDays.indexOf(ymd) !== -1) return false;
+    if (fromFeed && fromFeed.open === false) return false;
+    return true;
+  }
+
+  function windowOpen(parts, closeMinutes, closedDays, scheduleDays) {
+    if (!dayIsOpen(parts, scheduleDays)) return false;
+    var ymd = ymdOf(parts);
+    if ((!scheduleDays || !scheduleDays.length) && closedDays && closedDays.indexOf(ymd) !== -1) return false;
     var minutes = parts.hour * 60 + parts.minute;
     var closeAt = typeof closeMinutes === "number" ? closeMinutes : 14 * 60;
     return minutes >= (11 * 60 + 50) && minutes < closeAt;
@@ -227,6 +245,26 @@ var PantryDash = (function () {
       if (diff >= 0 && diff < span) count += 1;
     });
     return count;
+  }
+
+  function countRecentStamps(stamps, todayYmd, days) {
+    var span = typeof days === "number" ? days : 7;
+    var today = new Date(todayYmd + "T12:00:00Z");
+    var count = 0;
+    (stamps || []).forEach(function (stamp) {
+      var match = String(stamp || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return;
+      var when = new Date(match[1] + "-" + match[2] + "-" + match[3] + "T12:00:00Z");
+      var diff = (today.getTime() - when.getTime()) / 86400000;
+      if (diff >= 0 && diff < span) count += 1;
+    });
+    return count;
+  }
+
+  function deviceKey(value) {
+    var text = String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (text.length < 8 || text.length > 40) return "none";
+    return text;
   }
 
   function looksLikePantry(text) {
@@ -463,6 +501,9 @@ var PantryDash = (function () {
     easterSunday: easterSunday,
     seasonFor: seasonFor,
     windowOpen: windowOpen,
+    dayIsOpen: dayIsOpen,
+    countRecentStamps: countRecentStamps,
+    deviceKey: deviceKey,
     lockState: lockState,
     docLines: docLines,
     countRecentTabs: countRecentTabs,
@@ -489,23 +530,31 @@ function pantryFail(message) {
 
 function pantryCheckCode(body, deps) {
   var cache = deps.cache;
-  if (cache.get("vol_lock") === "1") {
+  var device = PantryDash.deviceKey(body && body.device_id);
+  if (cache.get("vol_lock_all") === "1") {
+    return pantryFail("Too many tries. Please wait an hour.");
+  }
+  if (cache.get("vol_lock_" + device) === "1") {
     return pantryFail("Too many tries. Please wait 10 minutes.");
   }
   var stored = deps.readSetting("volunteer_code");
   if (!PantryDash.codesMatch(body.volunteer_code, stored)) {
-    var fails = Number(cache.get("vol_fails") || "0") + 1;
-    cache.put("vol_fails", String(fails), 900);
-    if (PantryDash.lockState(fails, 5).locked) cache.put("vol_lock", "1", 600);
+    var fails = Number(cache.get("vol_fails_" + device) || "0") + 1;
+    cache.put("vol_fails_" + device, String(fails), 600);
+    if (PantryDash.lockState(fails, 5).locked) cache.put("vol_lock_" + device, "1", 600);
+    var all = Number(cache.get("vol_fails_all") || "0") + 1;
+    cache.put("vol_fails_all", String(all), 3600);
+    if (PantryDash.lockState(all, 100).locked) cache.put("vol_lock_all", "1", 3600);
     return pantryFail("That code is not right.");
   }
-  cache.put("vol_fails", "0", 60);
+  cache.put("vol_fails_" + device, "0", 60);
   return { ok: true };
 }
 
 function pantryPublicMeats(deps) {
   var parts = deps.nowParts();
-  var open = PantryDash.windowOpen(parts, deps.closeMinutes || 14 * 60, deps.closedDays || []);
+  var schedule = deps.readSchedule ? deps.readSchedule() : null;
+  var open = PantryDash.windowOpen(parts, deps.closeMinutes || 14 * 60, deps.closedDays || [], schedule);
   if (!open) {
     return { ok: true, windowOpen: false, items: [], message: "The list goes up at 11:50 on open days." };
   }
@@ -524,7 +573,7 @@ function pantryHandle(body, deps) {
   if (!gate.ok) return gate;
   if (data.action === "check") return { ok: true };
   if (data.action === "week_count") {
-    return { ok: true, count: PantryDash.countRecentTabs(deps.signupTabs(), deps.todayYmd(), 7) };
+    return { ok: true, count: PantryDash.countRecentStamps(deps.signupStamps(), deps.todayYmd(), 7) };
   }
   if (data.action === "leaders") {
     return { ok: true, signupSheetUrl: deps.readSetting("signup_sheet_url") || "" };
@@ -567,6 +616,16 @@ function pantryHandle(body, deps) {
     }
     return { ok: true, docUrl: docUrl, count: meats.length };
   }
+  if (data.action === "meats_print") {
+    var printParts = deps.nowParts();
+    return {
+      ok: true,
+      season: PantryDash.seasonFor(printParts),
+      dateLabel: deps.dateLabel(),
+      items: (deps.readToday() || []).map(function (row) { return { name: row.name, out: !!row.out }; }),
+      docUrl: deps.readSetting("meats_doc_url") || ""
+    };
+  }
   if (data.action === "meats_out") {
     deps.setOut(PantryDash.sheetSafe(PantryDash.titleCase(data.meat)), data.undo === "yes");
     return { ok: true, today: deps.readToday() };
@@ -579,7 +638,37 @@ function pantryHandle(body, deps) {
   if (data.action === "recipe_link") return { ok: true, pendingUrl: deps.readSetting("pending_folder_url") || "" };
   if (data.action === "recipes_draft") return pantryDraftRecipe(data, deps);
   if (data.action === "recipes_save") return pantrySaveRecipe(data, deps);
+  if (data.action === "recipes_pending") return { ok: true, recipes: deps.listPending() };
+  if (data.action === "recipes_read") return pantryReadRecipe(data, deps);
+  if (data.action === "recipes_edit") return pantryEditRecipe(data, deps);
+  if (data.action === "recipes_approve") return pantryDecideRecipe(data, deps, "approve");
+  if (data.action === "recipes_reject") return pantryDecideRecipe(data, deps, "reject");
+  if (data.action === "recipes_undo") return pantryDecideRecipe(data, deps, "undo");
   return pantryFail("Unknown request.");
+}
+
+function pantryReadRecipe(data, deps) {
+  var recipe = deps.readPending(data.id);
+  if (!recipe) return pantryFail("That recipe is not waiting.");
+  return { ok: true, id: recipe.id, title: recipe.title, markdown: recipe.markdown };
+}
+
+function pantryEditRecipe(data, deps) {
+  var markdown = String(data.markdown || "").replace(/!\[[^\]]*\]\([^)]*\)/g, "");
+  if (markdown.indexOf("# ") !== 0) return pantryFail("The recipe needs a title.");
+  var title = deps.editPending(data.id, markdown);
+  if (!title) return pantryFail("That recipe is not waiting.");
+  return { ok: true, title: title };
+}
+
+function pantryDecideRecipe(data, deps, kind) {
+  var title = "";
+  if (kind === "approve") title = deps.publishRecipe(data.id);
+  if (kind === "reject") title = deps.rejectRecipe(data.id);
+  if (kind === "undo") title = deps.undoReject(data.id);
+  if (!title) return pantryFail("That recipe is not waiting.");
+  deps.logLink(kind + " recipe", title);
+  return { ok: true, title: title };
 }
 
 function pantryRecipeLimit(deps) {
@@ -703,7 +792,7 @@ function pantryDraftLink(data, deps) {
   };
 }
 
-var PANTRY_ART = {"easter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAQtJREFUeJztlUESwzAIA/P/8XP6P/fuCVjIIbJbDlyC02hliq7e+3VyyQUUgFpAAagFFIBaQAGoBRwH0Fr7jBXpSwE8wUhfCjBzku2njULExZXfWBKOikDdZW5heYaRM1sAIOKts9sARG9rHC1vxJDe3ZnH3bdE3QF5BqHvp7hvjdFMEAOc7n40adH1HAJg3Efen4lDqgB+FsDa7Uf8B/qwRUZh1vO0LcQCbJEDLEBkJFKTmMkBRJg3bhEzQ/PMAESEpQKwabwFAHMLYxbM8gA9swSAQiBbJmqQ1YcBUIhZ+FjrEukvA3jXHdk4TyQxDcB+KKte/2ABFMBmJRdQAGoBBaAWUABqAX8P8AWFCzaSAAAAAO8eCRoAAAAASUVORAAAAACuQmCC","halloween":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAM1JREFUeJztmEsOgCAMRLl/WHMS74dxj0H6mzbOgp20743GFNqcs1VecAAKoAEogAagABogvcAY46IABShAgTiB3vu1W+kETgCtZczgo/eqBSw/B00tOLy2Zgp4TW1REw94af006Ut7pEpf0idV+pJe6dI/7UcB7bD2tj9E4GluMW2uargLWMG/SbgIlP4LnaRiIfD1WbdkItI/Foh4CyHDXOlp1Esi7DzgIRF+IrNqDj0Tr0BK3krsAEvcCyEXHIACaAAKoAEogAb4vcANLVWesQAAAACLqBf/AAAAAElFTkQAAAAArkJggg==","thanksgiving":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAALRJREFUeJzt1UsKgDAQBFHvf4CcxPvFfYifGaZtg7UYEEGpF0Pceu/bymMPAOAOAOAOAOAOAOAO+DygtbYDAAAAgBegRMjDx/k8YAwdr6sh8q1ydq8KIgu/AlRCZOFPABUQWXgEkH13yRaqBGRGHr/kf2B29i/xH5it+Bhd/VXk2+TqfgVEFn4HmL3rFUB05TLHaOSZcHgGnF0k6RZSAiIDAAAAAAAAAHCOPQCAOwCAO+D3gANz5rRuAAAAAPYHNFMAAAAASUVORAAAAACuQmCC","winter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAARFJREFUeJztlV0OhCAMhL3/ATjJ3o992sQ05adM6YjbB6IUHOcbQK9a63VyoxtIALaBBGAbSAC2ATpAKeWTAAnwZoCRQXQ8BKBnYjRGB5gxyUp/GqBnxlqnAmimWrVdAFIXethSewSAJjDqe5t3AbiLyPvI9JcANNMR6bsC3MXkNXL7wACyRab/67ukEvHNb521qWS9G7J9pMYRK9AyfxTAlkOsXSPNLwPIPdlaXqvBlbMEpd+790y/NwcyP9PftXWWADRBrY9CWD4OUPqW2kpIrgAtMWvdYt4NoCfWq1sg5PzZZ6H0kTHknSaAkRA6jq7eUjpeKXtoJgDj7/t4AMt816VnNLqBBGAbSAC2gb8H+AKu4YRxAAAAAIREeAEAAAAASUVORAAAAACuQmCC","spring":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAANNJREFUeJztlUESgCAMA/n/8Bz/h/eOQGvAAObAqaK7aYVUSkk7LzqABNgAEmADSIANIAE2gATYAMsI5JwvuyJ1qkAL2FOnCvQg0PpUgV6KnnFBO/FJ+jO7IIFtBTzHoreG/AcQuE25dlwi+6cIRIEQ4aECrYRG3cTRLkDpR59D90vgCIGt/4GndLY6hbzAqPBUgchILHkTR9ptU377HgkcLdD6uGe+kfmHBUaki8APEailaI/KVp0uYMcFuYlpAqxFB5AAG0ACbAAJsAEkwAb4vcANXiRhwQAAAAB0qKDwAAAAAElFTkQAAAAArkJggg==","summer":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAPVJREFUeJztmEEOxCAIRXv/uPYkvZ+zmqRpqoKA8FsWbpSU/5CicrTWDuThLiABvAUkgLeA8AC11jMBEkAgTsvGbAdmzqXrWwBGImZr7gAUkVbRVwXoiRnNhwGYCbWKPhmA6uzJjjq36lclTbQBOOnFThNJ1ZmtU74vAuBEqJRy3odW1MUAI6c9wb15aTUSAdzTghLpq02oMvoXp2m3FYAS/RXbrQCW9myAa0mbDQkA1893dmAFAPof4EQ1XBWCPQdgT2LYuxD0bRT6PfCKF9mqsxBvYop46K4EdF8IvjMH3Rt9RXfaUlwCJMCG4S4gAbwFfB7gB2dlgfsAAAAAMZZ2lAAAAABJRU5EAAAAAK5CYII="};
+var PANTRY_ART = {"easter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABC0lEQVR4nO2VQRLDMAgD8//xc/o/9+4JWMghslsOXILTaGWKrt77dXLJBRSAWkABqAUUgFpAAagFHAfQWvuMFelLATzBSF8KMHOS7aeNQsTFld9YEo6KQN1lbmF5hpEzWwAg4q2z2wBEb2scLW/EkN7dmcfdt0TdAXkGoe+nuG+N0UwQA5zufjRp0fUcAmDcR96fiUOqAH4WwNrtR/wH+rBFRmHW87QtxAJskQMsQGQkUpOYyQFEmDduETND88wARISlArBpvAUAcwtjFszyAD2zBIBCIFsmapDVhwFQiFn4WOsS6S8DeNcd2ThPJDENwH4oq17/YAEUwGYlF1AAagEFoBZQAGoBfw/wBYULNpLvHgkaAAAAAElFTkSuQmCC","halloween":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAzUlEQVR4nO2YSw6AIAxEuX9YcxLvh3GPQfqbNs6CnbTvjcYU2pyzVV5wAAqgASiABqAAGiC9wBjjogAFKECBOIHe+7Vb6QROAK1lzOCj96oFLD8HTS04vLZmCnhNbVETD3hp/TTpS3ukSl/SJ1X6kl7p0j/tRwHtsPa2P0TgaW4xba5quAtYwb9JuAiU/gudpGIh8PVZt2Qi0j8WiHgLIcNc6WnUSyLsPOAhEX4is2oOPROvQEreSuwAS9wLIRccgAJoAAqgASiABvi9wA0tVZ6xi6gX/wAAAABJRU5ErkJggg==","thanksgiving":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAtElEQVR4nO3VSwqAMBAEUe9/gJzE+8V9iJ8Zpm2DtRgQQakXQ9x679vKYw8A4A4A4A4A4A4A4A74PKC1tgMAAACAF6BEyMPH+TxgDB2vqyHyrXJ2rwoiC78CVEJk4U8AFRBZeASQfXfJFqoEZEYev+R/YHb2L/EfmK34GF39VeTb5Op+BUQWfgeYvesVQHTlMsdo5JlweAacXSTpFlICIgMAAAAAAAAAcI49AIA7AIA74PeAA3PmtG72BzRTAAAAAElFTkSuQmCC","winter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABEUlEQVR4nO2VXQ6EIAyEvf8BOMnej33axDTlp0zpiNsHohQc5xtAr1rrdXKjG0gAtoEEYBtIALYBOkAp5ZMACfBmgJFBdDwEoGdiNEYHmDHJSn8aoGfGWqcCaKZatV0AUhd62FJ7BIAmMOp7m3cBuIvI+8j0lwA00xHpuwLcxeQ1cvvAALJFpv/ru6QS8c1vnbWpZL0bsn2kxhEr0DJ/FMCWQ6xdI80vA8g92Vpeq8GVswSl37v3TL83BzI/09+1dZYANEGtj0JYPg5Q+pbaSkiuAC0xa91i3g2gJ9arWyDk/NlnofSRMeSdJoCREDqOrt5SOl4pe2gmAOPv+3gAy3zXpWc0uoEEYBtIALaBvwf4Aq7hhHGERHgBAAAAAElFTkSuQmCC","spring":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAA00lEQVR4nO2VQRKAIAwD+f/wHP+H945Aa8AA5sCportphVRKSTsvOoAE2AASYANIgA0gATaABNgAywjknC+7InWqQAvYU6cK9CDQ+lSBXoqecUE78Un6M7sggW0FPMeit4b8BxC4Tbl2XCL7pwhEgRDhoQKthEbdxNEuQOlHn0P3S+AIga3/gad0tjqFvMCo8FSByEgseRNH2m1TfvseCRwt0Pq4Z76R+YcFRqSLwA8RqKVoj8pWnS5gxwW5iWkCrEUHkAAbQAJsAAmwASTABvi9wA1eJGHBdKig8AAAAABJRU5ErkJggg==","summer":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAA9UlEQVR4nO2YQQ7EIAhFe/+49iS9n7OapGmqgoDwWxZulJT/kKJytNYO5OEuIAG8BSSAt4DwALXWMwESQCBOy8ZsB2bOpetbAEYiZmvuABSRVtFXBeiJGc2HAZgJtYo+GYDq7MmOOrfqVyVNtAE46cVOE0nVma1Tvi8C4ESolHLeh1bUxQAjpz3BvXlpNRIB3NOCEumrTagy+henabcVgBL9FdutAJb2bIBrSZsNCQDXz3d2YAUA+h/gRDVcFYI9B2BPYti7EPRtFPo98IoX2aqzEG9iinjorgR0Xwi+MwfdG31Fd9pSXAIkwIbhLiABvAV8HuAHZ2WB+zGWdpQAAAAASUVORK5CYII="};
 
 /* Google Apps Script entry points. Paste Code.gs over the live script.
    Redeploy the SAME deployment as a new version. */
@@ -730,13 +819,20 @@ function pantryDeps() {
     readToday: pantryReadToday,
     writeToday: pantryWriteToday,
     setOut: pantrySetOut,
-    signupTabs: pantrySignupTabs,
+    signupStamps: pantrySignupStamps,
+    readSchedule: pantryReadSchedule,
     writeDoc: pantryWriteDoc,
     sendReadyEmail: pantrySendReadyEmail,
     readLinks: pantryReadLinks,
     readRemoved: pantryReadRemoved,
     writeLink: pantryWriteLink,
-    moveLink: pantryMoveLink,
+    moveLink: pantryShiftLink,
+    listPending: pantryListPending,
+    readPending: pantryReadPending,
+    editPending: pantryEditPending,
+    publishRecipe: pantryPublishRecipe,
+    rejectRecipe: pantryRejectRecipe,
+    undoReject: pantryUndoReject,
     logLink: pantryLogLink,
     fetchPage: pantryFetchPage,
     askModel: pantryAskModel,
@@ -836,10 +932,45 @@ function pantrySetOut(name, undo) {
   }
 }
 
-function pantrySignupTabs() {
-  var id = PropertiesService.getScriptProperties().getProperty("SIGNUP_SHEET_ID");
-  if (!id) return [];
-  return SpreadsheetApp.openById(id).getSheets().map(function (sheet) { return sheet.getName(); });
+function pantrySignupStamps() {
+  var book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SETTINGS_SHEET_ID"));
+  var sheet = book.getSheetByName("Sign-up log");
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  var stamps = [];
+  for (var i = 1; i < rows.length; i++) if (rows[i][0]) stamps.push(String(rows[i][0]));
+  return stamps;
+}
+
+function pantryReadSchedule() {
+  try {
+    if (typeof doGet !== "function") return null;
+    var output = doGet({ parameter: { schedule: "next" } });
+    var text = output && output.getContent ? output.getContent() : "";
+    var data = JSON.parse(text);
+    if (data && Array.isArray(data.days) && data.days.length) return data.days;
+  } catch (error) { /* Thursday rule */ }
+  return null;
+}
+
+function pantryLogSignup() {
+  try {
+    var id = PropertiesService.getScriptProperties().getProperty("SETTINGS_SHEET_ID");
+    if (!id) return;
+    var book = SpreadsheetApp.openById(id);
+    var sheet = book.getSheetByName("Sign-up log");
+    if (!sheet) {
+      sheet = book.insertSheet("Sign-up log");
+      sheet.appendRow(["time"]);
+    }
+    sheet.appendRow([Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm")]);
+  } catch (error) { /* a missed log must not stop the sign-up */ }
+}
+
+function pantryIsSignup(params) {
+  if (!params || params.action) return false;
+  if (String(params.website || "").trim()) return false;
+  return String(params.form_version || "") === "2" || !!params.first_name;
 }
 
 function pantryArtBlob(season) {
@@ -901,7 +1032,14 @@ function pantryDashAction(params) {
     links_draft: 1,
     recipe_link: 1,
     recipes_draft: 1,
-    recipes_save: 1
+    recipes_save: 1,
+    recipes_pending: 1,
+    recipes_read: 1,
+    recipes_edit: 1,
+    recipes_approve: 1,
+    recipes_reject: 1,
+    recipes_undo: 1,
+    meats_print: 1
   };
   return params && known[params.action] === 1;
 }
@@ -919,9 +1057,12 @@ function pantryHookGet(e) {
 
 function pantryHookPost(e) {
   var params = (e && e.parameter) || {};
-  if (!pantryDashAction(params)) return null;
-  return ContentService.createTextOutput(JSON.stringify(pantryHandle(params, pantryDeps())))
-    .setMimeType(ContentService.MimeType.JSON);
+  if (pantryDashAction(params)) {
+    return ContentService.createTextOutput(JSON.stringify(pantryHandle(params, pantryDeps())))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  if (pantryIsSignup(params)) pantryLogSignup();
+  return null;
 }
 
 function pantrySendReadyEmail(address, docUrl) {
@@ -979,7 +1120,7 @@ function pantryWriteLink(entry) {
   CacheService.getScriptCache().remove("links_rows");
 }
 
-function pantryMoveLink(id, remove) {
+function pantryShiftLink(id, remove) {
   var fromName = remove ? "Links" : "Removed";
   var toName = remove ? "Removed" : "Links";
   var book = pantryHelpBook();
@@ -997,7 +1138,8 @@ function pantryMoveLink(id, remove) {
 
 function pantryLogLink(action, name) {
   var when = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm");
-  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, String(name).replace(/^'/, "")]);
+  var safe = PantryDash.sheetSafe(String(name || "").replace(/^'/, ""));
+  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, safe]);
 }
 
 function pantryFetchPage(url) {
@@ -1012,7 +1154,7 @@ function pantryAskModel(text, url) {
   if (provider !== "gemini") return null;
   var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
   if (!key) return null;
-  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.5-flash";
   var prompt = "Return JSON only. Never name another food pantry or food bank. If the page is a food pantry or food bank distribution site, return {\"blocked\":true}. Otherwise return name, text (one or two 6th-grade sentences), phones, website, topic (food, bills, housing, health, jobs, family, seniors, veterans, legal, crisis, pets, or other), and counties (all, or whitley knox laurel). URL: " + url + "\n" + String(text).slice(0, 8000);
   var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
   var response = UrlFetchApp.fetch(endpoint, {
@@ -1049,7 +1191,7 @@ function pantryModelJson(prompt, extra) {
   if (provider !== "gemini") return null;
   var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
   if (!key) return null;
-  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.5-flash";
   var parts = [{ text: prompt }];
   if (extra) parts.push(extra);
   var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
@@ -1083,10 +1225,74 @@ function pantryAskRecipeImage(base64, mime) {
 }
 
 function pantrySavePending(markdown, title) {
-  var folderId = PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID");
-  var folder = DriveApp.getFolderById(folderId);
+  var folder = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID"));
   var safe = String(title || "Recipe").replace(/[\\\/:*?"<>|]/g, "").slice(0, 80) || "Recipe";
   var file = folder.createFile(safe + ".md", markdown, MimeType.PLAIN_TEXT);
   return file.getUrl();
+}
+
+function pantryPendingFolder() {
+  return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty("PENDING_FOLDER_ID"));
+}
+
+function pantryRejectedFolder() {
+  var pending = pantryPendingFolder();
+  var found = pending.getFoldersByName("Rejected");
+  if (found.hasNext()) return found.next();
+  return pending.createFolder("Rejected");
+}
+
+function pantryRecipeTitle(file) {
+  return String(file.getName() || "Recipe").replace(/\.(md|markdown|txt)$/i, "");
+}
+
+function pantryListPending() {
+  var files = pantryPendingFolder().getFiles();
+  var list = [];
+  while (files.hasNext()) {
+    var file = files.next();
+    if (!/\.(md|markdown|txt)$/i.test(file.getName())) continue;
+    list.push({ id: file.getId(), title: pantryRecipeTitle(file) });
+  }
+  return list;
+}
+
+function pantryReadPending(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return null;
+  return { id: file.getId(), title: pantryRecipeTitle(file), markdown: file.getBlob().getDataAsString() };
+}
+
+function pantryEditPending(id, markdown) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.setContent(markdown);
+  var title = markdown.split("\n")[0].replace(/^#\s*/, "").slice(0, 80) || pantryRecipeTitle(file);
+  file.setName(title.replace(/[\\\/:*?"<>|]/g, "") + ".md");
+  return title;
+}
+
+function pantryPublishRecipe(id) {
+  var folderId = PropertiesService.getScriptProperties().getProperty("RECIPES_FOLDER_ID");
+  if (!folderId) return "";
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(DriveApp.getFolderById(folderId));
+  try { if (typeof clearRecipeCache === "function") clearRecipeCache(); } catch (error) { /* the site refreshes within an hour */ }
+  return pantryRecipeTitle(file);
+}
+
+function pantryRejectRecipe(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(pantryRejectedFolder());
+  return pantryRecipeTitle(file);
+}
+
+function pantryUndoReject(id) {
+  var file = DriveApp.getFileById(id);
+  if (!file) return "";
+  file.moveTo(pantryPendingFolder());
+  return pantryRecipeTitle(file);
 }
 
