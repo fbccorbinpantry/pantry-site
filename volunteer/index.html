@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Volunteer tools for the First Baptist Food Pantry.">
+  <meta name="theme-color" content="#14532d">
+  <title>Volunteers | First Baptist Food Pantry</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">First Baptist Food Pantry</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/">Home</a>
+        <a href="/signup">Sign up</a>
+        <a href="/recipes">Recipes</a>
+        <a href="/more-help">More help</a>
+        <a href="/meats">Meats</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <h1>Volunteers</h1>
+      <section id="code-gate">
+        <p>Type the volunteer code. A leader can change it in the pantry settings sheet.</p>
+        <form id="code-form">
+          <div class="hp" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <label for="volunteer-code">Volunteer code</label>
+          <input id="volunteer-code" name="volunteer_code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <p id="code-error" class="field-error" role="alert" hidden></p>
+          <button type="submit" class="button">Continue</button>
+        </form>
+      </section>
+      <section id="dash" hidden>
+        <p><button type="button" class="button button-secondary" id="sign-out">Sign out</button></p>
+        <section class="week-box" aria-labelledby="week-heading">
+          <h2 id="week-heading">This week</h2>
+          <p id="week-count">Online sign-ups this week: …</p>
+        </section>
+        <div class="vol-tiles">
+          <a class="vol-tile" href="#meats">Today's meats</a>
+          <a class="vol-tile" href="/more-help">More help links</a>
+          <a class="vol-tile" href="#add-recipe">Add a recipe</a>
+          <a class="vol-tile" id="pending-tile" href="#review">Recipes waiting for review</a>
+          <a class="vol-tile" href="/volunteer/hours">Change the hours</a>
+          <a class="vol-tile" id="leaders-tile" href="#sheet">Open the sign-up sheet (leaders)</a>
+          <a class="vol-tile" href="/volunteer/howto">How-to guide</a>
+        </div>
+        <section id="meats">
+          <h2>Today's meats</h2>
+          <div id="today-list"></div>
+          <form id="add-meat-form">
+            <div class="hp" aria-hidden="true">
+              <label for="meat-website">Website</label>
+              <input id="meat-website" name="website" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <label for="new-meat">Add another</label>
+            <input id="new-meat" name="meat" type="text" list="meat-suggestions" spellcheck="true" autocorrect="on" autocapitalize="words" autocomplete="off">
+            <datalist id="meat-suggestions"></datalist>
+            <p id="meat-suggest" hidden></p>
+            <button type="submit" class="button">Add to the list</button>
+            <button type="button" class="button button-secondary" id="keep-meat" hidden>Keep what I typed</button>
+          </form>
+          <p><button type="button" class="button" id="meats-done">Done</button></p>
+          <p id="print-link" hidden></p>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a class="stack-link" href="/">Back to home</a></p>
+    </div>
+  </footer>
+  <script src="/js/config.js"></script>
+  <script src="/js/volunteer.js"></script>
+</body>
+</html>

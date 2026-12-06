@@ -247,12 +247,67 @@ async function arm(page, mode) {
           body: JSON.stringify({ ok: false })
         });
       }
+      if (url.searchParams.get("action") === "meats_public") {
+        const open = mode === "meats-open";
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(open ? {
+            ok: true,
+            windowOpen: true,
+            items: [
+              { name: "Example Oxtail", out: false },
+              { name: "Example Shrimp", out: true }
+            ],
+            message: "While supplies last."
+          } : {
+            ok: true,
+            windowOpen: false,
+            items: [],
+            message: "The list goes up at 11:50 on open days."
+          })
+        });
+      }
       posts.push({
         url: request.url(),
         method: request.method(),
         headers: request.headers(),
         body: request.postData() || ""
       });
+      if (mode === "volunteer") {
+        const params = new URLSearchParams(request.postData() || "");
+        if ((params.get("website") || "").trim()) {
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+        }
+        const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
+        if (code !== "apple river chair") {
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify({ ok: false, error: "That code is not right." })
+          });
+        }
+        const action = params.get("action");
+        let payload = { ok: false, error: "Unknown request." };
+        if (action === "check") payload = { ok: true };
+        if (action === "week_count") payload = { ok: true, count: 2 };
+        if (action === "leaders") payload = { ok: true, signupSheetUrl: "https://docs.google.com/spreadsheets/d/example-test" };
+        if (action === "meats_state") {
+          payload = {
+            ok: true,
+            saved: ["Oxtail", "Shrimp"],
+            today: [{ name: "Oxtail", out: false }],
+            docUrl: "https://docs.google.com/document/d/example-test"
+          };
+        }
+        if (action === "meats_suggest") {
+          payload = { ok: true, suggestions: ["Oxtail"], match: "Oxtail", needsConfirm: params.get("meat") !== "Oxtail" };
+        }
+        if (action === "meats_add") payload = { ok: true, name: params.get("confirm") || "Oxtail" };
+        if (action === "meats_done") payload = { ok: true, docUrl: "https://docs.google.com/document/d/example-test", count: 1 };
+        if (action === "meats_out") payload = { ok: true, today: [{ name: "Oxtail", out: true }] };
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+      }
       if (mode === "success" || mode === "success-slow") {
         if (mode === "success-slow" && page._releaseSignup) {
           await page._releaseSignup;
@@ -1508,6 +1563,61 @@ try {
   const plainCount = await plainPage.locator(".help-card").count();
   check(plainCount === expectedHelp, "without JavaScript every group is on the page");
   await plain.close();
+
+  const meatsClosed = await context.newPage();
+  await meatsClosed.setViewportSize({ width: 390, height: 844 });
+  await arm(meatsClosed, "meats-closed");
+  await meatsClosed.goto(base + "/meats", { waitUntil: "load" });
+  await meatsClosed.waitForTimeout(300);
+  const closedText = await meatsClosed.locator("body").innerText();
+  check(closedText.includes("The list goes up at 11:50 on open days."), "meats page stays quiet before the window");
+  check(!closedText.includes("Example Oxtail"), "a closed window does not list meats");
+  await meatsClosed.screenshot({ path: path.join(artifacts, "meats_closed_390.png"), fullPage: false });
+  await meatsClosed.close();
+
+  const meatsOpen = await context.newPage();
+  await meatsOpen.setViewportSize({ width: 390, height: 844 });
+  await arm(meatsOpen, "meats-open");
+  await meatsOpen.goto(base + "/meats", { waitUntil: "load" });
+  await meatsOpen.getByText("Example Oxtail").waitFor();
+  const openText = await meatsOpen.locator("#meats-list").innerText();
+  check(openText.includes("Example Oxtail") && openText.includes("Example Shrimp") && openText.includes("Out"), "an open window shows meats and the word Out");
+  await meatsOpen.screenshot({ path: path.join(artifacts, "meats_open_390.png"), fullPage: false });
+  await noOverflow(meatsOpen, "meats 390");
+  await axe(meatsOpen, "meats");
+  await meatsOpen.close();
+
+  const volunteer = await context.newPage();
+  await volunteer.setViewportSize({ width: 390, height: 844 });
+  const volunteerNet = await arm(volunteer, "volunteer");
+  await volunteer.goto(base + "/volunteer", { waitUntil: "load" });
+  await volunteer.locator("#volunteer-code").fill("wrong words here");
+  await volunteer.getByRole("button", { name: "Continue" }).click();
+  await volunteer.getByText("That code is not right.").waitFor();
+  await volunteer.screenshot({ path: path.join(artifacts, "volunteer_code_390.png"), fullPage: false });
+  await volunteer.locator("#volunteer-code").fill("  Apple   River Chair ");
+  await volunteer.getByRole("button", { name: "Continue" }).click();
+  await volunteer.getByText("Online sign-ups this week: 2").waitFor();
+  check(await volunteer.locator("#dash").isVisible(), "the right code opens the dashboard");
+  check((await volunteer.locator("#leaders-tile").getAttribute("href")).includes("example-test"), "leaders open the sign-up sheet");
+  await volunteer.screenshot({ path: path.join(artifacts, "volunteer_home_390.png"), fullPage: false });
+  await volunteer.locator("#new-meat").fill("ox tial");
+  await volunteer.getByText("Did you mean Oxtail?").waitFor();
+  await volunteer.getByRole("button", { name: "Add to the list" }).click();
+  await volunteer.waitForFunction(() => document.getElementById("meat-suggest").hidden);
+  await volunteer.getByRole("link", { name: "Print sheet" }).waitFor();
+  await volunteer.getByRole("button", { name: "Done" }).click();
+  const added = volunteerNet.posts.some((post) => post.body.includes("action=meats_add") && post.body.includes("confirm=Oxtail"));
+  check(added, "a fuzzy meat is confirmed before it is saved");
+  const donePost = volunteerNet.posts.some((post) => post.body.includes("action=meats_done"));
+  check(donePost, "Done sends today's meats");
+  check(!JSON.stringify(volunteerNet.posts).includes("example@"), "volunteer responses carry no email address");
+  await volunteer.screenshot({ path: path.join(artifacts, "volunteer_meats_390.png"), fullPage: false });
+  await volunteer.getByRole("button", { name: "Sign out" }).click();
+  check(await volunteer.locator("#code-gate").isVisible(), "sign out locks the dashboard");
+  await noOverflow(volunteer, "volunteer 390");
+  await axe(volunteer, "volunteer");
+  await volunteer.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });

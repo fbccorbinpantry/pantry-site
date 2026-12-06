@@ -5,6 +5,9 @@
   "functions": {
     "api/recipes.js": {
       "maxDuration": 30
+    },
+    "api/meats.js": {
+      "maxDuration": 30
     }
   }
 }

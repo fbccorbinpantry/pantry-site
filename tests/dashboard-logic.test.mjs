@@ -1,0 +1,114 @@
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+
+const require = createRequire(import.meta.url);
+const PantryDash = require("../apps-script/logic.js");
+
+function check(condition, message) {
+  if (!condition) {
+    console.error("FAIL:", message);
+    process.exitCode = 1;
+    return;
+  }
+  console.log("ok:", message);
+}
+
+const fuzzy = PantryDash.suggestMeat("ox tial", PantryDash.SEED_MEATS);
+check(fuzzy.needsConfirm === true && fuzzy.match === "Oxtail", "fuzzy match asks before changing ox tial");
+check(PantryDash.suggestMeat("Oxtail", PantryDash.SEED_MEATS).needsConfirm === false, "an exact meat is not rewritten");
+check(PantryDash.titleCase("mild sausage") === "Mild Sausage", "meats are title case");
+
+check(PantryDash.codesMatch("  Apple   River Chair ", "apple river chair"), "code check ignores case and extra spaces");
+check(PantryDash.codesMatch("apple river chair", "apple river table") === false, "a wrong code does not pass");
+check(PantryDash.lockState(5, 5).locked === true && PantryDash.lockState(4, 5).locked === false, "lockout starts on the fifth miss");
+
+check(PantryDash.escapeHtml("<b>&") === "&lt;b&gt;&amp;", "HTML is escaped");
+check(PantryDash.sheetSafe("=1+1") === "'=1+1" && PantryDash.sheetSafe("+cmd") === "'+cmd" && PantryDash.sheetSafe("-1") === "'-1" && PantryDash.sheetSafe("@sum") === "'@sum", "sheet values cannot start a formula");
+
+const thursday = { year: 2026, month: 12, day: 3, weekday: 4 };
+check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 11, minute: 49 })) === false, "11:49 is before the meats list");
+check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 11, minute: 50 })) === true, "11:50 opens the meats list");
+check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 13, minute: 59 })) === true, "the list stays up until closing");
+check(PantryDash.windowOpen(Object.assign({}, thursday, { hour: 14, minute: 0 })) === false, "2:00 PM closes the meats list");
+check(PantryDash.windowOpen({ year: 2026, month: 12, day: 4, weekday: 5, hour: 12, minute: 0 }) === false, "Friday has no meats list");
+check(PantryDash.windowOpen({ year: 2026, month: 12, day: 31, weekday: 4, hour: 12, minute: 0 }) === false, "a 5th Thursday stays closed");
+
+check(JSON.stringify(PantryDash.easterSunday(2024)) === JSON.stringify({ year: 2024, month: 3, day: 31 }), "Easter 2024");
+check(JSON.stringify(PantryDash.easterSunday(2025)) === JSON.stringify({ year: 2025, month: 4, day: 20 }), "Easter 2025");
+check(JSON.stringify(PantryDash.easterSunday(2026)) === JSON.stringify({ year: 2026, month: 4, day: 5 }), "Easter 2026");
+check(JSON.stringify(PantryDash.easterSunday(2027)) === JSON.stringify({ year: 2027, month: 3, day: 28 }), "Easter 2027");
+check(PantryDash.seasonFor({ year: 2026, month: 4, day: 5 }) === "easter", "Easter Sunday uses eggs and flowers");
+check(PantryDash.seasonFor({ year: 2026, month: 10, day: 31 }) === "halloween", "October uses pumpkins");
+check(PantryDash.seasonFor({ year: 2026, month: 11, day: 26 }) === "thanksgiving", "Thanksgiving week is marked");
+check(PantryDash.seasonFor({ year: 2026, month: 12, day: 25 }) === "winter", "Christmas uses snow and trees");
+
+check(PantryDash.looksLikePantry("Welcome to our food pantry distribution") === true, "a food pantry page is blocked");
+check(PantryDash.looksLikePantry("County health department WIC clinic") === false, "a clinic page is not a pantry");
+check(PantryDash.countRecentTabs(["2026-12-01", "2026-12-06", "Notes"], "2026-12-06", 7) === 2, "this week counts dated sign-up tabs");
+
+const lines = PantryDash.docLines("December 3, 2026", ["Oxtail"]);
+check(lines[0] === "Today's Meats" && lines.indexOf("While supplies last") > 0 && lines.indexOf("Oxtail") > 0, "the print page lists the meats");
+
+const requestSrc = readFileSync(new URL("../apps-script/request.js", import.meta.url), "utf8");
+const helpers = new Function("PantryDash", requestSrc + "\nreturn { pantryHandle };")(PantryDash);
+
+function memoryCache() {
+  const store = {};
+  return {
+    get: function (key) { return store[key]; },
+    put: function (key, value) { store[key] = value; }
+  };
+}
+
+const closedDeps = {
+  cache: memoryCache(),
+  closeMinutes: 14 * 60,
+  closedDays: [],
+  nowParts: function () { return { year: 2026, month: 12, day: 4, weekday: 5, hour: 12, minute: 0 }; },
+  readToday: function () { return [{ name: "Example Oxtail", out: false }]; },
+  readSetting: function () { return ""; }
+};
+const closed = helpers.pantryHandle({ action: "meats_public" }, closedDeps);
+check(closed.windowOpen === false && closed.items.length === 0, "the public endpoint hides meats outside the window");
+
+const quiet = helpers.pantryHandle({ action: "check", website: "https://spam.example", volunteer_code: "nope" }, closedDeps);
+check(quiet.ok === true && !quiet.error, "a honeypot answer looks like success");
+
+const gateDeps = {
+  cache: memoryCache(),
+  readSetting: function (key) { return key === "volunteer_code" ? "apple river chair" : ""; }
+};
+for (let i = 0; i < 5; i++) helpers.pantryHandle({ action: "check", volunteer_code: "wrong code words" }, gateDeps);
+const locked = helpers.pantryHandle({ action: "check", volunteer_code: "apple river chair" }, gateDeps);
+check(locked.ok === false && /wait 10 minutes/.test(locked.error), "five wrong codes lock the script");
+
+let mailed = false;
+let savedNames = [];
+const meatDeps = {
+  cache: memoryCache(),
+  nowParts: function () { return { year: 2026, month: 4, day: 5, weekday: 0, hour: 10, minute: 0 }; },
+  dateLabel: function () { return "April 5, 2026"; },
+  readSetting: function (key) {
+    if (key === "volunteer_code") return "apple river chair";
+    if (key === "meats_email_enabled") return "no";
+    return "";
+  },
+  readSaved: function () { return ["Oxtail"]; },
+  addSaved: function () {},
+  readToday: function () { return []; },
+  writeToday: function (names) { savedNames = names; },
+  writeDoc: function () { return "https://docs.google.com/document/d/example-test"; },
+  sendReadyEmail: function () { mailed = true; }
+};
+const typed = helpers.pantryHandle({ action: "meats_add", volunteer_code: "apple river chair", meat: "ox tial" }, meatDeps);
+check(typed.needsConfirm === true && typed.match === "Oxtail", "the add endpoint asks before it changes a meat");
+const kept = helpers.pantryHandle({ action: "meats_add", volunteer_code: "apple river chair", meat: "ox tial", confirm: "Oxtail" }, meatDeps);
+check(kept.ok === true && kept.name === "Oxtail", "a volunteer can confirm the suggestion");
+const done = helpers.pantryHandle({ action: "meats_done", volunteer_code: "apple river chair", meats: "oxtail|=cmd" }, meatDeps);
+check(done.ok === true && mailed === false && savedNames[1] === "'=cmd", "Done saves a safe sheet value and does not email");
+
+const gasSrc = readFileSync(new URL("../apps-script/gas.js", import.meta.url), "utf8");
+check(!/AIza|GEMINI_API_KEY\s*=\s*['\"][A-Za-z0-9]/.test(requestSrc + gasSrc), "no API key is stored in the script");
+
+if (process.exitCode) process.exit(process.exitCode);
+console.log("dashboard logic checks passed");
