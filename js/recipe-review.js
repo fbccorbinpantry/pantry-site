@@ -87,8 +87,11 @@
 
   function paintUndo() {
     var box = document.getElementById("review-undo");
+    var heading = document.getElementById("review-rejected-heading");
+    var items = rejected();
+    if (heading) heading.hidden = items.length === 0;
     box.textContent = "";
-    rejected().forEach(function (item) {
+    items.forEach(function (item) {
       var row = document.createElement("p");
       addText(row, "span", item.title || "Recipe");
       var button = document.createElement("button");

@@ -137,6 +137,8 @@
       input.checked = chosen.indexOf(input.value) !== -1;
     });
     document.getElementById("link-name").focus();
+    var note = document.getElementById("link-ai-note");
+    if (note) note.hidden = !(entry && entry.fromHelper);
   }
 
   document.getElementById("topic-filter").addEventListener("click", function (event) {
@@ -156,10 +158,12 @@
         return;
       }
       if (!data || !data.ok) {
-        showError((data && data.error) || "That page did not open.");
+        showError((data && data.error) || "The helper could not read that page. You can type the listing yourself.");
+        openForm({ links: [{ href: document.getElementById("link-url").value, label: "Website" }], counties: ["all"] });
         return;
       }
       openForm({
+        fromHelper: true,
         name: data.draft.name,
         text: data.draft.text,
         phones: String(data.draft.phones || "").split(",").map(function (item) { return item.trim(); }).filter(Boolean),
@@ -167,7 +171,16 @@
         topic: data.draft.topic,
         counties: String(data.draft.counties || "all").split(/\s+/)
       });
-    }).catch(function () { showError("That page did not open."); });
+    }).catch(function () {
+      showError("The helper could not read that page. You can type the listing yourself.");
+      openForm({ links: [{ href: document.getElementById("link-url").value, label: "Website" }], counties: ["all"] });
+    });
+  });
+
+  document.getElementById("type-link").addEventListener("click", function () {
+    showError("");
+    document.getElementById("link-url").value = "";
+    openForm(null);
   });
 
   document.getElementById("link-cancel").addEventListener("click", function () {

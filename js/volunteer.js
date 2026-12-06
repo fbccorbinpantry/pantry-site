@@ -87,10 +87,21 @@
       var row = today.filter(function (item) { return item.name === name; })[0];
       out.textContent = row && row.out ? "Undo" : "Out";
       out.addEventListener("click", function () {
-        post("meats_out", { meat: name, undo: row && row.out ? "yes" : "no" }).then(loadMeats);
+        var markingOut = !(row && row.out);
+        post("meats_out", { meat: name, undo: row && row.out ? "yes" : "no" }).then(function (data) {
+          if (!data || !data.ok) return;
+          if (markingOut) announce(name + " marked out.", name);
+          loadMeats();
+        });
       });
       rowWrap.appendChild(label);
       rowWrap.appendChild(out);
+      if (outMessage && outMessage.name === name) {
+        var note = document.createElement("p");
+        note.className = "meat-note";
+        note.textContent = outMessage.text;
+        rowWrap.appendChild(note);
+      }
       box.appendChild(rowWrap);
     });
   }
@@ -191,15 +202,51 @@
     });
   });
 
+  var outMessage = null;
+
+  function announce(text, meat) {
+    var slot = document.getElementById("meat-status");
+    if (slot) slot.textContent = text;
+    outMessage = meat ? { name: meat, text: text } : null;
+  }
+
+  function announceSaved(docUrl) {
+    var slot = document.getElementById("meat-status");
+    if (!slot) return;
+    slot.textContent = "";
+    var desk = window.matchMedia && window.matchMedia(PRINT_QUERY).matches;
+    if (!desk) {
+      slot.textContent = "Saved. Print the meat sheet from the office computer.";
+      return;
+    }
+    slot.appendChild(document.createTextNode("Saved. "));
+    var link = document.createElement("a");
+    link.href = "/volunteer/meats/print";
+    link.textContent = "Print meat sheet";
+    slot.appendChild(link);
+    if (docUrl) {
+      slot.appendChild(document.createTextNode(" "));
+      var copy = document.createElement("a");
+      copy.href = docUrl;
+      copy.textContent = "Saved copy";
+      slot.appendChild(copy);
+    }
+    slot.appendChild(document.createTextNode("."));
+  }
+
   document.getElementById("meats-done").addEventListener("click", function () {
+    var button = document.getElementById("meats-done");
     var names = [];
     document.querySelectorAll("#today-list input:checked").forEach(function (input) { names.push(input.value); });
+    button.disabled = true;
     post("meats_done", { meats: names.join("|") }).then(function (data) {
+      button.disabled = false;
       if (data && data.ok) {
+        announceSaved(data.docUrl || "");
         syncPrintOffice();
         loadMeats();
       }
-    });
+    }).catch(function () { button.disabled = false; });
   });
 
   if (code()) {

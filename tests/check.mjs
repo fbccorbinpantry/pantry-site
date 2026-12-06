@@ -308,9 +308,12 @@ async function arm(page, mode) {
           if (action === "check") payload = { ok: true };
           if (action === "links_state") payload = { ok: true, links: linkGone ? [] : [example], removed: linkGone ? [example] : [] };
           if (action === "links_draft") {
-            payload = String(params.get("url") || "").indexOf("pantry") !== -1
+            var pasted = String(params.get("url") || "");
+            payload = pasted.indexOf("pantry") !== -1
               ? { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." }
-              : { ok: true, draft: { name: "Example Clinic", text: "Example help text.", phones: "(606) 555-0100", website: "https://example.com/clinic", topic: "health", counties: "whitley" }, note: "Filled in by AI. Please check it." };
+              : pasted === "https://example.com"
+                ? { ok: false, error: "The helper could not read that page. You can type the listing yourself." }
+                : { ok: true, draft: { name: "Example Clinic", text: "Example help text.", phones: "(606) 555-0100", website: "https://example.com/clinic", topic: "health", counties: "whitley" }, note: "Filled in by AI. Please check it." };
           }
           if (action === "links_save") payload = { ok: true };
           if (action === "links_remove") {
@@ -1722,6 +1725,17 @@ try {
 
   const volunteer = await context.newPage();
   await volunteer.setViewportSize({ width: 390, height: 844 });
+  await volunteer.addInitScript(() => {
+    const orig = window.fetch;
+    window.fetch = function (url, opts) {
+      const body = opts && opts.body ? String(opts.body) : "";
+      if (body.indexOf("action=meats_done") !== -1) {
+        const button = document.getElementById("meats-done");
+        window.__doneWasDisabled = !!(button && button.disabled);
+      }
+      return orig.apply(this, arguments);
+    };
+  });
   const volunteerNet = await arm(volunteer, "volunteer");
   await volunteer.goto(base + "/volunteer", { waitUntil: "load" });
   await volunteer.locator("#volunteer-code").fill("wrong words here");
@@ -1748,6 +1762,12 @@ try {
   check(phoneGap.meatsGap >= phoneGap.tileGap - 2 && phoneGap.meatsGap <= phoneGap.tileGap + 4, `phone meats print gap ${phoneGap.meatsGap} matches tiles ${phoneGap.tileGap}`);
   await volunteer.screenshot({ path: path.join(artifacts, "print_office_phone_390.png"), fullPage: false });
   await volunteer.getByRole("button", { name: "Done" }).click();
+  await volunteer.getByText("Saved. Print the meat sheet from the office computer.").waitFor();
+  check(await volunteer.evaluate(() => window.__doneWasDisabled === true), "Done stays quiet while it saves");
+  check(await volunteer.locator("#meats-done").isEnabled(), "Done works again after it saves");
+  await volunteer.locator("#today-list").getByRole("button", { name: "Out", exact: true }).first().click();
+  await volunteer.locator("#meat-status").getByText("Oxtail marked out.").waitFor();
+  check(await volunteer.locator("#today-list .meat-note").innerText() === "Oxtail marked out.", "the out note sits on that row");
   const added = volunteerNet.posts.some((post) => post.body.includes("action=meats_add") && post.body.includes("confirm=Oxtail"));
   check(added, "a fuzzy meat is confirmed before it is saved");
   const donePost = volunteerNet.posts.some((post) => post.body.includes("action=meats_done"));
@@ -1787,6 +1807,9 @@ try {
   check(Math.abs(deskGap.homeGap - deskGap.tileGap) <= 2, `desktop home print gap ${deskGap.homeGap} matches tiles ${deskGap.tileGap}`);
   check(deskGap.helpGap > 0 && deskGap.helpGap < deskGap.tileGap, `desktop help line gap ${deskGap.helpGap} sits under the tile`);
   check(deskGap.meatsGap >= deskGap.tileGap - 2 && deskGap.meatsGap <= deskGap.tileGap + 4, `desktop meats print gap ${deskGap.meatsGap} matches tiles ${deskGap.tileGap}`);
+  await officeDesk.getByRole("button", { name: "Done" }).click();
+  await officeDesk.locator("#meat-status").getByRole("link", { name: "Print meat sheet" }).waitFor();
+  check(await officeDesk.locator("#meat-status").getByRole("link", { name: "Saved copy" }).count() === 1, "a saved desktop list links to the Doc");
   await officeDesk.screenshot({ path: path.join(artifacts, "print_office_desk_390.png"), fullPage: false });
   await officeDesk.close();
 
@@ -1834,6 +1857,15 @@ try {
   await arm(linksPage, "links");
   await linksPage.goto(base + "/volunteer/links", { waitUntil: "load" });
   await linksPage.getByRole("heading", { name: "Example Clinic" }).waitFor();
+  await linksPage.locator("#link-url").fill("https://example.com");
+  await linksPage.getByRole("button", { name: "Add" }).click();
+  await linksPage.getByText("The helper could not read that page. You can type the listing yourself.").waitFor();
+  check(await linksPage.locator("#check-link").isVisible(), "a failed helper still opens the entry form");
+  check(await linksPage.locator("#link-site").inputValue() === "https://example.com", "the pasted link is kept for typing");
+  await linksPage.getByRole("button", { name: "Cancel" }).click();
+  await linksPage.getByRole("button", { name: "Type it in myself" }).click();
+  check(await linksPage.locator("#check-link").isVisible() && await linksPage.locator("#link-site").inputValue() === "", "Type it in myself opens an empty form");
+  await linksPage.getByRole("button", { name: "Cancel" }).click();
   await linksPage.screenshot({ path: path.join(artifacts, "help_links_edit_390.png"), fullPage: false });
   await linksPage.locator("#link-url").fill("https://example.com/pantry");
   await linksPage.getByRole("button", { name: "Add" }).click();
@@ -1892,6 +1924,7 @@ try {
   });
   await arm(reviewPage, "review");
   await reviewPage.goto(base + "/volunteer/recipes/review", { waitUntil: "load" });
+  check(await reviewPage.locator("#review-rejected-heading").isHidden(), "rejected heading stays hidden until a recipe is rejected");
   await reviewPage.getByRole("button", { name: "Example Bean Soup" }).click();
   await reviewPage.getByRole("heading", { name: "Example Bean Soup" }).waitFor();
   check(await reviewPage.locator("script:not([src])").count() === 0, "recipe text is not turned into a script tag");
@@ -1899,6 +1932,7 @@ try {
   await reviewPage.screenshot({ path: path.join(artifacts, "recipe_review_390.png"), fullPage: false });
   await reviewPage.getByRole("button", { name: "Reject" }).click();
   await reviewPage.getByRole("button", { name: "Undo" }).waitFor();
+  check(await reviewPage.locator("#review-rejected-heading").isVisible(), "rejected heading shows after a recipe is rejected");
   await reviewPage.close();
 
   const wide = await context.newPage();

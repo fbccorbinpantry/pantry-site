@@ -183,18 +183,34 @@ const sandbox = {
   })[key] || "" }) },
   SpreadsheetApp: { openById: (id) => bookApi(books[id]) },
   DriveApp: { getFolderById: driveFolder, getFileById: (id) => files[id] ? driveFile(id) : null },
+  docCreates: 0,
   DocumentApp: {
     ParagraphHeading: { HEADING1: "h1" },
-    create: () => ({
-      getId: () => "doc1",
-      getUrl: () => "https://docs.google.com/document/d/example-test",
-      getBody: () => ({ clear() {}, appendParagraph: () => ({ setHeading() {} }) }),
-      addHeader: () => ({ appendTable: () => ({
-        getCell: () => ({ appendImage: (blob) => { images.push(blob); return { setWidth() { return this; }, setHeight() { return this; } }; } }),
-        setBorderWidth() {}
-      }) }),
-      saveAndClose() {}
-    })
+    _doc: null,
+    create() {
+      sandbox.docCreates += 1;
+      const doc = {
+        header: null,
+        getId: () => "doc1",
+        getUrl: () => "https://docs.google.com/document/d/example-test",
+        getBody: () => ({ clear() {}, appendParagraph: () => ({ setHeading() {} }) }),
+        getHeader() { return this.header; },
+        addHeader() {
+          this.header = {
+            clear() {},
+            appendTable: () => ({
+              getCell: () => ({ appendImage: (blob) => { images.push(blob); return { setWidth() { return this; }, setHeight() { return this; } }; } }),
+              setBorderWidth() {}
+            })
+          };
+          return this.header;
+        },
+        saveAndClose() {}
+      };
+      this._doc = doc;
+      return doc;
+    },
+    openById() { return this._doc; }
   },
   Utilities: {
     formatDate: (date, zone, format) => {
@@ -247,8 +263,25 @@ check(broughtBack && broughtBack.ok && files.soup.folder === "pending", "undo pu
 const logged = help["Change log"].rows.map((row) => row[1]);
 check(logged.indexOf("approve recipe") !== -1 && logged.indexOf("reject recipe") !== -1 && logged.indexOf("undo recipe") !== -1, "approve and reject are in the change log");
 
-const signup = sandbox.pantryHookPost({ parameter: { form_version: "2", first_name: "Example", last_name: "Test", website: "" } });
-check(signup === null, "a sign-up still goes to the old form code");
+const exampleSignup = {
+  form_version: "2",
+  first_name: "Example",
+  last_name: "Test",
+  street: "1 Example St",
+  city: "Corbin",
+  state: "KY",
+  zip: "40701",
+  household_size: "2",
+  website: ""
+};
+const early = sandbox.pantryHookPost({ parameter: exampleSignup });
+const spam = sandbox.pantryHookPost({ parameter: Object.assign({}, exampleSignup, { website: "https://spam.example" }) });
+const incomplete = sandbox.pantryHookPost({ parameter: { form_version: "2", first_name: "Example", website: "" } });
+check(early === null && spam === null && incomplete === null, "a sign-up still goes to the old form code");
+check(settings["Sign-up log"].rows.length === 1, "a sign-up is not counted before it is accepted");
+check(sandbox.pantryRecordSignup({ form_version: "2", first_name: "Example" }) === false, "a failed sign-up is not counted");
+check(sandbox.pantryRecordSignup(Object.assign({}, exampleSignup, { website: "https://spam.example" })) === false, "a spam sign-up is not counted");
+check(sandbox.pantryRecordSignup(exampleSignup) === true, "an accepted sign-up is counted");
 const logText = JSON.stringify(settings["Sign-up log"].rows);
 check(settings["Sign-up log"].rows.length === 2 && logText.indexOf("Example") === -1 && logText.indexOf("2026-12-06") !== -1, "the sign-up log stores only the time");
 const week = post({ action: "week_count" });
@@ -297,6 +330,8 @@ check(contactLog.indexOf("add contact") !== -1 && contactLog.indexOf("Example Te
 const printed = post({ action: "meats_done", meats: "Oxtail" });
 check(printed && printed.docUrl === "https://docs.google.com/document/d/example-test", "Done returns the Doc link");
 check(images.length === 2 && images[0].bytes[0] === 137 && images[0].bytes[1] === 80, "the Doc art is a real PNG");
+const printedAgain = post({ action: "meats_done", meats: "Oxtail" });
+check(printedAgain && printedAgain.docUrl === printed.docUrl && sandbox.docCreates === 1, "Done again overwrites today's Doc");
 
 for (let i = 0; i < 5; i++) post({ action: "check", volunteer_code: "wrong words here", device_id: "lockedphone" });
 const locked = post({ action: "check", volunteer_code: "apple river chair", device_id: "lockedphone" });

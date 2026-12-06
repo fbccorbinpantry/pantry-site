@@ -103,7 +103,15 @@ var pantryPost = pantryHookPost(e);
 if (pantryPost) return pantryPost;
 ```
 
-A sign-up post is not answered by the hook. The hook only adds the time to Sign-up log, then the old `doPost` still runs. `verify_address` is unchanged. Recipe reads keep going to the old `doGet`.
+A sign-up post is not answered by the hook. `verify_address` is unchanged. Recipe reads keep going to the old `doGet`.
+
+The Sign-up log row is not written at the top of `doPost`. Failed and spam posts must not count. In the existing sign-up code, on the path that has already accepted the form, immediately before the success response, add:
+
+```
+pantryRecordSignup(e.parameter);
+```
+
+That writes one time-only row. A honeypot or a post missing a required answer does not.
 
 The hook answers these actions:
 

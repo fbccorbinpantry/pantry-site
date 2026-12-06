@@ -23,11 +23,12 @@
         <label for="link-url">Paste a link</label>
         <input id="link-url" type="url" inputmode="url" spellcheck="false" autocomplete="off">
         <button type="submit" class="button">Add</button>
+        <button type="button" class="button button-secondary" id="type-link">Type it in myself</button>
       </form>
       <p id="link-error" class="field-error" role="alert" hidden></p>
       <form id="check-link" hidden>
         <h2>Check this before saving</h2>
-        <p>Filled in by AI. Please check it.</p>
+        <p id="link-ai-note" hidden>Filled in by AI. Please check it.</p>
         <label for="link-name">Name</label>
         <input id="link-name" required>
         <label for="link-text">What it is</label>

@@ -181,30 +181,69 @@ function pantryIsSignup(params) {
   return String(params.form_version || "") === "2" || !!params.first_name;
 }
 
+function pantrySignupOk(params) {
+  if (!pantryIsSignup(params)) return false;
+  var required = ["first_name", "last_name", "street", "city", "state", "zip", "household_size"];
+  for (var i = 0; i < required.length; i++) {
+    if (!String(params[required[i]] || "").trim()) return false;
+  }
+  if (!/^[A-Za-z]{2}$/.test(String(params.state || "").trim())) return false;
+  var size = Number(params.household_size);
+  if (!(size >= 1 && size <= 30)) return false;
+  return true;
+}
+
+function pantryRecordSignup(params) {
+  if (!pantrySignupOk(params)) return false;
+  pantryLogSignup();
+  return true;
+}
+
 function pantryArtBlob(season) {
   var data = PANTRY_ART[season] || PANTRY_ART.spring;
   return Utilities.newBlob(Utilities.base64Decode(data), "image/png", "corner.png");
 }
 
-function pantryWriteDoc(lines, season) {
-  var folderId = PropertiesService.getScriptProperties().getProperty("MEATS_FOLDER_ID");
-  var doc = DocumentApp.create("Today's Meats");
+function pantryFillDoc(doc, lines, season) {
   var body = doc.getBody();
   body.clear();
   lines.forEach(function (line, index) {
     var paragraph = body.appendParagraph(line);
     if (index === 0) paragraph.setHeading(DocumentApp.ParagraphHeading.HEADING1);
   });
-  var header = doc.addHeader();
+  var header = doc.getHeader();
+  if (!header) header = doc.addHeader();
+  else if (header.clear) header.clear();
   var table = header.appendTable([["", ""]]);
   table.getCell(0, 0).appendImage(pantryArtBlob(season)).setWidth(36).setHeight(36);
   table.getCell(0, 1).appendImage(pantryArtBlob(season)).setWidth(36).setHeight(36);
   table.setBorderWidth(0);
   doc.saveAndClose();
+}
+
+function pantryWriteDoc(lines, season) {
+  var today = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd");
+  var savedUrl = pantryReadSetting("meats_doc_url");
+  var savedDay = pantryReadSetting("meats_doc_date");
+  var doc = null;
+  if (savedUrl && savedDay === today) {
+    var match = String(savedUrl).match(/\/d\/([A-Za-z0-9_-]+)/);
+    if (match) {
+      try { doc = DocumentApp.openById(match[1]); } catch (error) { doc = null; }
+    }
+  }
+  if (doc) {
+    pantryFillDoc(doc, lines, season);
+    return doc.getUrl() || savedUrl;
+  }
+  doc = DocumentApp.create("Today's Meats");
+  pantryFillDoc(doc, lines, season);
+  var folderId = PropertiesService.getScriptProperties().getProperty("MEATS_FOLDER_ID");
   var file = DriveApp.getFileById(doc.getId());
   if (folderId) file.moveTo(DriveApp.getFolderById(folderId));
   var url = doc.getUrl();
   pantryWriteSetting("meats_doc_url", url);
+  pantryWriteSetting("meats_doc_date", today);
   return url;
 }
 
@@ -273,7 +312,6 @@ function pantryHookPost(e) {
     return ContentService.createTextOutput(JSON.stringify(pantryHandle(params, pantryDeps())))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  if (pantryIsSignup(params)) pantryLogSignup();
   return null;
 }
 
