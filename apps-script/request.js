@@ -120,7 +120,44 @@ function pantryHandle(body, deps) {
   if (data.action === "recipes_approve") return pantryDecideRecipe(data, deps, "approve");
   if (data.action === "recipes_reject") return pantryDecideRecipe(data, deps, "reject");
   if (data.action === "recipes_undo") return pantryDecideRecipe(data, deps, "undo");
+  if (data.action === "contacts_list") return { ok: true, contacts: deps.listContacts(), removed: deps.listRemovedContacts() };
+  if (data.action === "contacts_save") return pantrySaveContact(data, deps);
+  if (data.action === "contacts_remove") return pantryShiftContact(data, deps, true);
+  if (data.action === "contacts_undo") return pantryShiftContact(data, deps, false);
   return pantryFail("Unknown request.");
+}
+
+function pantrySaveContact(data, deps) {
+  var name = String(data.name || "").replace(/\s+/g, " ").trim();
+  var location = String(data.location || "").replace(/\s+/g, " ").trim();
+  var group = String(data.group || "") === "Volunteer" ? "Volunteer" : "Store";
+  if (group === "Store" && !location) return pantryFail("Type the location first.");
+  if (group === "Volunteer") location = "";
+  if (!name && !location) return pantryFail("Type a name first.");
+  var phone = PantryDash.phoneDigits(data.phone);
+  var id = deps.writeContact({
+    id: data.id || "",
+    group: group,
+    location: location,
+    name: name,
+    phone: phone,
+    role: data.role || "",
+    pickup: data.pickup || "",
+    notes: data.notes || "",
+    updated: deps.todayYmd()
+  });
+  if (!id) return pantryFail("Try again.");
+  deps.logLink(data.id ? "edit contact" : "add contact", name || location);
+  var result = { ok: true, id: id };
+  if (phone.length !== 10) result.warning = "Please check the phone number";
+  return result;
+}
+
+function pantryShiftContact(data, deps, remove) {
+  var name = deps.moveContact(data.id, remove);
+  if (!name) return pantryFail("That contact is not on the list.");
+  deps.logLink(remove ? "remove contact" : "undo contact", name);
+  return { ok: true, contacts: deps.listContacts(), removed: deps.listRemovedContacts() };
 }
 
 function pantryReadRecipe(data, deps) {

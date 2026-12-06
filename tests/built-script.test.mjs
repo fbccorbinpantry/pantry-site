@@ -254,6 +254,46 @@ check(settings["Sign-up log"].rows.length === 2 && logText.indexOf("Example") ==
 const week = post({ action: "week_count" });
 check(week && week.count === 1, "this week counts those times");
 
+check(sandbox.pantryHookGet({ parameter: { action: "contacts_list" } }) === null, "contacts are not a public read");
+const denied = JSON.parse(sandbox.pantryHookPost({ parameter: { action: "contacts_list", volunteer_code: "wrong words here", device_id: "codetest01" } }).getContent());
+check(denied.ok === false && JSON.stringify(denied).indexOf("Example Creek") === -1, "a wrong code does not get contacts");
+const addedContact = post({
+  action: "contacts_save",
+  group: "Store",
+  location: "Example Creek",
+  name: "Example Test Store",
+  phone: "606-555-0100",
+  role: "Example Dollar",
+  pickup: "Tuesday",
+  notes: "Example note"
+});
+check(addedContact && addedContact.ok === true && !addedContact.warning, "the example store phone is 10 digits");
+const contactList = post({ action: "contacts_list" });
+const exampleStore = contactList.contacts.filter((item) => item.location === "Example Creek")[0];
+check(exampleStore && exampleStore.name === "Example Test Store" && exampleStore.phone === "6065550100", "Example Creek keeps Example Test Store and the digits");
+const storedPhone = settings.Contacts.rows.map((row) => row[4]).join(" ");
+check(storedPhone.indexOf("6065550100") !== -1 && storedPhone.indexOf("606-555-0100") === -1, "the sheet stores digits only");
+const risky = post({ action: "contacts_save", group: "Store", location: "=Bee", name: "Example Person", phone: "6065550100", role: "Example Dollar" });
+const riskyRow = settings.Contacts.rows[settings.Contacts.rows.length - 1];
+check(risky && String(riskyRow[2]).indexOf("'=") === 0, "a location cannot start a formula");
+const editedContact = post({
+  action: "contacts_save",
+  id: exampleStore.id,
+  group: "Store",
+  location: "Example Creek",
+  name: "Example Test Store",
+  phone: "606-555-0100",
+  role: "Example Dollar",
+  pickup: "Tue and Fri"
+});
+check(editedContact && editedContact.ok === true, "edit keeps Example Creek");
+const removedContact = post({ action: "contacts_remove", id: exampleStore.id });
+check(removedContact && removedContact.ok === true && removedContact.contacts.every((item) => item.id !== exampleStore.id), "delete moves Example Creek off the list");
+const undoneContact = post({ action: "contacts_undo", id: exampleStore.id });
+check(undoneContact && undoneContact.contacts.some((item) => item.id === exampleStore.id && item.location === "Example Creek"), "undo puts Example Creek back");
+const contactLog = JSON.stringify(help["Change log"].rows);
+check(contactLog.indexOf("add contact") !== -1 && contactLog.indexOf("Example Test Store") !== -1 && contactLog.indexOf("6065550100") === -1, "the change log names the contact and not the phone");
+
 const printed = post({ action: "meats_done", meats: "Oxtail" });
 check(printed && printed.docUrl === "https://docs.google.com/document/d/example-test", "Done returns the Doc link");
 check(images.length === 2 && images[0].bytes[0] === 137 && images[0].bytes[1] === 80, "the Doc art is a real PNG");

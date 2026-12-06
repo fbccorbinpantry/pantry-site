@@ -37,6 +37,10 @@ function pantryDeps() {
     publishRecipe: pantryPublishRecipe,
     rejectRecipe: pantryRejectRecipe,
     undoReject: pantryUndoReject,
+    listContacts: pantryListContacts,
+    listRemovedContacts: pantryListRemovedContacts,
+    writeContact: pantryWriteContact,
+    moveContact: pantryMoveContact,
     logLink: pantryLogLink,
     fetchPage: pantryFetchPage,
     askModel: pantryAskModel,
@@ -243,7 +247,11 @@ function pantryDashAction(params) {
     recipes_approve: 1,
     recipes_reject: 1,
     recipes_undo: 1,
-    meats_print: 1
+    meats_print: 1,
+    contacts_list: 1,
+    contacts_save: 1,
+    contacts_remove: 1,
+    contacts_undo: 1
   };
   return params && known[params.action] === 1;
 }
@@ -491,6 +499,71 @@ function pantryRejectRecipe(id) {
   if (!file) return "";
   file.moveTo(pantryRejectedFolder());
   return pantryRecipeTitle(file);
+}
+
+function pantryContactBook() {
+  return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("SETTINGS_SHEET_ID"));
+}
+
+function pantryContactSheet(tab) {
+  var book = pantryContactBook();
+  var sheet = book.getSheetByName(tab);
+  if (sheet) return sheet;
+  sheet = book.insertSheet(tab);
+  sheet.appendRow(["id", "group", "location", "name", "phone", "store_or_role", "pickup_day", "notes", "updated"]);
+  return sheet;
+}
+
+function pantryReadContactTab(tab) {
+  var rows = pantryContactSheet(tab).getDataRange().getValues();
+  var list = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][2] && !rows[i][3]) continue;
+    list.push(PantryDash.rowToContact(rows[i]));
+  }
+  list.sort(function (a, b) {
+    var left = a.group === "Volunteer" ? a.name : a.location;
+    var right = b.group === "Volunteer" ? b.name : b.location;
+    return String(left || a.name).toLowerCase() < String(right || b.name).toLowerCase() ? -1 : 1;
+  });
+  return list;
+}
+
+function pantryListContacts() {
+  return pantryReadContactTab("Contacts");
+}
+
+function pantryListRemovedContacts() {
+  return pantryReadContactTab("Removed contacts");
+}
+
+function pantryWriteContact(contact) {
+  var sheet = pantryContactSheet("Contacts");
+  var row = PantryDash.contactToRow(contact);
+  if (!row[0]) row[0] = "contact-" + new Date().getTime();
+  var rows = sheet.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(row[0])) {
+      sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
+      return String(row[0]);
+    }
+  }
+  sheet.appendRow(row);
+  return String(row[0]);
+}
+
+function pantryMoveContact(id, remove) {
+  var fromName = remove ? "Contacts" : "Removed contacts";
+  var toName = remove ? "Removed contacts" : "Contacts";
+  var from = pantryContactSheet(fromName);
+  var rows = from.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) !== String(id)) continue;
+    pantryContactSheet(toName).appendRow(rows[i]);
+    from.deleteRow(i + 1);
+    return String(rows[i][3] || rows[i][2] || "").replace(/^'/, "");
+  }
+  return "";
 }
 
 function pantryUndoReject(id) {

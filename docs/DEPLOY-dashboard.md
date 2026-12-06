@@ -34,6 +34,14 @@ Leave `meats_email_enabled` as `no` until James says the email may go out. The s
 
 The code is three common words, like a phrase a volunteer can read aloud. Leaders change it in this cell. There is no code-change button on the website. The script ignores capital letters and extra spaces.
 
+Add a tab named **Contacts**. Row 1 headers, in this order:
+
+`id, group, location, name, phone, store_or_role, pickup_day, notes, updated`
+
+`group` is `Store` or `Volunteer`. `location` is the nickname volunteers use, such as Bee Creek, not the chain name. `name` is the person. `store_or_role` is the store name for a store, or the job for a volunteer. `pickup_day` is free text, such as Tuesday or Tue and Fri. The phone cell stores digits only. Keep this tab private. The website does not ship any of these numbers.
+
+Add a tab named **Removed contacts** with the same headers. Delete moves a row there. Undo moves it back.
+
 Add a tab named **Sign-up log**. Row 1 header: `time`
 
 The script adds one row there for each online sign-up. The row is only the time. It does not store a name or anything else. "Online sign-ups this week" counts those times for the last 7 days. The sign-up sheet's own tabs can stay named "Last, First", and deleting a tab does not change the count.
@@ -100,7 +108,9 @@ A sign-up post is not answered by the hook. The hook only adds the time to Sign-
 The hook answers these actions:
 
 - GET: `meats_public`, `links_public`
-- POST, code checked on the server: `check`, `week_count`, `leaders`, `meats_state`, `meats_suggest`, `meats_add`, `meats_done`, `meats_out`, `meats_print`, `links_state`, `links_save`, `links_remove`, `links_undo`, `links_draft`, `recipes_draft`, `recipes_save`, `recipes_pending`, `recipes_read`, `recipes_edit`, `recipes_approve`, `recipes_reject`, `recipes_undo`
+- POST, code checked on the server: `check`, `week_count`, `leaders`, `meats_state`, `meats_suggest`, `meats_add`, `meats_done`, `meats_out`, `meats_print`, `links_state`, `links_save`, `links_remove`, `links_undo`, `links_draft`, `recipes_draft`, `recipes_save`, `recipes_pending`, `recipes_read`, `recipes_edit`, `recipes_approve`, `recipes_reject`, `recipes_undo`, `contacts_list`, `contacts_save`, `contacts_remove`, `contacts_undo`
+
+Contacts are not on any public GET. Each add, edit, remove, and undo is a row on the More Help Links Change log: time, action, and the contact name. The phone number is not written there.
 
 `meats_public` uses the same schedule feed as the calendar (`?schedule=next`) when that feed is there, so a holiday Thursday stays closed. If the feed is missing, the list still follows Thursdays, not a 5th Thursday, from 11:50 AM until 2 PM Eastern.
 

@@ -261,6 +261,51 @@ var PantryDash = (function () {
     return count;
   }
 
+  function phoneDigits(value) {
+    var digits = String(value || "").replace(/\D/g, "");
+    if (digits.length === 11 && digits.charAt(0) === "1") digits = digits.slice(1);
+    return digits;
+  }
+
+  function formatPhone(value) {
+    var digits = phoneDigits(value);
+    if (digits.length !== 10) return digits;
+    return "(" + digits.slice(0, 3) + ") " + digits.slice(3, 6) + "-" + digits.slice(6);
+  }
+
+  function contactGroup(value) {
+    return String(value || "") === "Volunteer" ? "Volunteer" : "Store";
+  }
+
+  function contactToRow(contact) {
+    var group = contactGroup(contact.group);
+    return [
+      contact.id || "",
+      group,
+      group === "Store" ? sheetSafe(contact.location || "") : "",
+      sheetSafe(contact.name || ""),
+      sheetSafe(phoneDigits(contact.phone)),
+      sheetSafe(contact.role || ""),
+      sheetSafe(contact.pickup || ""),
+      sheetSafe(contact.notes || ""),
+      contact.updated || ""
+    ];
+  }
+
+  function rowToContact(row) {
+    return {
+      id: cleanCell(row[0]),
+      group: contactGroup(cleanCell(row[1])),
+      location: cleanCell(row[2]),
+      name: cleanCell(row[3]),
+      phone: phoneDigits(cleanCell(row[4])),
+      role: cleanCell(row[5]),
+      pickup: cleanCell(row[6]),
+      notes: cleanCell(row[7]),
+      updated: cleanCell(row[8])
+    };
+  }
+
   function deviceKey(value) {
     var text = String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     if (text.length < 8 || text.length > 40) return "none";
@@ -517,7 +562,11 @@ var PantryDash = (function () {
     recipeFromJsonLd: recipeFromJsonLd,
     recipeFromText: recipeFromText,
     extractPdfText: extractPdfText,
-    recipeMarkdown: recipeMarkdown
+    recipeMarkdown: recipeMarkdown,
+    phoneDigits: phoneDigits,
+    formatPhone: formatPhone,
+    contactToRow: contactToRow,
+    rowToContact: rowToContact
   };
 })();
 

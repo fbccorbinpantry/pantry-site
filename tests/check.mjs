@@ -295,7 +295,7 @@ async function arm(page, mode) {
         headers: request.headers(),
         body: request.postData() || ""
       });
-      if (mode === "links" || mode === "volunteer" || mode === "recipe" || mode === "review") {
+      if (mode === "links" || mode === "volunteer" || mode === "recipe" || mode === "review" || mode === "contacts") {
         if (mode === "links") {
           const params = new URLSearchParams(request.postData() || "");
           const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -349,6 +349,21 @@ async function arm(page, mode) {
           if (action === "recipes_pending") payload = { ok: true, recipes: [{ id: "soup", title: "Example Bean Soup" }] };
           if (action === "recipes_read") payload = { ok: true, id: sample.id, title: sample.title, markdown: sample.markdown + "\n<script>alert(1)</script>" };
           if (action === "recipes_reject" || action === "recipes_approve" || action === "recipes_undo" || action === "recipes_edit") payload = { ok: true, title: "Example Bean Soup" };
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+        }
+        if (mode === "contacts") {
+          const params = new URLSearchParams(request.postData() || "");
+          const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
+          if (code !== "apple river chair") {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "That code is not right." }) });
+          }
+          const action = params.get("action");
+          const sample = { id: "contact-1", group: "Store", location: "Example Creek", name: "Example Test Store", phone: "6065550100", role: "Example Dollar", pickup: "Tuesday", notes: "Example note" };
+          let payload = { ok: true };
+          if (action === "contacts_list") payload = { ok: true, contacts: linkGone ? [] : [sample], removed: linkGone ? [sample] : [] };
+          if (action === "contacts_save") payload = { ok: true, id: "contact-1", warning: String(params.get("phone") || "").replace(/\D/g, "").length === 10 ? "" : "Please check the phone number" };
+          if (action === "contacts_remove") { linkGone = true; payload = { ok: true }; }
+          if (action === "contacts_undo") { linkGone = false; payload = { ok: true }; }
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
         }
         const params = new URLSearchParams(request.postData() || "");
@@ -1744,6 +1759,29 @@ try {
   await officeDesk.locator("#print-link").scrollIntoViewIfNeeded();
   await officeDesk.screenshot({ path: path.join(artifacts, "print_office_desk_390.png"), fullPage: false });
   await officeDesk.close();
+
+  const contactsPage = await context.newPage();
+  await contactsPage.setViewportSize({ width: 390, height: 844 });
+  await contactsPage.addInitScript(() => localStorage.setItem("pantryVolunteerCode", "apple river chair"));
+  contactsPage.on("dialog", (dialog) => {
+    check(dialog.message() === "Are you sure?", "delete asks before it removes a contact");
+    dialog.accept();
+  });
+  await arm(contactsPage, "contacts");
+  await contactsPage.goto(base + "/volunteer/contacts", { waitUntil: "load" });
+  await contactsPage.getByRole("heading", { name: "Example Creek" }).waitFor();
+  check((await contactsPage.locator("body").innerText()).includes("Private. For pantry volunteers only."), "contacts say they are private");
+  check((await contactsPage.locator("#contact-stores").innerText()).includes("Example Test Store"), "the store card names the example contact");
+  check((await contactsPage.getByRole("link", { name: /Call/ }).getAttribute("href")) === "tel:+16065550100", "the call button uses the example number");
+  const contactButtons = await contactsPage.locator("#contact-stores .button").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  check(contactButtons.length > 0 && contactButtons.every((height) => height >= 44), "contact buttons are at least 44 pixels");
+  await contactsPage.locator("#contact-group").selectOption("Volunteer");
+  check(await contactsPage.locator("#contact-location-row").isHidden(), "location is only for a store");
+  await noOverflow(contactsPage, "contacts 390");
+  await contactsPage.screenshot({ path: path.join(artifacts, "contacts_390.png"), fullPage: false });
+  await contactsPage.getByRole("button", { name: "Delete" }).click();
+  await contactsPage.locator("#contact-removed").getByRole("button", { name: "Undo" }).waitFor();
+  await contactsPage.close();
 
   const helpSheet = await context.newPage();
   await helpSheet.setViewportSize({ width: 390, height: 844 });

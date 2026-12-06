@@ -1391,6 +1391,19 @@ a.button {
 
 #recipe-app input,
 #recipe-app textarea,
+.contact-name {
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+
+#contacts-app input,
+#contacts-app select,
+#contacts-app textarea {
+  min-height: 48px;
+  font-size: 1.125rem;
+  width: 100%;
+}
+
 #review-app textarea {
   min-height: 48px;
   font-size: 1.125rem;
