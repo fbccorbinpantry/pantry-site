@@ -180,7 +180,7 @@ The dashboard tile "Recipes waiting for review" opens `/volunteer/recipes/review
 
 1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries on one phone lock that phone for 10 minutes. Other phones still work. One hundred wrong tries in an hour lock everyone for an hour.
 2. Enter the three words from the settings sheet. The home tiles open. This week shows a count of sign-up times, not names.
-3. Check two meats, tap Done, then Print sheet. That opens `/volunteer/meats/print` and the print box. Print two copies. The Google Doc is only the saved copy.
+3. Check two meats, tap Done, then Print meat sheet. That opens `/volunteer/meats/print` and the print box. Print two copies. The Google Doc is only the saved copy.
 4. Tap Out on one meat. Within about a minute, `/meats` shows that item crossed off with the word Out.
 5. Before 11:50 AM Eastern, or on a closed day from the schedule feed, `/meats` says "The list goes up at 11:50 on open days." and does not show the list.
 6. Open Recipes waiting for review. Approve or reject an example recipe there. You do not need to open Drive.

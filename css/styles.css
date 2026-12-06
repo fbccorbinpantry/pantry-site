@@ -1427,6 +1427,31 @@ a.button {
 #art-left { left: 0; }
 #art-right { right: 0; }
 
+.vol-tiles + .print-office,
+#print-link {
+  margin-top: 0.75rem;
+}
+
+.print-office-note,
+.print-office-help,
+.print-office-action {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.print-office-help {
+  margin-top: 0.35rem;
+}
+
+#print-link .print-office-action .button {
+  margin: 0;
+}
+
+#meats p:has(#meats-done),
+#meats-done {
+  margin-bottom: 0;
+}
+
 .print-office-action,
 .print-office-help {
   display: none;

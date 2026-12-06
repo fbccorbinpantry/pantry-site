@@ -473,6 +473,29 @@ async function legendLayout(page) {
   }));
 }
 
+async function printOfficeGap(page) {
+  return page.evaluate(() => {
+    const tiles = [...document.querySelectorAll(".vol-tiles > a.vol-tile")];
+    const above = tiles[tiles.length - 2].getBoundingClientRect();
+    const last = tiles[tiles.length - 1].getBoundingClientRect();
+    const tileGap = Math.round(last.top - above.bottom);
+    function firstVisible(root) {
+      return [...root.children].find((el) => getComputedStyle(el).display !== "none");
+    }
+    const home = document.querySelector(".vol-tiles + .print-office");
+    const homeGap = Math.round(firstVisible(home).getBoundingClientRect().top - last.bottom);
+    const help = home.querySelector(".print-office-help");
+    const action = home.querySelector(".print-office-action");
+    const helpGap = getComputedStyle(help).display === "none"
+      ? null
+      : Math.round(help.getBoundingClientRect().top - action.getBoundingClientRect().bottom);
+    const meats = document.getElementById("print-link");
+    const done = document.getElementById("meats-done").getBoundingClientRect();
+    const meatsGap = Math.round(firstVisible(meats).getBoundingClientRect().top - done.bottom);
+    return { tileGap, homeGap, helpGap, meatsGap };
+  });
+}
+
 async function noOverflow(page, label) {
   const ok = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
   check(ok, `${label} has no horizontal scroll`);
@@ -1715,11 +1738,14 @@ try {
   await volunteer.getByText("Did you mean Oxtail?").waitFor();
   await volunteer.getByRole("button", { name: "Add to the list" }).click();
   await volunteer.waitForFunction(() => document.getElementById("meat-suggest").hidden);
-  await volunteer.getByText("Print the meats sheet from the office computer.").first().waitFor();
+  await volunteer.getByText("Print the meat sheet from the office computer.").first().waitFor();
   check(await volunteer.locator("#print-link .print-office-action").isHidden(), "a phone hides Print sheet");
   check(await volunteer.locator("a.vol-tile.print-office-action").isHidden(), "a phone hides the home Print sheet tile");
   check(await volunteer.locator("#print-link .print-office-help").isHidden(), "a phone hides the office printer line");
   await volunteer.locator("#print-link").scrollIntoViewIfNeeded();
+  const phoneGap = await printOfficeGap(volunteer);
+  check(Math.abs(phoneGap.homeGap - phoneGap.tileGap) <= 2, `phone home print gap ${phoneGap.homeGap} matches tiles ${phoneGap.tileGap}`);
+  check(phoneGap.meatsGap >= phoneGap.tileGap - 2 && phoneGap.meatsGap <= phoneGap.tileGap + 4, `phone meats print gap ${phoneGap.meatsGap} matches tiles ${phoneGap.tileGap}`);
   await volunteer.screenshot({ path: path.join(artifacts, "print_office_phone_390.png"), fullPage: false });
   await volunteer.getByRole("button", { name: "Done" }).click();
   const added = volunteerNet.posts.some((post) => post.body.includes("action=meats_add") && post.body.includes("confirm=Oxtail"));
@@ -1757,6 +1783,10 @@ try {
   check(await officeDesk.locator("#print-link .print-office-help").isVisible(), "the desktop button says to print 2 copies");
   check(await officeDesk.locator("#print-link .print-office-note").isHidden(), "a desktop match hides the phone note");
   await officeDesk.locator("#print-link").scrollIntoViewIfNeeded();
+  const deskGap = await printOfficeGap(officeDesk);
+  check(Math.abs(deskGap.homeGap - deskGap.tileGap) <= 2, `desktop home print gap ${deskGap.homeGap} matches tiles ${deskGap.tileGap}`);
+  check(deskGap.helpGap > 0 && deskGap.helpGap < deskGap.tileGap, `desktop help line gap ${deskGap.helpGap} sits under the tile`);
+  check(deskGap.meatsGap >= deskGap.tileGap - 2 && deskGap.meatsGap <= deskGap.tileGap + 4, `desktop meats print gap ${deskGap.meatsGap} matches tiles ${deskGap.tileGap}`);
   await officeDesk.screenshot({ path: path.join(artifacts, "print_office_desk_390.png"), fullPage: false });
   await officeDesk.close();
 
