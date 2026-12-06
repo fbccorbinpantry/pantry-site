@@ -69,6 +69,12 @@
   });
   root.appendChild(picker);
 
+  var tally = document.createElement("p");
+  tally.id = "county-count";
+  tally.className = "county-count";
+  tally.setAttribute("aria-live", "polite");
+  root.appendChild(tally);
+
   var jump = document.createElement("nav");
   jump.className = "help-jump";
   jump.setAttribute("aria-label", "Sections");
@@ -77,6 +83,7 @@
     var item = document.createElement("li");
     var link = document.createElement("a");
     link.href = "#" + section.id;
+    link.setAttribute("data-section", section.id);
     link.textContent = section.title;
     item.appendChild(link);
     jumpList.appendChild(item);
@@ -112,6 +119,10 @@
     block.id = section.id;
     block.className = "help-section";
     addText(block, "h2", "", section.title);
+    var empty = document.createElement("p");
+    empty.className = "section-empty";
+    empty.hidden = true;
+    block.appendChild(empty);
     section.entries.forEach(function (entry) {
       count += 1;
       var card = document.createElement("article");
@@ -139,24 +150,66 @@
 
   root.setAttribute("data-entry-count", String(count));
 
+  var currentCounty = "all";
+
+  function countyName(county) {
+    if (county === "whitley" || county === "knox" || county === "laurel" || county === "all") return county;
+    return "all";
+  }
+
   function showCounty(county) {
+    county = countyName(county);
+    currentCounty = county;
     var buttons = picker.querySelectorAll("button");
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-county") === county ? "true" : "false");
     }
-    var cards = root.querySelectorAll(".help-card");
-    for (var c = 0; c < cards.length; c++) {
-      var tags = (cards[c].getAttribute("data-counties") || "all").split(" ");
-      var show = county === "all" || tags.indexOf("all") !== -1 || tags.indexOf(county) !== -1;
-      cards[c].hidden = !show;
+    var visible = 0;
+    var sections = root.querySelectorAll(".help-section");
+    for (var s = 0; s < sections.length; s++) {
+      var cards = sections[s].querySelectorAll(".help-card");
+      var shown = 0;
+      for (var c = 0; c < cards.length; c++) {
+        var tags = (cards[c].getAttribute("data-counties") || "all").split(/\s+/);
+        var show = county === "all" || tags.indexOf("all") !== -1 || tags.indexOf(county) !== -1;
+        cards[c].hidden = !show;
+        if (show) shown += 1;
+      }
+      visible += shown;
+      var note = sections[s].querySelector(".section-empty");
+      if (note) {
+        note.hidden = shown !== 0;
+        note.textContent = shown === 0 ? "Nothing listed for this county." : "";
+      }
     }
+    tally.textContent = visible === 1 ? "1 listing" : visible + " listings";
     try { localStorage.setItem("moreHelpCounty", county); } catch (error) { /* storage off */ }
+    var topic = (location.hash || "").replace(/^#/, "");
+    var next = location.pathname + "?county=" + county + (topic ? "#" + topic : "");
+    var now = location.pathname + location.search + location.hash;
+    if (now !== next) history.replaceState(null, "", next);
   }
 
   picker.addEventListener("click", function (event) {
     var button = event.target.closest ? event.target.closest("button") : null;
     if (!button) return;
     showCounty(button.getAttribute("data-county"));
+  });
+
+  jump.addEventListener("click", function (event) {
+    var link = event.target.closest ? event.target.closest("a") : null;
+    if (!link) return;
+    var id = link.getAttribute("data-section");
+    var target = id && document.getElementById(id);
+    if (!target) return;
+    event.preventDefault();
+    showCounty(currentCounty);
+    target.scrollIntoView();
+    history.pushState(null, "", location.pathname + "?county=" + currentCounty + "#" + id);
+  });
+
+  window.addEventListener("popstate", function () {
+    showCounty(countyName(new URLSearchParams(location.search).get("county") || currentCounty));
   });
 
   var startCounty = "all";

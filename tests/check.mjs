@@ -1408,6 +1408,25 @@ try {
     return visible;
   });
   check(laurelPets.includes("Laurel County Animal Shelter") && laurelPets.includes("Low-cost spay and neuter for cats (Forgotten Felines)") && !laurelPets.includes("Knox-Whitley Animal Shelter"), "Laurel pets are the Laurel shelter and Forgotten Felines");
+  await moreHelp.page.locator(".help-jump a[data-section='pets']").click();
+  const afterJump = await moreHelp.page.evaluate(() => {
+    const visible = [...document.querySelectorAll("#pets .help-card:not([hidden]) h3")].map((el) => el.textContent);
+    const outside = [...document.querySelectorAll(".help-card:not([hidden])")].some((card) => {
+      const tags = card.getAttribute("data-counties").split(/\s+/);
+      return !tags.includes("all") && !tags.includes("laurel");
+    });
+    return {
+      hash: location.hash,
+      county: new URLSearchParams(location.search).get("county"),
+      pressed: document.querySelector("[data-county='laurel']").getAttribute("aria-pressed"),
+      visible: visible,
+      outside: outside
+    };
+  });
+  check(afterJump.hash === "#pets" && afterJump.county === "laurel" && afterJump.pressed === "true" && !afterJump.outside && afterJump.visible.includes("Laurel County Animal Shelter") && !afterJump.visible.includes("Knox County Animal Control"), "a topic jump keeps the Laurel filter");
+  await moreHelp.page.locator(".help-jump a[data-section='legal']").click();
+  check((await moreHelp.page.locator("#legal .section-empty").innerText()).includes("Nothing listed for this county."), "an empty topic says nothing is listed");
+  check(await moreHelp.page.locator("#legal .help-card").first().isHidden(), "legal help for other counties stays hidden");
   await moreHelp.page.locator("#pets").scrollIntoViewIfNeeded();
   const laurelPetsBox = await moreHelp.page.locator("#pets").evaluate((el) => {
     const rect = el.getBoundingClientRect();
