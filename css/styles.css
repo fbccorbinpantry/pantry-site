@@ -1413,3 +1413,45 @@ a.button {
 
 #art-left { left: 0; }
 #art-right { right: 0; }
+
+.print-office-action,
+.print-office-help {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) {
+  .print-office-action,
+  .print-office-help {
+    display: block;
+  }
+
+  a.print-office-action.vol-tile {
+    display: flex;
+  }
+
+  .print-office-note {
+    display: none;
+  }
+}
+
+.print-office[data-print-office="desk"] .print-office-action,
+.print-office[data-print-office="desk"] .print-office-help {
+  display: block;
+}
+
+.print-office[data-print-office="desk"] a.print-office-action.vol-tile {
+  display: flex;
+}
+
+.print-office[data-print-office="desk"] .print-office-note {
+  display: none;
+}
+
+.print-office[data-print-office="phone"] .print-office-action,
+.print-office[data-print-office="phone"] .print-office-help {
+  display: none !important;
+}
+
+.print-office[data-print-office="phone"] .print-office-note {
+  display: block !important;
+}

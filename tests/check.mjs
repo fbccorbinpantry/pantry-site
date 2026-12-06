@@ -1700,7 +1700,12 @@ try {
   await volunteer.getByText("Did you mean Oxtail?").waitFor();
   await volunteer.getByRole("button", { name: "Add to the list" }).click();
   await volunteer.waitForFunction(() => document.getElementById("meat-suggest").hidden);
-  await volunteer.getByRole("link", { name: "Print sheet" }).waitFor();
+  await volunteer.getByText("Print the meats sheet from the office computer.").first().waitFor();
+  check(await volunteer.locator("#print-link .print-office-action").isHidden(), "a phone hides Print sheet");
+  check(await volunteer.locator("a.vol-tile.print-office-action").isHidden(), "a phone hides the home Print sheet tile");
+  check(await volunteer.locator("#print-link .print-office-help").isHidden(), "a phone hides the office printer line");
+  await volunteer.locator("#print-link").scrollIntoViewIfNeeded();
+  await volunteer.screenshot({ path: path.join(artifacts, "print_office_phone_390.png"), fullPage: false });
   await volunteer.getByRole("button", { name: "Done" }).click();
   const added = volunteerNet.posts.some((post) => post.body.includes("action=meats_add") && post.body.includes("confirm=Oxtail"));
   check(added, "a fuzzy meat is confirmed before it is saved");
@@ -1713,6 +1718,32 @@ try {
   await noOverflow(volunteer, "volunteer 390");
   await axe(volunteer, "volunteer");
   await volunteer.close();
+
+  const officeDesk = await context.newPage();
+  await officeDesk.setViewportSize({ width: 390, height: 844 });
+  await officeDesk.addInitScript(() => {
+    const query = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (asked) => {
+      if (asked === query) {
+        return { matches: true, media: asked, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+      }
+      return real(asked);
+    };
+  });
+  await arm(officeDesk, "volunteer");
+  await officeDesk.goto(base + "/volunteer", { waitUntil: "load" });
+  await officeDesk.locator("#volunteer-code").fill("apple river chair");
+  await officeDesk.getByRole("button", { name: "Continue" }).click();
+  await officeDesk.getByText("Online sign-ups this week: 2").waitFor();
+  const deskPrint = officeDesk.locator("#print-link .print-office-action");
+  check(await deskPrint.isVisible(), "a desktop match shows Print sheet");
+  check(await officeDesk.locator("a.vol-tile.print-office-action").isVisible(), "a desktop match shows the home Print sheet tile");
+  check(await officeDesk.locator("#print-link .print-office-help").isVisible(), "the desktop button says to print 2 copies");
+  check(await officeDesk.locator("#print-link .print-office-note").isHidden(), "a desktop match hides the phone note");
+  await officeDesk.locator("#print-link").scrollIntoViewIfNeeded();
+  await officeDesk.screenshot({ path: path.join(artifacts, "print_office_desk_390.png"), fullPage: false });
+  await officeDesk.close();
 
   const helpSheet = await context.newPage();
   await helpSheet.setViewportSize({ width: 390, height: 844 });

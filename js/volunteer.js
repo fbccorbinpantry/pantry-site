@@ -61,7 +61,7 @@
       today = data.today || [];
       paintSaved();
       paintToday();
-      paintPrint();
+      syncPrintOffice();
     });
   }
 
@@ -105,15 +105,21 @@
     });
   }
 
-  function paintPrint() {
-    var slot = document.getElementById("print-link");
-    slot.hidden = false;
-    slot.textContent = "";
-    var link = document.createElement("a");
-    link.className = "stack-link";
-    link.href = "/volunteer/meats/print";
-    link.textContent = "Print sheet";
-    slot.appendChild(link);
+  var PRINT_QUERY = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
+
+  function syncPrintOffice() {
+    var desk = window.matchMedia ? window.matchMedia(PRINT_QUERY).matches : false;
+    var nodes = document.querySelectorAll(".print-office");
+    for (var i = 0; i < nodes.length; i++) {
+      nodes[i].setAttribute("data-print-office", desk ? "desk" : "phone");
+    }
+  }
+
+  syncPrintOffice();
+  if (window.matchMedia) {
+    var printMedia = window.matchMedia(PRINT_QUERY);
+    if (printMedia.addEventListener) printMedia.addEventListener("change", syncPrintOffice);
+    else if (printMedia.addListener) printMedia.addListener(syncPrintOffice);
   }
 
   form.addEventListener("submit", function (event) {
@@ -190,7 +196,7 @@
     document.querySelectorAll("#today-list input:checked").forEach(function (input) { names.push(input.value); });
     post("meats_done", { meats: names.join("|") }).then(function (data) {
       if (data && data.ok) {
-        paintPrint();
+        syncPrintOffice();
         loadMeats();
       }
     });
