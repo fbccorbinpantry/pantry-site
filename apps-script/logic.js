@@ -238,6 +238,137 @@ var PantryDash = (function () {
     return hits > 0;
   }
 
+  var HELP_TOPICS = [
+    ["food", "Food"],
+    ["bills", "Bills"],
+    ["housing", "Housing"],
+    ["health", "Health"],
+    ["jobs", "Jobs"],
+    ["family", "Family"],
+    ["seniors", "Seniors"],
+    ["veterans", "Veterans and disability"],
+    ["legal", "Legal help"],
+    ["crisis", "Crisis help"],
+    ["pets", "Pets"],
+    ["other", "Other programs"]
+  ];
+
+  function splitParts(value) {
+    if (!value) return [];
+    return String(value).split(" ;; ").map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
+  function packLinks(links) {
+    return (links || []).map(function (item) {
+      return String(item.label || "Link") + " | " + String(item.href || "");
+    }).join(" ;; ");
+  }
+
+  function parseLinks(value) {
+    return splitParts(value).map(function (part) {
+      var bits = part.split(" | ");
+      return { label: bits[0] || "Link", href: bits.slice(1).join(" | ") || bits[0] };
+    }).filter(function (item) { return item.href; });
+  }
+
+  function packPhones(phones) {
+    return (phones || []).map(function (item) {
+      if (typeof item === "string") return item;
+      return String(item.label || item.number || "") + " | " + String(item.number || "");
+    }).join(" ;; ");
+  }
+
+  function parsePhones(value) {
+    return splitParts(value).map(function (part) {
+      if (part.indexOf(" | ") === -1) return part;
+      var bits = part.split(" | ");
+      return { label: bits[0], number: bits.slice(1).join(" | ") };
+    });
+  }
+
+  function packTexts(texts) {
+    return (texts || []).map(function (item) {
+      return [item.label || "Text", item.number || "", item.body || ""].join(" | ");
+    }).join(" ;; ");
+  }
+
+  function parseTexts(value) {
+    return splitParts(value).map(function (part) {
+      var bits = part.split(" | ");
+      var item = { label: bits[0] || "Text", number: bits[1] || "" };
+      if (bits[2]) item.body = bits.slice(2).join(" | ");
+      return item;
+    }).filter(function (item) { return item.number; });
+  }
+
+  function cleanCell(value) {
+    return String(value || "").replace(/^'/, "");
+  }
+
+  function entryToRow(entry) {
+    return [
+      entry.id || "",
+      entry.topic || "other",
+      entry.topicTitle || "",
+      sheetSafe(entry.name || ""),
+      sheetSafe(entry.text || ""),
+      (entry.counties || ["all"]).join(" "),
+      sheetSafe(packLinks(entry.links)),
+      sheetSafe(packPhones(entry.phones)),
+      sheetSafe((entry.lines || []).join(" ;; ")),
+      sheetSafe(packTexts(entry.texts))
+    ];
+  }
+
+  function rowToEntry(row) {
+    var topic = cleanCell(row[1] || "other");
+    var known = false;
+    HELP_TOPICS.forEach(function (item) { if (item[0] === topic) known = true; });
+    if (!known) topic = "other";
+    return {
+      id: cleanCell(row[0]),
+      topic: topic,
+      topicTitle: cleanCell(row[2]),
+      name: cleanCell(row[2 + 1]),
+      text: cleanCell(row[4]),
+      counties: cleanCell(row[5] || "all").split(/\s+/).filter(Boolean),
+      links: parseLinks(cleanCell(row[6])),
+      phones: parsePhones(cleanCell(row[7])),
+      lines: splitParts(cleanCell(row[8])),
+      texts: parseTexts(cleanCell(row[9]))
+    };
+  }
+
+  function groupLinks(entries) {
+    var buckets = {};
+    HELP_TOPICS.forEach(function (topic) { buckets[topic[0]] = []; });
+    (entries || []).forEach(function (entry) {
+      var id = buckets[entry.topic] ? entry.topic : "other";
+      buckets[id].push(entry);
+    });
+    return HELP_TOPICS.map(function (topic) {
+      return { id: topic[0], title: topic[1], entries: buckets[topic[0]] };
+    });
+  }
+
+  function stripPage(html) {
+    return String(html || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 12000);
+  }
+
+  function topicOk(topic) {
+    var found = "other";
+    HELP_TOPICS.forEach(function (item) { if (item[0] === topic) found = item[0]; });
+    return found;
+  }
+
   return {
     SEED_MEATS: SEED_MEATS,
     COMMON_MEATS: COMMON_MEATS,
@@ -254,7 +385,13 @@ var PantryDash = (function () {
     lockState: lockState,
     docLines: docLines,
     countRecentTabs: countRecentTabs,
-    looksLikePantry: looksLikePantry
+    looksLikePantry: looksLikePantry,
+    HELP_TOPICS: HELP_TOPICS,
+    entryToRow: entryToRow,
+    rowToEntry: rowToEntry,
+    groupLinks: groupLinks,
+    stripPage: stripPage,
+    topicOk: topicOk
   };
 })();
 

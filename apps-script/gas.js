@@ -25,7 +25,14 @@ function pantryDeps() {
     setOut: pantrySetOut,
     signupTabs: pantrySignupTabs,
     writeDoc: pantryWriteDoc,
-    sendReadyEmail: pantrySendReadyEmail
+    sendReadyEmail: pantrySendReadyEmail,
+    readLinks: pantryReadLinks,
+    readRemoved: pantryReadRemoved,
+    writeLink: pantryWriteLink,
+    moveLink: pantryMoveLink,
+    logLink: pantryLogLink,
+    fetchPage: pantryFetchPage,
+    askModel: pantryAskModel
   };
 }
 
@@ -174,13 +181,22 @@ function pantryDashAction(params) {
     meats_suggest: 1,
     meats_public: 1,
     week_count: 1,
-    leaders: 1
+    leaders: 1,
+    links_state: 1,
+    links_save: 1,
+    links_remove: 1,
+    links_undo: 1,
+    links_draft: 1
   };
   return params && known[params.action] === 1;
 }
 
 function pantryHookGet(e) {
   var params = (e && e.parameter) || {};
+  if (params.action === "links_public") {
+    return ContentService.createTextOutput(JSON.stringify(pantryLinksPublic(pantryDeps())))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   if (params.action !== "meats_public") return null;
   return ContentService.createTextOutput(JSON.stringify(pantryPublicMeats(pantryDeps())))
     .setMimeType(ContentService.MimeType.JSON);
@@ -196,5 +212,105 @@ function pantryHookPost(e) {
 function pantrySendReadyEmail(address, docUrl) {
   if (!address) return;
   MailApp.sendEmail(address, "Meats are ready", "The meats list is ready to print.\n" + docUrl);
+}
+
+function pantryHelpBook() {
+  var id = PropertiesService.getScriptProperties().getProperty("HELP_SHEET_ID");
+  return SpreadsheetApp.openById(id);
+}
+
+function pantryLinkRows(tab) {
+  var rows = pantryHelpBook().getSheetByName(tab).getDataRange().getValues();
+  var entries = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][3]) continue;
+    entries.push(PantryDash.rowToEntry(rows[i]));
+  }
+  return entries;
+}
+
+function pantryReadLinks() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("links_rows");
+  if (hit) {
+    try { return JSON.parse(hit); } catch (error) { /* read the sheet */ }
+  }
+  var entries = pantryLinkRows("Links");
+  try { cache.put("links_rows", JSON.stringify(entries), 3600); } catch (error) { /* sheet is the source */ }
+  return entries;
+}
+
+function pantryReadRemoved() {
+  return pantryLinkRows("Removed");
+}
+
+function pantryWriteLink(entry) {
+  var sheet = pantryHelpBook().getSheetByName("Links");
+  var rows = sheet.getDataRange().getValues();
+  var row = PantryDash.entryToRow(entry);
+  if (!row[0]) row[0] = "help-" + new Date().getTime();
+  var topics = PantryDash.HELP_TOPICS;
+  for (var t = 0; t < topics.length; t++) {
+    if (topics[t][0] === row[1]) row[2] = topics[t][1];
+  }
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(row[0])) {
+      sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
+      CacheService.getScriptCache().remove("links_rows");
+      return;
+    }
+  }
+  sheet.appendRow(row);
+  CacheService.getScriptCache().remove("links_rows");
+}
+
+function pantryMoveLink(id, remove) {
+  var fromName = remove ? "Links" : "Removed";
+  var toName = remove ? "Removed" : "Links";
+  var book = pantryHelpBook();
+  var from = book.getSheetByName(fromName);
+  var rows = from.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) !== String(id)) continue;
+    book.getSheetByName(toName).appendRow(rows[i]);
+    from.deleteRow(i + 1);
+    CacheService.getScriptCache().remove("links_rows");
+    return String(rows[i][3]).replace(/^'/, "");
+  }
+  return "";
+}
+
+function pantryLogLink(action, name) {
+  var when = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm");
+  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, String(name).replace(/^'/, "")]);
+}
+
+function pantryFetchPage(url) {
+  var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  if (response.getResponseCode() >= 400) return { text: "" };
+  return { text: PantryDash.stripPage(response.getContentText().slice(0, 200000)) };
+}
+
+function pantryAskModel(text, url) {
+  var provider = pantryReadSetting("ai_provider") || "gemini";
+  if (provider !== "gemini") return null;
+  var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+  if (!key) return null;
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var prompt = "Return JSON only. Never name another food pantry or food bank. If the page is a food pantry or food bank distribution site, return {\"blocked\":true}. Otherwise return name, text (one or two 6th-grade sentences), phones, website, topic (food, bills, housing, health, jobs, family, seniors, veterans, legal, crisis, pets, or other), and counties (all, or whitley knox laurel). URL: " + url + "\n" + String(text).slice(0, 8000);
+  var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
+  var response = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    muteHttpExceptions: true,
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  if (response.getResponseCode() >= 400) return null;
+  var body = JSON.parse(response.getContentText());
+  var raw = body.candidates && body.candidates[0] && body.candidates[0].content.parts[0].text || "";
+  var start = raw.indexOf("{");
+  var end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  return JSON.parse(raw.slice(start, end + 1));
 }
 

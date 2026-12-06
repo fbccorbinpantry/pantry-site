@@ -115,7 +115,40 @@ New version. Description: `Volunteer meats`. Deploy.
 
 Do not change who can open it (Anyone) or the `/exec` URL will change.
 
-## 8. Live checks (example data only)
+## 8. More Help Links sheet
+
+Create a spreadsheet named **More Help Links**.
+
+Tab **Links**. Row 1 headers, in this order:
+
+`id, topic, topic_title, name, text, counties, links, phones, lines, texts`
+
+Tab **Removed**. Same headers.
+
+Tab **Change log**. Row 1 headers: `time, action, name`
+
+Import once:
+
+1. In this repo, open `data/more-help-links.csv`. It has the 67 listings that are on the site today.
+2. In the Links tab, File, Import, Upload, replace the current sheet.
+3. Check that row 2 is the SNAP listing and that the last rows are still there. You should have 67 listings under the header.
+
+Copy the spreadsheet ID into Script properties as `HELP_SHEET_ID`.
+
+Add two more script properties when you are ready for the paste-a-link helper:
+
+| Property | Value |
+|---|---|
+| GEMINI_API_KEY | the key you create. Do not put it in the website. |
+| GEMINI_MODEL | `gemini-2.0-flash` |
+
+In the Settings tab, add a row `ai_provider` with value `gemini`. Change that cell later if you switch helpers. Leave the key out of the sheet.
+
+The public page reads this sheet about once an hour. If the script is down, the page keeps the listings that shipped with the site.
+
+A volunteer pastes an https link and taps Add. The script reads the page and fills a form. The form says "Filled in by AI. Please check it." Save is blocked when the page is another food pantry or food bank. Delete asks "Remove this link? You can undo this later." and moves the row to Removed. Every add, edit, remove, and undo is a row on Change log: time, action, and the link name. No personal information.
+
+## 9. Live checks (example data only)
 
 1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries in a row lock the script for 10 minutes.
 2. Enter the three words from the settings sheet. The home tiles open. This week shows a count, not names.

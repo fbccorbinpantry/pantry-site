@@ -8,6 +8,9 @@
     },
     "api/meats.js": {
       "maxDuration": 30
+    },
+    "api/help-links.js": {
+      "maxDuration": 30
     }
   }
 }

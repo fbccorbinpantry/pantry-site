@@ -238,6 +238,137 @@ var PantryDash = (function () {
     return hits > 0;
   }
 
+  var HELP_TOPICS = [
+    ["food", "Food"],
+    ["bills", "Bills"],
+    ["housing", "Housing"],
+    ["health", "Health"],
+    ["jobs", "Jobs"],
+    ["family", "Family"],
+    ["seniors", "Seniors"],
+    ["veterans", "Veterans and disability"],
+    ["legal", "Legal help"],
+    ["crisis", "Crisis help"],
+    ["pets", "Pets"],
+    ["other", "Other programs"]
+  ];
+
+  function splitParts(value) {
+    if (!value) return [];
+    return String(value).split(" ;; ").map(function (part) { return part.trim(); }).filter(Boolean);
+  }
+
+  function packLinks(links) {
+    return (links || []).map(function (item) {
+      return String(item.label || "Link") + " | " + String(item.href || "");
+    }).join(" ;; ");
+  }
+
+  function parseLinks(value) {
+    return splitParts(value).map(function (part) {
+      var bits = part.split(" | ");
+      return { label: bits[0] || "Link", href: bits.slice(1).join(" | ") || bits[0] };
+    }).filter(function (item) { return item.href; });
+  }
+
+  function packPhones(phones) {
+    return (phones || []).map(function (item) {
+      if (typeof item === "string") return item;
+      return String(item.label || item.number || "") + " | " + String(item.number || "");
+    }).join(" ;; ");
+  }
+
+  function parsePhones(value) {
+    return splitParts(value).map(function (part) {
+      if (part.indexOf(" | ") === -1) return part;
+      var bits = part.split(" | ");
+      return { label: bits[0], number: bits.slice(1).join(" | ") };
+    });
+  }
+
+  function packTexts(texts) {
+    return (texts || []).map(function (item) {
+      return [item.label || "Text", item.number || "", item.body || ""].join(" | ");
+    }).join(" ;; ");
+  }
+
+  function parseTexts(value) {
+    return splitParts(value).map(function (part) {
+      var bits = part.split(" | ");
+      var item = { label: bits[0] || "Text", number: bits[1] || "" };
+      if (bits[2]) item.body = bits.slice(2).join(" | ");
+      return item;
+    }).filter(function (item) { return item.number; });
+  }
+
+  function cleanCell(value) {
+    return String(value || "").replace(/^'/, "");
+  }
+
+  function entryToRow(entry) {
+    return [
+      entry.id || "",
+      entry.topic || "other",
+      entry.topicTitle || "",
+      sheetSafe(entry.name || ""),
+      sheetSafe(entry.text || ""),
+      (entry.counties || ["all"]).join(" "),
+      sheetSafe(packLinks(entry.links)),
+      sheetSafe(packPhones(entry.phones)),
+      sheetSafe((entry.lines || []).join(" ;; ")),
+      sheetSafe(packTexts(entry.texts))
+    ];
+  }
+
+  function rowToEntry(row) {
+    var topic = cleanCell(row[1] || "other");
+    var known = false;
+    HELP_TOPICS.forEach(function (item) { if (item[0] === topic) known = true; });
+    if (!known) topic = "other";
+    return {
+      id: cleanCell(row[0]),
+      topic: topic,
+      topicTitle: cleanCell(row[2]),
+      name: cleanCell(row[2 + 1]),
+      text: cleanCell(row[4]),
+      counties: cleanCell(row[5] || "all").split(/\s+/).filter(Boolean),
+      links: parseLinks(cleanCell(row[6])),
+      phones: parsePhones(cleanCell(row[7])),
+      lines: splitParts(cleanCell(row[8])),
+      texts: parseTexts(cleanCell(row[9]))
+    };
+  }
+
+  function groupLinks(entries) {
+    var buckets = {};
+    HELP_TOPICS.forEach(function (topic) { buckets[topic[0]] = []; });
+    (entries || []).forEach(function (entry) {
+      var id = buckets[entry.topic] ? entry.topic : "other";
+      buckets[id].push(entry);
+    });
+    return HELP_TOPICS.map(function (topic) {
+      return { id: topic[0], title: topic[1], entries: buckets[topic[0]] };
+    });
+  }
+
+  function stripPage(html) {
+    return String(html || "")
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 12000);
+  }
+
+  function topicOk(topic) {
+    var found = "other";
+    HELP_TOPICS.forEach(function (item) { if (item[0] === topic) found = item[0]; });
+    return found;
+  }
+
   return {
     SEED_MEATS: SEED_MEATS,
     COMMON_MEATS: COMMON_MEATS,
@@ -254,7 +385,13 @@ var PantryDash = (function () {
     lockState: lockState,
     docLines: docLines,
     countRecentTabs: countRecentTabs,
-    looksLikePantry: looksLikePantry
+    looksLikePantry: looksLikePantry,
+    HELP_TOPICS: HELP_TOPICS,
+    entryToRow: entryToRow,
+    rowToEntry: rowToEntry,
+    groupLinks: groupLinks,
+    stripPage: stripPage,
+    topicOk: topicOk
   };
 })();
 
@@ -297,6 +434,7 @@ function pantryHandle(body, deps) {
   var data = body || {};
   if (String(data.website || "").trim()) return { ok: true };
   if (data.action === "meats_public") return pantryPublicMeats(deps);
+  if (data.action === "links_public") return pantryLinksPublic(deps);
   var gate = pantryCheckCode(data, deps);
   if (!gate.ok) return gate;
   if (data.action === "check") return { ok: true };
@@ -348,7 +486,86 @@ function pantryHandle(body, deps) {
     deps.setOut(PantryDash.sheetSafe(PantryDash.titleCase(data.meat)), data.undo === "yes");
     return { ok: true, today: deps.readToday() };
   }
+  if (data.action === "links_state") return { ok: true, links: deps.readLinks(), removed: deps.readRemoved() };
+  if (data.action === "links_save") return pantrySaveLink(data, deps);
+  if (data.action === "links_remove") return pantryMoveLink(data, deps, true);
+  if (data.action === "links_undo") return pantryMoveLink(data, deps, false);
+  if (data.action === "links_draft") return pantryDraftLink(data, deps);
   return pantryFail("Unknown request.");
+}
+
+function pantryLinksPublic(deps) {
+  var entries = deps.readLinks();
+  if (!entries || !entries.length) return pantryFail("No links yet.");
+  return { ok: true, sections: PantryDash.groupLinks(entries) };
+}
+
+function pantryLinkFromForm(data) {
+  var phones = String(data.phones || "").split(",").map(function (item) { return item.trim(); }).filter(Boolean);
+  var links = [];
+  if (String(data.website || "").trim()) links.push({ label: data.link_label || "Website", href: String(data.website).trim() });
+  var counties = String(data.counties || "all").split(/[\s,]+/).filter(Boolean);
+  return {
+    id: data.id || "",
+    topic: PantryDash.topicOk(data.topic),
+    topicTitle: "",
+    name: PantryDash.sheetSafe(data.name || ""),
+    text: PantryDash.sheetSafe(data.text || ""),
+    counties: counties.length ? counties : ["all"],
+    links: links,
+    phones: phones,
+    lines: String(data.lines || "").split(" ;; ").map(function (item) { return item.trim(); }).filter(Boolean),
+    texts: []
+  };
+}
+
+function pantrySaveLink(data, deps) {
+  var entry = pantryLinkFromForm(data);
+  var plainName = String(entry.name).replace(/^'/, "");
+  if (!plainName) return pantryFail("Type a name first.");
+  if (PantryDash.looksLikePantry(plainName + " " + entry.text + " " + data.website)) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  deps.writeLink(entry);
+  deps.logLink(data.confirm === "edit" || data.id ? "edit" : "add", plainName);
+  return { ok: true };
+}
+
+function pantryMoveLink(data, deps, remove) {
+  var name = deps.moveLink(data.id, remove);
+  if (!name) return pantryFail("That link is not on the list.");
+  deps.logLink(remove ? "remove" : "undo", name);
+  return { ok: true, links: deps.readLinks(), removed: deps.readRemoved() };
+}
+
+function pantryDraftLink(data, deps) {
+  var used = Number(deps.cache.get("link_fetch") || "0") + 1;
+  deps.cache.put("link_fetch", String(used), 600);
+  if (used > 10) return pantryFail("Please wait a few minutes before adding another link.");
+  var url = String(data.url || "").trim();
+  if (!/^https:\/\//i.test(url)) return pantryFail("Paste a full https link.");
+  var page = deps.fetchPage(url);
+  if (!page || !page.text) return pantryFail("That page did not open. You can type the listing yourself.");
+  if (PantryDash.looksLikePantry(page.text)) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  var draft = deps.askModel(page.text, url);
+  if (!draft) return pantryFail("The helper could not read that page. You can type the listing yourself.");
+  if (draft.blocked || PantryDash.looksLikePantry((draft.name || "") + " " + (draft.text || ""))) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  return {
+    ok: true,
+    draft: {
+      name: draft.name || "",
+      text: draft.text || "",
+      phones: draft.phones || "",
+      website: draft.website || url,
+      topic: PantryDash.topicOk(draft.topic),
+      counties: draft.counties || "all"
+    },
+    note: "Filled in by AI. Please check it."
+  };
 }
 
 var PANTRY_ART = {"easter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAQtJREFUeJztlUESwzAIA/P/8XP6P/fuCVjIIbJbDlyC02hliq7e+3VyyQUUgFpAAagFFIBaQAGoBRwH0Fr7jBXpSwE8wUhfCjBzku2njULExZXfWBKOikDdZW5heYaRM1sAIOKts9sARG9rHC1vxJDe3ZnH3bdE3QF5BqHvp7hvjdFMEAOc7n40adH1HAJg3Efen4lDqgB+FsDa7Uf8B/qwRUZh1vO0LcQCbJEDLEBkJFKTmMkBRJg3bhEzQ/PMAESEpQKwabwFAHMLYxbM8gA9swSAQiBbJmqQ1YcBUIhZ+FjrEukvA3jXHdk4TyQxDcB+KKte/2ABFMBmJRdQAGoBBaAWUABqAX8P8AWFCzaSAAAAAO8eCRoAAAAASUVORAAAAACuQmCC","halloween":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAM1JREFUeJztmEsOgCAMRLl/WHMS74dxj0H6mzbOgp20743GFNqcs1VecAAKoAEogAagABogvcAY46IABShAgTiB3vu1W+kETgCtZczgo/eqBSw/B00tOLy2Zgp4TW1REw94af006Ut7pEpf0idV+pJe6dI/7UcB7bD2tj9E4GluMW2uargLWMG/SbgIlP4LnaRiIfD1WbdkItI/Foh4CyHDXOlp1Esi7DzgIRF+IrNqDj0Tr0BK3krsAEvcCyEXHIACaAAKoAEogAb4vcANLVWesQAAAACLqBf/AAAAAElFTkQAAAAArkJggg==","thanksgiving":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAALRJREFUeJzt1UsKgDAQBFHvf4CcxPvFfYifGaZtg7UYEEGpF0Pceu/bymMPAOAOAOAOAOAOAOAO+DygtbYDAAAAgBegRMjDx/k8YAwdr6sh8q1ydq8KIgu/AlRCZOFPABUQWXgEkH13yRaqBGRGHr/kf2B29i/xH5it+Bhd/VXk2+TqfgVEFn4HmL3rFUB05TLHaOSZcHgGnF0k6RZSAiIDAAAAAAAAAHCOPQCAOwCAO+D3gANz5rRuAAAAAPYHNFMAAAAASUVORAAAAACuQmCC","winter":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAARFJREFUeJztlV0OhCAMhL3/ATjJ3o992sQ05adM6YjbB6IUHOcbQK9a63VyoxtIALaBBGAbSAC2ATpAKeWTAAnwZoCRQXQ8BKBnYjRGB5gxyUp/GqBnxlqnAmimWrVdAFIXethSewSAJjDqe5t3AbiLyPvI9JcANNMR6bsC3MXkNXL7wACyRab/67ukEvHNb521qWS9G7J9pMYRK9AyfxTAlkOsXSPNLwPIPdlaXqvBlbMEpd+790y/NwcyP9PftXWWADRBrY9CWD4OUPqW2kpIrgAtMWvdYt4NoCfWq1sg5PzZZ6H0kTHknSaAkRA6jq7eUjpeKXtoJgDj7/t4AMt816VnNLqBBGAbSAC2gb8H+AKu4YRxAAAAAIREeAEAAAAASUVORAAAAACuQmCC","spring":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAANNJREFUeJztlUESgCAMA/n/8Bz/h/eOQGvAAObAqaK7aYVUSkk7LzqABNgAEmADSIANIAE2gATYAMsI5JwvuyJ1qkAL2FOnCvQg0PpUgV6KnnFBO/FJ+jO7IIFtBTzHoreG/AcQuE25dlwi+6cIRIEQ4aECrYRG3cTRLkDpR59D90vgCIGt/4GndLY6hbzAqPBUgchILHkTR9ptU377HgkcLdD6uGe+kfmHBUaki8APEailaI/KVp0uYMcFuYlpAqxFB5AAG0ACbAAJsAEkwAb4vcANXiRhwQAAAAB0qKDwAAAAAElFTkQAAAAArkJggg==","summer":"iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAAAAAAAAVwL5hwAAAPVJREFUeJztmEEOxCAIRXv/uPYkvZ+zmqRpqoKA8FsWbpSU/5CicrTWDuThLiABvAUkgLeA8AC11jMBEkAgTsvGbAdmzqXrWwBGImZr7gAUkVbRVwXoiRnNhwGYCbWKPhmA6uzJjjq36lclTbQBOOnFThNJ1ZmtU74vAuBEqJRy3odW1MUAI6c9wb15aTUSAdzTghLpq02oMvoXp2m3FYAS/RXbrQCW9myAa0mbDQkA1893dmAFAPof4EQ1XBWCPQdgT2LYuxD0bRT6PfCKF9mqsxBvYop46K4EdF8IvjMH3Rt9RXfaUlwCJMCG4S4gAbwFfB7gB2dlgfsAAAAAMZZ2lAAAAABJRU5EAAAAAK5CYII="};
@@ -380,7 +597,14 @@ function pantryDeps() {
     setOut: pantrySetOut,
     signupTabs: pantrySignupTabs,
     writeDoc: pantryWriteDoc,
-    sendReadyEmail: pantrySendReadyEmail
+    sendReadyEmail: pantrySendReadyEmail,
+    readLinks: pantryReadLinks,
+    readRemoved: pantryReadRemoved,
+    writeLink: pantryWriteLink,
+    moveLink: pantryMoveLink,
+    logLink: pantryLogLink,
+    fetchPage: pantryFetchPage,
+    askModel: pantryAskModel
   };
 }
 
@@ -529,13 +753,22 @@ function pantryDashAction(params) {
     meats_suggest: 1,
     meats_public: 1,
     week_count: 1,
-    leaders: 1
+    leaders: 1,
+    links_state: 1,
+    links_save: 1,
+    links_remove: 1,
+    links_undo: 1,
+    links_draft: 1
   };
   return params && known[params.action] === 1;
 }
 
 function pantryHookGet(e) {
   var params = (e && e.parameter) || {};
+  if (params.action === "links_public") {
+    return ContentService.createTextOutput(JSON.stringify(pantryLinksPublic(pantryDeps())))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   if (params.action !== "meats_public") return null;
   return ContentService.createTextOutput(JSON.stringify(pantryPublicMeats(pantryDeps())))
     .setMimeType(ContentService.MimeType.JSON);
@@ -551,5 +784,105 @@ function pantryHookPost(e) {
 function pantrySendReadyEmail(address, docUrl) {
   if (!address) return;
   MailApp.sendEmail(address, "Meats are ready", "The meats list is ready to print.\n" + docUrl);
+}
+
+function pantryHelpBook() {
+  var id = PropertiesService.getScriptProperties().getProperty("HELP_SHEET_ID");
+  return SpreadsheetApp.openById(id);
+}
+
+function pantryLinkRows(tab) {
+  var rows = pantryHelpBook().getSheetByName(tab).getDataRange().getValues();
+  var entries = [];
+  for (var i = 1; i < rows.length; i++) {
+    if (!rows[i][0] && !rows[i][3]) continue;
+    entries.push(PantryDash.rowToEntry(rows[i]));
+  }
+  return entries;
+}
+
+function pantryReadLinks() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get("links_rows");
+  if (hit) {
+    try { return JSON.parse(hit); } catch (error) { /* read the sheet */ }
+  }
+  var entries = pantryLinkRows("Links");
+  try { cache.put("links_rows", JSON.stringify(entries), 3600); } catch (error) { /* sheet is the source */ }
+  return entries;
+}
+
+function pantryReadRemoved() {
+  return pantryLinkRows("Removed");
+}
+
+function pantryWriteLink(entry) {
+  var sheet = pantryHelpBook().getSheetByName("Links");
+  var rows = sheet.getDataRange().getValues();
+  var row = PantryDash.entryToRow(entry);
+  if (!row[0]) row[0] = "help-" + new Date().getTime();
+  var topics = PantryDash.HELP_TOPICS;
+  for (var t = 0; t < topics.length; t++) {
+    if (topics[t][0] === row[1]) row[2] = topics[t][1];
+  }
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) === String(row[0])) {
+      sheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
+      CacheService.getScriptCache().remove("links_rows");
+      return;
+    }
+  }
+  sheet.appendRow(row);
+  CacheService.getScriptCache().remove("links_rows");
+}
+
+function pantryMoveLink(id, remove) {
+  var fromName = remove ? "Links" : "Removed";
+  var toName = remove ? "Removed" : "Links";
+  var book = pantryHelpBook();
+  var from = book.getSheetByName(fromName);
+  var rows = from.getDataRange().getValues();
+  for (var i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]) !== String(id)) continue;
+    book.getSheetByName(toName).appendRow(rows[i]);
+    from.deleteRow(i + 1);
+    CacheService.getScriptCache().remove("links_rows");
+    return String(rows[i][3]).replace(/^'/, "");
+  }
+  return "";
+}
+
+function pantryLogLink(action, name) {
+  var when = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm");
+  pantryHelpBook().getSheetByName("Change log").appendRow([when, action, String(name).replace(/^'/, "")]);
+}
+
+function pantryFetchPage(url) {
+  var response = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+  if (response.getResponseCode() >= 400) return { text: "" };
+  return { text: PantryDash.stripPage(response.getContentText().slice(0, 200000)) };
+}
+
+function pantryAskModel(text, url) {
+  var provider = pantryReadSetting("ai_provider") || "gemini";
+  if (provider !== "gemini") return null;
+  var key = PropertiesService.getScriptProperties().getProperty("GEMINI_API_KEY");
+  if (!key) return null;
+  var model = PropertiesService.getScriptProperties().getProperty("GEMINI_MODEL") || "gemini-2.0-flash";
+  var prompt = "Return JSON only. Never name another food pantry or food bank. If the page is a food pantry or food bank distribution site, return {\"blocked\":true}. Otherwise return name, text (one or two 6th-grade sentences), phones, website, topic (food, bills, housing, health, jobs, family, seniors, veterans, legal, crisis, pets, or other), and counties (all, or whitley knox laurel). URL: " + url + "\n" + String(text).slice(0, 8000);
+  var endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + key;
+  var response = UrlFetchApp.fetch(endpoint, {
+    method: "post",
+    contentType: "application/json",
+    muteHttpExceptions: true,
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  if (response.getResponseCode() >= 400) return null;
+  var body = JSON.parse(response.getContentText());
+  var raw = body.candidates && body.candidates[0] && body.candidates[0].content.parts[0].text || "";
+  var start = raw.indexOf("{");
+  var end = raw.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  return JSON.parse(raw.slice(start, end + 1));
 }
 

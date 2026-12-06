@@ -145,6 +145,7 @@ function recipeMock(url, mode) {
 async function arm(page, mode) {
   const posts = [];
   const blocked = [];
+  let linkGone = false;
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -247,6 +248,19 @@ async function arm(page, mode) {
           body: JSON.stringify({ ok: false })
         });
       }
+      if (url.searchParams.get("action") === "links_public" && mode === "links-public") {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            ok: true,
+            sections: [
+              { id: "health", title: "Health", entries: [{ name: "Example Clinic", text: "Example help text.", counties: ["whitley"], links: [], phones: [], lines: [], texts: [] }] },
+              { id: "legal", title: "Legal help", entries: [] }
+            ]
+          })
+        });
+      }
       if (url.searchParams.get("action") === "meats_public") {
         const open = mode === "meats-open";
         return route.fulfill({
@@ -274,7 +288,34 @@ async function arm(page, mode) {
         headers: request.headers(),
         body: request.postData() || ""
       });
-      if (mode === "volunteer") {
+      if (mode === "links" || mode === "volunteer") {
+        if (mode === "links") {
+          const params = new URLSearchParams(request.postData() || "");
+          const code = (params.get("volunteer_code") || "").replace(/\s+/g, " ").trim().toLowerCase();
+          if (code !== "apple river chair") {
+            return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false, error: "That code is not right." }) });
+          }
+          const action = params.get("action");
+          const example = { id: "help-900", topic: "health", name: "Example Clinic", text: "Example help text.", counties: ["whitley"], links: [], phones: ["(606) 555-0100"], lines: [], texts: [] };
+          let payload = { ok: false, error: "Unknown request." };
+          if (action === "check") payload = { ok: true };
+          if (action === "links_state") payload = { ok: true, links: linkGone ? [] : [example], removed: linkGone ? [example] : [] };
+          if (action === "links_draft") {
+            payload = String(params.get("url") || "").indexOf("pantry") !== -1
+              ? { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." }
+              : { ok: true, draft: { name: "Example Clinic", text: "Example help text.", phones: "(606) 555-0100", website: "https://example.com/clinic", topic: "health", counties: "whitley" }, note: "Filled in by AI. Please check it." };
+          }
+          if (action === "links_save") payload = { ok: true };
+          if (action === "links_remove") {
+            linkGone = true;
+            payload = { ok: true };
+          }
+          if (action === "links_undo") {
+            linkGone = false;
+            payload = { ok: true };
+          }
+          return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+        }
         const params = new URLSearchParams(request.postData() || "");
         if ((params.get("website") || "").trim()) {
           return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
@@ -1618,6 +1659,43 @@ try {
   await noOverflow(volunteer, "volunteer 390");
   await axe(volunteer, "volunteer");
   await volunteer.close();
+
+  const helpSheet = await context.newPage();
+  await helpSheet.setViewportSize({ width: 390, height: 844 });
+  await arm(helpSheet, "links-public");
+  await helpSheet.goto(base + "/more-help", { waitUntil: "load" });
+  await helpSheet.getByRole("heading", { name: "Example Clinic" }).waitFor();
+  await helpSheet.getByRole("button", { name: "Laurel" }).click();
+  check(await helpSheet.locator("#health .help-card").first().isHidden(), "a sheet listing stays inside its county");
+  check((await helpSheet.locator("#health .section-empty").innerText()).includes("Nothing listed for this county."), "an empty sheet topic says nothing is listed");
+  await helpSheet.screenshot({ path: path.join(artifacts, "help_links_sheet_390.png"), fullPage: false });
+  await helpSheet.close();
+
+  const linksPage = await context.newPage();
+  await linksPage.setViewportSize({ width: 390, height: 844 });
+  await linksPage.addInitScript(() => localStorage.setItem("pantryVolunteerCode", "apple river chair"));
+  linksPage.on("dialog", (dialog) => {
+    check(dialog.message() === "Remove this link? You can undo this later.", "delete asks before it removes a link");
+    dialog.accept();
+  });
+  await arm(linksPage, "links");
+  await linksPage.goto(base + "/volunteer/links", { waitUntil: "load" });
+  await linksPage.getByRole("heading", { name: "Example Clinic" }).waitFor();
+  await linksPage.screenshot({ path: path.join(artifacts, "help_links_edit_390.png"), fullPage: false });
+  await linksPage.locator("#link-url").fill("https://example.com/pantry");
+  await linksPage.getByRole("button", { name: "Add" }).click();
+  await linksPage.getByText("This looks like another food pantry.").waitFor();
+  await linksPage.screenshot({ path: path.join(artifacts, "help_links_blocked_390.png"), fullPage: false });
+  await linksPage.locator("#link-url").fill("https://example.com/clinic");
+  await linksPage.getByRole("button", { name: "Add" }).click();
+  await linksPage.getByText("Filled in by AI. Please check it.").waitFor();
+  await linksPage.screenshot({ path: path.join(artifacts, "help_links_check_390.png"), fullPage: false });
+  await linksPage.getByRole("button", { name: "Cancel" }).click();
+  await linksPage.getByRole("button", { name: "Delete" }).click();
+  await linksPage.locator("#removed-cards").getByRole("button", { name: "Undo" }).waitFor();
+  await noOverflow(linksPage, "help links 390");
+  await axe(linksPage, "help links");
+  await linksPage.close();
 
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1280, height: 800 });

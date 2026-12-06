@@ -1,6 +1,8 @@
-/* Builds the More help page from js/more-help-data.js. */
+/* Builds the More help page. The sheet wins when it loads. The file is the backup. */
 (function () {
-  var data = window.MORE_HELP;
+  var currentView = null;
+
+  function render(data) {
   var root = document.getElementById("more-help");
   if (!data || !root) return;
 
@@ -208,9 +210,7 @@
     history.pushState(null, "", location.pathname + "?county=" + currentCounty + "#" + id);
   });
 
-  window.addEventListener("popstate", function () {
-    showCounty(countyName(new URLSearchParams(location.search).get("county") || currentCounty));
-  });
+  currentView = showCounty;
 
   var startCounty = "all";
   try {
@@ -220,4 +220,46 @@
     else if (saved === "whitley" || saved === "knox" || saved === "laurel" || saved === "all") startCounty = saved;
   } catch (error) { /* keep All */ }
   showCounty(startCounty);
+  }
+
+  if (window._pantryHelpPop) window.removeEventListener("popstate", window._pantryHelpPop);
+  window._pantryHelpPop = function () {
+    if (currentView) currentView(new URLSearchParams(location.search).get("county") || "all");
+  };
+  window.addEventListener("popstate", window._pantryHelpPop);
+
+  function usable(data) {
+    if (!data || data.ok !== true || !Array.isArray(data.sections)) return null;
+    var count = 0;
+    data.sections.forEach(function (section) { count += (section.entries || []).length; });
+    return count ? data.sections : null;
+  }
+
+  function loadRemote() {
+    var direct = (typeof PANTRY_API === "string" ? PANTRY_API : "") + "?action=links_public";
+    return fetch("/api/help-links").then(function (response) { return response.json(); }).then(function (data) {
+      var sections = usable(data);
+      if (!sections) throw new Error("bad");
+      return sections;
+    }).catch(function () {
+      return fetch(direct).then(function (response) { return response.json(); }).then(function (data) {
+        var sections = usable(data);
+        if (!sections) throw new Error("bad");
+        return sections;
+      });
+    }).catch(function () { return null; });
+  }
+
+  if (window.MORE_HELP) render(window.MORE_HELP);
+  loadRemote().then(function (sections) {
+    if (!sections || !window.MORE_HELP) return;
+    var next = {
+      intro: window.MORE_HELP.intro,
+      start: window.MORE_HELP.start,
+      danger: window.MORE_HELP.danger,
+      checked: window.MORE_HELP.checked,
+      sections: sections
+    };
+    render(next);
+  });
 })();

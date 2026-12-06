@@ -110,5 +110,47 @@ check(done.ok === true && mailed === false && savedNames[1] === "'=cmd", "Done s
 const gasSrc = readFileSync(new URL("../apps-script/gas.js", import.meta.url), "utf8");
 check(!/AIza|GEMINI_API_KEY\s*=\s*['\"][A-Za-z0-9]/.test(requestSrc + gasSrc), "no API key is stored in the script");
 
+const row = PantryDash.entryToRow({
+  id: "help-001",
+  topic: "food",
+  topicTitle: "Food",
+  name: "=bad",
+  text: "Example help",
+  counties: ["whitley"],
+  links: [{ label: "Example", href: "https://example.com/help" }],
+  phones: ["(606) 555-0100"],
+  lines: [],
+  texts: []
+});
+const back = PantryDash.rowToEntry(row);
+check(row[3].indexOf("'=") === 0 && back.name === "=bad" && back.links[0].href === "https://example.com/help", "a help row keeps its fields and cannot start a formula");
+check(PantryDash.groupLinks([back])[0].entries.length === 1, "listings stay in their topic");
+
+const linkDeps = {
+  cache: memoryCache(),
+  readSetting: function (key) { return key === "volunteer_code" ? "apple river chair" : ""; },
+  readLinks: function () { return []; },
+  fetchPage: function () { return { text: "Our food pantry gives free groceries every Thursday." }; },
+  askModel: function () { throw new Error("should not call the model"); }
+};
+const blockedLink = helpers.pantryHandle({
+  action: "links_draft",
+  volunteer_code: "apple river chair",
+  url: "https://example.com/pantry"
+}, linkDeps);
+check(blockedLink.blocked === true, "a food pantry page is blocked before it can be saved");
+const emptyLinks = helpers.pantryHandle({ action: "links_public" }, linkDeps);
+check(emptyLinks.ok === false, "an empty link sheet falls back to the site file");
+linkDeps.fetchPage = function () { return { text: "Example clinic hours for checkups." }; };
+linkDeps.askModel = function () {
+  return { name: "Example Clinic", text: "Call for a checkup.", phones: "(606) 555-0100", website: "https://example.com/clinic", topic: "health", counties: "whitley" };
+};
+const draft = helpers.pantryHandle({
+  action: "links_draft",
+  volunteer_code: "apple river chair",
+  url: "https://example.com/clinic"
+}, linkDeps);
+check(draft.ok === true && draft.note === "Filled in by AI. Please check it." && draft.draft.name === "Example Clinic", "a safe page comes back for a person to check");
+
 if (process.exitCode) process.exit(process.exitCode);
 console.log("dashboard logic checks passed");

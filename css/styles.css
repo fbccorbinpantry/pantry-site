@@ -1370,8 +1370,21 @@ a.button {
 }
 
 #volunteer-code,
-#new-meat {
+#new-meat,
+#links-app input,
+#links-app select,
+#links-app textarea {
   min-height: 48px;
   font-size: 1.125rem;
   width: 100%;
+}
+
+#check-link input[type="checkbox"] {
+  width: 48px;
+  height: 48px;
+}
+
+#topic-filter button {
+  min-height: 48px;
+  min-width: 48px;
 }

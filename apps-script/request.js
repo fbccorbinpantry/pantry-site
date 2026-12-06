@@ -36,6 +36,7 @@ function pantryHandle(body, deps) {
   var data = body || {};
   if (String(data.website || "").trim()) return { ok: true };
   if (data.action === "meats_public") return pantryPublicMeats(deps);
+  if (data.action === "links_public") return pantryLinksPublic(deps);
   var gate = pantryCheckCode(data, deps);
   if (!gate.ok) return gate;
   if (data.action === "check") return { ok: true };
@@ -87,5 +88,84 @@ function pantryHandle(body, deps) {
     deps.setOut(PantryDash.sheetSafe(PantryDash.titleCase(data.meat)), data.undo === "yes");
     return { ok: true, today: deps.readToday() };
   }
+  if (data.action === "links_state") return { ok: true, links: deps.readLinks(), removed: deps.readRemoved() };
+  if (data.action === "links_save") return pantrySaveLink(data, deps);
+  if (data.action === "links_remove") return pantryMoveLink(data, deps, true);
+  if (data.action === "links_undo") return pantryMoveLink(data, deps, false);
+  if (data.action === "links_draft") return pantryDraftLink(data, deps);
   return pantryFail("Unknown request.");
+}
+
+function pantryLinksPublic(deps) {
+  var entries = deps.readLinks();
+  if (!entries || !entries.length) return pantryFail("No links yet.");
+  return { ok: true, sections: PantryDash.groupLinks(entries) };
+}
+
+function pantryLinkFromForm(data) {
+  var phones = String(data.phones || "").split(",").map(function (item) { return item.trim(); }).filter(Boolean);
+  var links = [];
+  if (String(data.website || "").trim()) links.push({ label: data.link_label || "Website", href: String(data.website).trim() });
+  var counties = String(data.counties || "all").split(/[\s,]+/).filter(Boolean);
+  return {
+    id: data.id || "",
+    topic: PantryDash.topicOk(data.topic),
+    topicTitle: "",
+    name: PantryDash.sheetSafe(data.name || ""),
+    text: PantryDash.sheetSafe(data.text || ""),
+    counties: counties.length ? counties : ["all"],
+    links: links,
+    phones: phones,
+    lines: String(data.lines || "").split(" ;; ").map(function (item) { return item.trim(); }).filter(Boolean),
+    texts: []
+  };
+}
+
+function pantrySaveLink(data, deps) {
+  var entry = pantryLinkFromForm(data);
+  var plainName = String(entry.name).replace(/^'/, "");
+  if (!plainName) return pantryFail("Type a name first.");
+  if (PantryDash.looksLikePantry(plainName + " " + entry.text + " " + data.website)) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  deps.writeLink(entry);
+  deps.logLink(data.confirm === "edit" || data.id ? "edit" : "add", plainName);
+  return { ok: true };
+}
+
+function pantryMoveLink(data, deps, remove) {
+  var name = deps.moveLink(data.id, remove);
+  if (!name) return pantryFail("That link is not on the list.");
+  deps.logLink(remove ? "remove" : "undo", name);
+  return { ok: true, links: deps.readLinks(), removed: deps.readRemoved() };
+}
+
+function pantryDraftLink(data, deps) {
+  var used = Number(deps.cache.get("link_fetch") || "0") + 1;
+  deps.cache.put("link_fetch", String(used), 600);
+  if (used > 10) return pantryFail("Please wait a few minutes before adding another link.");
+  var url = String(data.url || "").trim();
+  if (!/^https:\/\//i.test(url)) return pantryFail("Paste a full https link.");
+  var page = deps.fetchPage(url);
+  if (!page || !page.text) return pantryFail("That page did not open. You can type the listing yourself.");
+  if (PantryDash.looksLikePantry(page.text)) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  var draft = deps.askModel(page.text, url);
+  if (!draft) return pantryFail("The helper could not read that page. You can type the listing yourself.");
+  if (draft.blocked || PantryDash.looksLikePantry((draft.name || "") + " " + (draft.text || ""))) {
+    return { ok: false, blocked: true, error: "This looks like another food pantry. We do not list those." };
+  }
+  return {
+    ok: true,
+    draft: {
+      name: draft.name || "",
+      text: draft.text || "",
+      phones: draft.phones || "",
+      website: draft.website || url,
+      topic: PantryDash.topicOk(draft.topic),
+      counties: draft.counties || "all"
+    },
+    note: "Filled in by AI. Please check it."
+  };
 }
