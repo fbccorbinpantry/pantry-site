@@ -57,8 +57,8 @@
   function loadMeats() {
     return post("meats_state").then(function (data) {
       if (!data || !data.ok) return;
-      saved = data.saved || [];
-      today = data.today || [];
+      saved = Array.isArray(data.saved) ? data.saved : [];
+      today = Array.isArray(data.today) ? data.today : [];
       paintSaved();
       paintToday();
       syncPrintOffice();

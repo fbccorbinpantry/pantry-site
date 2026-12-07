@@ -90,10 +90,30 @@ function pantryMeatsBook() {
   return SpreadsheetApp.openById(id);
 }
 
+function pantryTableRows(sheet) {
+  if (!sheet || !sheet.getLastRow) return [];
+  var last = 0;
+  try { last = sheet.getLastRow(); } catch (error) { return []; }
+  if (!last || last < 1) return [];
+  var cols = 1;
+  try { cols = Math.max(1, sheet.getLastColumn()); } catch (error) { cols = 1; }
+  try {
+    return sheet.getRange(1, 1, last, cols).getValues();
+  } catch (error) {
+    return [];
+  }
+}
+
 function pantryReadSaved() {
-  var rows = pantryMeatsBook().getSheetByName("Saved meats").getDataRange().getValues();
+  var book = null;
+  try { book = pantryMeatsBook(); } catch (error) { book = null; }
+  var sheet = book && book.getSheetByName ? book.getSheetByName("Saved meats") : null;
+  var rows = pantryTableRows(sheet);
   var names = [];
-  for (var i = 1; i < rows.length; i++) if (rows[i][0]) names.push(String(rows[i][0]));
+  for (var i = 1; i < rows.length; i++) {
+    var name = String(rows[i][0] || "").replace(/^'/, "").trim();
+    if (name && name.toLowerCase() !== "name") names.push(name);
+  }
   if (!names.length) return PantryDash.SEED_MEATS.slice();
   return names;
 }
@@ -108,11 +128,16 @@ function pantryAddSaved(name) {
 }
 
 function pantryReadToday() {
-  var rows = pantryMeatsBook().getSheetByName("Today").getDataRange().getValues();
+  var book = null;
+  try { book = pantryMeatsBook(); } catch (error) { return []; }
+  var sheet = book && book.getSheetByName ? book.getSheetByName("Today") : null;
+  var rows = pantryTableRows(sheet);
   var items = [];
   for (var i = 1; i < rows.length; i++) {
-    if (!rows[i][0]) continue;
-    items.push({ name: String(rows[i][0]), out: String(rows[i][1]).toLowerCase() === "yes" });
+    var name = String(rows[i][0] || "").replace(/^'/, "").trim();
+    if (!name || name.toLowerCase() === "name") continue;
+    var flag = rows[i].length > 1 ? rows[i][1] : "";
+    items.push({ name: name, out: String(flag || "").toLowerCase() === "yes" });
   }
   return items;
 }
@@ -221,7 +246,7 @@ function pantryStyleLine(paragraph, line, index) {
   if (index === 0) size = 32;
   else if (index === 1) size = 28;
   else if (line === pantryRuleText()) size = 26;
-  else if (line === "While supplies last") size = 16;
+  else if (line === "While supplies last.") size = 16;
   else if (line) size = 24;
   if (paragraph.setFontSize) paragraph.setFontSize(size);
   if (paragraph.setBold && (index === 0 || index === 1 || line === pantryRuleText())) paragraph.setBold(true);

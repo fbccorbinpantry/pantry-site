@@ -50,7 +50,7 @@ check(PantryDash.looksLikePantry("County health department WIC clinic") === fals
 check(PantryDash.countRecentTabs(["2026-12-01", "2026-12-06", "Notes"], "2026-12-06", 7) === 2, "this week counts dated sign-up tabs");
 
 const lines = PantryDash.docLines("Thursday, December 10, 2026", ["Oxtail"]);
-check(lines[0] === "Today's Meats" && lines[1] === "Thursday, December 10, 2026" && lines.indexOf("While supplies last") > 0 && lines.indexOf("Oxtail") > 0, "the print page lists the meats and the full date");
+check(lines[0] === "Today's Meats" && lines[1] === "Thursday, December 10, 2026" && lines.indexOf("While supplies last.") > 0 && lines.indexOf("Oxtail") > 0, "the print page lists the meats and the full date");
 check(PantryDash.meatDateLabel({ year: 2026, month: 12, day: 10, weekday: 4 }) === "Thursday, December 10, 2026", "the meat sheet date includes the weekday");
 check(PantryDash.meatDocTitle({ year: 2026, month: 12, day: 10, weekday: 4 }) === "Today's Meats - Thu Dec 10, 2026", "the meat doc name includes the short date");
 check(PantryDash.KY_COUNTIES.indexOf("Grayson") === -1 && PantryDash.KY_COUNTIES.indexOf("Whitley") !== -1 && PantryDash.KY_COUNTIES.indexOf("LaRue") !== -1, "county names match the Oasis list");

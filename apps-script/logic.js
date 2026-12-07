@@ -229,7 +229,7 @@ var PantryDash = (function () {
       lines.push(name);
     });
     lines.push("");
-    lines.push("While supplies last");
+    lines.push("While supplies last.");
     return lines;
   }
 

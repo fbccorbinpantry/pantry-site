@@ -125,14 +125,26 @@ const art = JSON.parse(src.match(/var PANTRY_ART = (\{.*?\});/)[1]);
 function sheet(rows) {
   return {
     rows,
+    getLastRow() { return this.rows.length; },
+    getLastColumn() { return this.rows.reduce((max, row) => Math.max(max, row.length), 1); },
     getDataRange() { return { getValues: () => this.rows.map((row) => row.slice()) }; },
     appendRow(row) { this.rows.push(row.slice()); },
     deleteRow(index) { this.rows.splice(index - 1, 1); },
     clear() { this.rows = []; },
-    getRange(row, col, numRows) {
+    getRange(row, col, numRows, numCols) {
+      const values = [];
+      const height = numRows || 1;
+      const width = numCols || 1;
+      for (let r = 0; r < height; r++) {
+        const src = this.rows[row - 1 + r] || [];
+        const line = [];
+        for (let c = 0; c < width; c++) line.push(src[col - 1 + c] === undefined ? "" : src[col - 1 + c]);
+        values.push(line);
+      }
       return {
+        getValues: () => values,
         setValue: (value) => { this.rows[row - 1][col - 1] = value; },
-        setValues: (values) => { values.forEach((value, i) => { this.rows[row - 1 + i] = value.slice(); }); }
+        setValues: (vals) => { vals.forEach((value, i) => { this.rows[row - 1 + i] = value.slice(); }); }
       };
     }
   };
@@ -394,6 +406,10 @@ after.settings["Sign-up log"].rows = JSON.parse(beforeSheets).settings["Sign-up 
 check(JSON.stringify(after) === beforeSheets, "no other sheet or tab is written");
 const week = post({ action: "week_count" });
 check(week && week.count === 1, "this week counts those times");
+meats["Saved meats"].rows = [["name"], ["Oxtail"], ["Shrimp"], ["Rotisserie Chicken"], ["Fish Fillets"], ["Frozen Beef and Potatoes"], ["Mild Sausage"]];
+meats.Today.rows = [["name", "out"]];
+const emptyToday = post({ action: "meats_state" });
+check(emptyToday && emptyToday.ok && emptyToday.saved.length === 6 && emptyToday.today.length === 0, "an empty Today tab still lists every saved meat");
 
 check(sandbox.pantryHookGet({ parameter: { action: "contacts_list" } }) === null, "contacts are not a public read");
 const denied = JSON.parse(sandbox.pantryHookPost({ parameter: { action: "contacts_list", volunteer_code: "wrong words here", device_id: "codetest01" } }).getContent());

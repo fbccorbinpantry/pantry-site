@@ -2149,7 +2149,7 @@ try {
     });
   });
   check(letter.length === 4 && letter.every((page) => page.display !== "none" && page.corners === 4), "print emulation shows four decorated pages");
-  check(letter[0].breakAfter === "page" && letter[3].breakAfter === "auto", "page breaks sit between the copies and not after the last one");
+  check(letter[0].breakAfter === "page" && (letter[3].breakAfter === "auto" || letter[3].breakAfter === "avoid"), "page breaks sit between the copies and not after the last one");
   check(letter.every((page) => page.height > 900 && page.height < 1100 && page.date === "Thursday, December 10, 2026" && page.rule === "Pick 2 meats. Please choose 2 different ones." && page.dateOverflow < 2 && page.dateInside && page.dateBeforeList && page.ringInside), "each copy is one letter page and the full date and rule fit");
   await printPage.locator(".print-copy").first().screenshot({ path: path.join(artifacts, "meats_print_letter.png") });
   await printPage.locator("#print-copies").screenshot({ path: path.join(artifacts, "meats_print_letter_4.png") });

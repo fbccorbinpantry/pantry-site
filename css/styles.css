@@ -1626,19 +1626,25 @@ a.button {
     background: #fff !important;
   }
 
+  .print-sheet {
+    margin: 0 !important;
+  }
+
   .print-copy {
-    width: 7.9in;
-    height: 10.4in;
-    margin: 0 auto;
+    width: 7.6in;
+    height: 10in;
+    margin: 0;
     overflow: hidden;
     break-after: page;
     page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
     background: #fff;
   }
 
   .print-copy:last-child {
     break-after: auto;
-    page-break-after: auto;
+    page-break-after: avoid;
   }
 }
 
