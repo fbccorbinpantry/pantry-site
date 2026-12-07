@@ -5,7 +5,45 @@
   if (!sheet) return;
 
   function code() {
-    try { return localStorage.getItem(KEY) || ""; } catch (err) { return ""; }
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved) return saved;
+    } catch (err) { /* try this tab */ }
+    try { return sessionStorage.getItem(KEY) || ""; } catch (err) { return ""; }
+  }
+
+  function easternParts() {
+    var parts = {};
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      month: "numeric",
+      day: "numeric",
+      weekday: "short"
+    }).formatToParts(new Date()).forEach(function (part) {
+      if (part.type !== "literal") parts[part.type] = part.value;
+    });
+    return parts;
+  }
+
+  function easternLabel() {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    }).format(new Date());
+  }
+
+  function easternSeason() {
+    var parts = easternParts();
+    var month = Number(parts.month);
+    var day = Number(parts.day);
+    if (month === 11 && day >= 20 && day <= 30) return "thanksgiving";
+    if (month === 10) return "halloween";
+    if (month === 12 || (month === 1 && day <= 6)) return "winter";
+    if (month >= 6 && month <= 8) return "summer";
+    return "spring";
   }
 
   function post(action) {
@@ -106,8 +144,23 @@
     });
   }
 
-  function paint(data) {
+  var painted = false;
+
+  function showLocked() {
+    document.getElementById("print-locked").hidden = false;
+    document.getElementById("print-status").hidden = true;
+  }
+
+  function showProblem() {
     document.getElementById("print-locked").hidden = true;
+    document.getElementById("print-status").hidden = false;
+  }
+
+  function paint(data) {
+    if (painted) return;
+    painted = true;
+    document.getElementById("print-locked").hidden = true;
+    document.getElementById("print-status").hidden = true;
     sheet.hidden = false;
     var season = data.season || "spring";
     sheet.setAttribute("data-season", season);
@@ -135,11 +188,53 @@
     setTimeout(function () { window.print(); }, 400);
   }
 
-  if (!code()) return;
-  post("check").then(function (gate) {
-    if (!gate || !gate.ok) return;
-    return post("meats_print");
-  }).then(function (data) {
-    if (data && data.ok) paint(data);
-  }).catch(function () {});
+  function paintFromState(state) {
+    paint({
+      season: easternSeason(),
+      dateLabel: easternLabel(),
+      items: state.today || [],
+      docUrl: state.docUrl || ""
+    });
+  }
+
+  function loadSheet() {
+    if (!code()) {
+      showLocked();
+      return;
+    }
+    document.getElementById("print-locked").hidden = true;
+    document.getElementById("print-status").hidden = true;
+    post("check").then(function (gate) {
+      if (!gate || !gate.ok) {
+        showLocked();
+        return null;
+      }
+      return post("meats_print");
+    }).then(function (data) {
+      if (!data) return;
+      if (data.ok && data.dateLabel) {
+        paint(data);
+        return;
+      }
+      return post("meats_state").then(function (state) {
+        if (state && state.ok) paintFromState(state);
+        else showProblem();
+      });
+    }).catch(function () {
+      if (!code()) {
+        showLocked();
+        return;
+      }
+      post("meats_state").then(function (state) {
+        if (state && state.ok) paintFromState(state);
+        else showProblem();
+      }).catch(showProblem);
+    });
+  }
+
+  loadSheet();
+  window.addEventListener("pageshow", function (event) {
+    if (!event.persisted || painted) return;
+    loadSheet();
+  });
 })();

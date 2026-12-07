@@ -12,15 +12,21 @@
   var pendingConfirm = "";
 
   function code() {
-    try { return localStorage.getItem(KEY) || ""; } catch (err) { return ""; }
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved) return saved;
+    } catch (err) { /* try this tab */ }
+    try { return sessionStorage.getItem(KEY) || ""; } catch (err) { return ""; }
   }
 
   function setCode(value) {
-    try { localStorage.setItem(KEY, value); } catch (err) { /* keep going for this visit */ }
+    try { localStorage.setItem(KEY, value); } catch (err) { /* this tab can still keep it */ }
+    try { sessionStorage.setItem(KEY, value); } catch (err) { /* the other copy is enough */ }
   }
 
   function clearCode() {
     try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
+    try { sessionStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
   }
 
   function post(action, extra) {

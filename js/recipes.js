@@ -236,6 +236,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
   }
 
   function renderRecipeCards(recipes, listEl, statusEl) {
+    listEl.classList.remove("is-loading");
     listEl.textContent = "";
     var ready = [];
     if (Array.isArray(recipes)) {
@@ -427,6 +428,7 @@ var RECIPES_API_PLACEHOLDER = typeof PANTRY_API_PLACEHOLDER === "string" ? PANTR
       renderRecipeCards(recipes, listEl, statusEl);
     }).catch(function () {
       if (cached && cached.length) return;
+      listEl.classList.remove("is-loading");
       listEl.textContent = "";
       showStatus(statusEl, "We couldn't load recipes right now. Please try again later.", true);
     });

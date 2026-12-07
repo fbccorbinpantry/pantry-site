@@ -8,6 +8,7 @@
   --brand-wash: #e7f6f4;
   --brand-black: #000000;
   --brand-white: #ffffff;
+  --card-line: #5f6b6a;
 }
 
 html {
@@ -332,6 +333,24 @@ main .wrap:first-child {
   border-bottom-color: #44403c;
 }
 
+#month-calendar,
+#more-help,
+main:has(#recipe-list),
+main:has(#recipe-article),
+main:has(#dash) {
+  background: var(--brand-wash);
+}
+
+#month-calendar,
+#more-help {
+  padding: 0.75rem 0.5rem 1rem;
+  border-radius: 12px;
+}
+
+#month-calendar {
+  margin-top: 0.5rem;
+}
+
 .month-cal {
   width: 100%;
   border-collapse: separate;
@@ -349,10 +368,10 @@ main .wrap:first-child {
 .month-cal td {
   height: 2.75rem;
   padding: 0.1rem;
-  border: 1px solid #d6d3d1;
+  border: 2px solid var(--card-line);
   border-radius: 6px;
-  background: #ffffff;
-  color: #1c1917;
+  background: var(--brand-white);
+  color: var(--brand-black);
   text-align: center;
   vertical-align: middle;
 }
@@ -762,15 +781,25 @@ select[aria-invalid="true"] {
   margin-top: 1rem;
 }
 
+.recipe-grid.is-loading {
+  min-height: 100vh;
+}
+
+.recipe-card,
+.help-card,
+.week-box,
+.good-to-know {
+  background: var(--brand-white);
+  color: var(--brand-black);
+  border: 2px solid var(--card-line);
+}
+
 .recipe-card {
   display: flex;
   flex-direction: column;
   min-height: 48px;
   padding: 1rem;
-  border: 2px solid #d6d3d1;
   border-radius: 12px;
-  background: #ffffff;
-  color: #1c1917;
   text-decoration: none;
 }
 
@@ -832,6 +861,11 @@ select[aria-invalid="true"] {
   font-size: 1.25rem;
   line-height: 1.5;
   max-width: 40em;
+  padding: 1rem;
+  border: 2px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--brand-white);
+  color: var(--brand-black);
 }
 
 .recipe-facts {
@@ -930,10 +964,7 @@ select[aria-invalid="true"] {
 .good-to-know {
   margin-top: 1.5rem;
   padding: 1rem;
-  border: 3px solid var(--brand-purple);
   border-radius: 12px;
-  background: var(--brand-wash);
-  color: #1c1917;
 }
 
 .good-to-know h2 {
@@ -1317,9 +1348,7 @@ a.button-secondary:visited {
 .help-card {
   margin: 0 0 1rem;
   padding: 1rem;
-  border: 2px solid var(--brand-seafoam);
   border-radius: 12px;
-  background: #ffffff;
 }
 
 .help-line {
@@ -1367,8 +1396,7 @@ a.button-secondary:visited {
 .week-box {
   margin: 1rem 0;
   padding: 1rem;
-  border: 3px solid var(--brand-purple);
-  background: var(--brand-wash);
+  border-radius: 12px;
 }
 
 .vol-tiles {

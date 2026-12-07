@@ -831,12 +831,42 @@ try {
   }
   await home.page.setViewportSize({ width: 390, height: 844 });
   await noOverflow(home.page, "home 390");
+  const calendarContrast = await home.page.evaluate(() => {
+    function channel(value) {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+    }
+    function luminance(rgb) {
+      const parts = rgb.match(/\d+/g).map(Number);
+      return 0.2126 * channel(parts[0]) + 0.7152 * channel(parts[1]) + 0.0722 * channel(parts[2]);
+    }
+    function ratio(a, b) {
+      const lighter = Math.max(luminance(a), luminance(b));
+      const darker = Math.min(luminance(a), luminance(b));
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+    const cell = document.querySelector("#month-calendar td:not(.cal-open):not(.cal-closed):not(.cal-sunday):not(.cal-empty)");
+    const panel = getComputedStyle(document.getElementById("month-calendar"));
+    const cellStyle = getComputedStyle(cell);
+    return {
+      borderVsPanel: ratio(cellStyle.borderTopColor, panel.backgroundColor),
+      borderVsCell: ratio(cellStyle.borderTopColor, cellStyle.backgroundColor),
+      cellVsPanel: ratio(cellStyle.backgroundColor, panel.backgroundColor),
+      numberVsCell: ratio(cellStyle.color, cellStyle.backgroundColor),
+      number: cellStyle.color
+    };
+  });
+  check(calendarContrast.borderVsPanel >= 3 && calendarContrast.borderVsCell >= 3, `calendar border is ${calendarContrast.borderVsPanel.toFixed(2)}:1 on the panel and ${calendarContrast.borderVsCell.toFixed(2)}:1 on the day`);
+  check(calendarContrast.number === "rgb(0, 0, 0)" && calendarContrast.numberVsCell >= 4.5, `calendar numbers are ${calendarContrast.numberVsCell.toFixed(2)}:1 on the day`);
+  check(calendarContrast.cellVsPanel > 1, `calendar day is ${calendarContrast.cellVsPanel.toFixed(2)}:1 against the panel`);
+  await home.page.locator("#month-calendar").screenshot({ path: path.join(artifacts, "calendar_390.png") });
   await homeThroughDonate(390, "home_390.png");
   await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
   await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_390.png") });
   await home.page.locator("#who-can-come").screenshot({ path: path.join(artifacts, "who_can_come_390.png") });
   await home.page.setViewportSize({ width: 1280, height: 800 });
   await noOverflow(home.page, "home 1280 early");
+  await home.page.locator("#month-calendar").screenshot({ path: path.join(artifacts, "calendar_1280.png") });
   await homeThroughDonate(1280, "home_1280.png");
   await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
   await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_1280.png") });
@@ -1319,10 +1349,12 @@ try {
   check(!/headers\s*:/.test(recipesJs), "recipe fetch sets no custom headers");
   const recipeHtml = await readFile(path.join(root, "recipe/index.html"), "utf8");
   check(recipeHtml.includes('content="noindex, nofollow"'), "recipe page asks search engines to stay away");
+  check(recipesHtml.includes('id="recipe-list" class="recipe-grid is-loading"'), "the recipe list reserves space while it loads");
 
   const emptyRecipes = await open("/recipes", "recipes-empty");
   await emptyRecipes.page.locator("#recipes-status").getByText("Recipes coming soon").waitFor();
   check((await emptyRecipes.page.locator(".recipe-card").count()) === 0, "empty feed shows no cards");
+  check(await emptyRecipes.page.locator("#recipe-list").evaluate((el) => !el.classList.contains("is-loading")), "an empty recipe list drops the loading space");
   await axe(emptyRecipes.page, "recipes empty");
   await emptyRecipes.page.close();
 
@@ -1389,6 +1421,12 @@ try {
   await noOverflow(recipes.page, "recipes 375");
   await fontAndTargets(recipes.page, "recipes");
   await axe(recipes.page, "recipes");
+  await recipes.page.setViewportSize({ width: 390, height: 844 });
+  await recipes.page.screenshot({ path: path.join(artifacts, "recipes_390.png"), fullPage: false });
+  const recipeCard = await recipes.page.locator(".recipe-card").first().evaluate((el) => getComputedStyle(el).borderTopColor);
+  const recipePanel = await recipes.page.locator("main").evaluate((el) => getComputedStyle(el).backgroundColor);
+  check(recipeCard === "rgb(95, 107, 106)" && recipePanel === "rgb(231, 246, 244)", "recipe cards use the same line and wash as the calendar");
+  await recipes.page.setViewportSize({ width: 375, height: 812 });
   await recipes.page.screenshot({ path: path.join(artifacts, "recipes_list_375.png"), fullPage: true });
   check(recipes.traffic.blocked.length === 0, "recipe list mock stayed local");
   await recipes.page.close();
@@ -1415,6 +1453,13 @@ try {
   await filtered.page.locator("#recipe-filter button[data-category='dessert']").click();
   const dessertTitles = await filtered.page.locator(".recipe-card:not([hidden]) h2").allTextContents();
   check(dessertTitles.length === 1 && dessertTitles[0] === "Example Chocolate Frosting", "Dessert shows the frosting example");
+  await filtered.page.setViewportSize({ width: 1280, height: 800 });
+  const dessertSpace = await filtered.page.locator("#recipe-list").evaluate((el) => ({
+    loading: el.classList.contains("is-loading"),
+    minHeight: getComputedStyle(el).minHeight
+  }));
+  check(!dessertSpace.loading && dessertSpace.minHeight === "0px", "a short recipe group does not keep a full-screen gap");
+  await filtered.page.setViewportSize({ width: 375, height: 812 });
   check((await filtered.page.evaluate(() => location.hash)) === "#dessert", "Dessert keeps its place in the link");
   check((await filtered.page.locator(".recipe-card[data-category='poultry']:not([hidden])").count()) === 0, "chicken pot pie stays out of Dessert");
   await filtered.page.locator("#recipe-filter button[data-category='all']").click();
@@ -1851,7 +1896,9 @@ try {
   await axe(moreHelp.page, "more help");
   check(moreHelp.pageErrors.length === 0, "more help has no console errors");
   await moreHelp.page.evaluate(() => window.scrollTo(0, 0));
+  await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_390.png"), fullPage: false });
   await moreHelp.page.screenshot({ path: path.join(artifacts, "more_help_all_390.png"), fullPage: false });
+  await moreHelp.page.locator("#food").screenshot({ path: path.join(artifacts, "more_help_food_390.png") });
   const dangerText = await moreHelp.page.locator(".help-danger").innerText();
   check(dangerText.includes("Call 911") && !dangerText.includes("911."), "the 911 line has no stray period");
   await moreHelp.page.locator(".help-danger").scrollIntoViewIfNeeded();
@@ -1973,6 +2020,7 @@ try {
   const officeDesk = await context.newPage();
   await officeDesk.setViewportSize({ width: 390, height: 844 });
   await officeDesk.addInitScript(() => {
+    window.print = () => {};
     const query = "(hover: hover) and (pointer: fine) and (min-width: 900px)";
     const real = window.matchMedia.bind(window);
     window.matchMedia = (asked) => {
@@ -2001,6 +2049,9 @@ try {
   await officeDesk.locator("#meat-status").getByRole("link", { name: "Print meat sheet" }).waitFor();
   check(await officeDesk.locator("#meat-status").getByRole("link", { name: "Saved copy" }).count() === 1, "a saved desktop list links to the Doc");
   await officeDesk.screenshot({ path: path.join(artifacts, "print_office_desk_390.png"), fullPage: false });
+  await officeDesk.locator("#print-link a").click();
+  await officeDesk.getByRole("heading", { name: "Today's Meats" }).waitFor();
+  check(await officeDesk.locator("#print-locked").isHidden(), "signing in on the volunteer page opens the meat sheet");
   await officeDesk.close();
 
   const contactsPage = await context.newPage();
