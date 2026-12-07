@@ -28,7 +28,8 @@ Sunday School and worship must match the church weekly schedule. Everyone is wel
 - `phone` — the phone number people call
 - `email` — the pantry email
 - `counties` — the counties we serve
-- `donateUrl` — the church giving page, or leave it empty
+- `donateUrl` — the church giving page
+- `donateHint` — the short note under the Donate button
 
 Counties look like this:
 
@@ -80,9 +81,9 @@ Spanish text needs review by a fluent volunteer before launch. The file to revie
 
 ## Donate button
 
-To turn on the Donate button, paste the church's giving page link into `donateUrl` in `js/pantry-data.js`.
+The Donate button is on. It opens the church's giving page in a new tab. The link is `donateUrl` in `js/pantry-data.js`. The note under the button is `donateHint` in that same file.
 
-Leave `donateUrl` empty until that link is ready. The button then says "Donate: coming soon" and cannot be clicked. This website never takes money. Gifts go through First Baptist Church.
+This website never takes money. Gifts go through First Baptist Church. The giving page starts on a recurring gift. The note tells people to tap One-time if they want to give just once.
 
 ## Photos
 

@@ -738,9 +738,19 @@ try {
   check(homeText.includes("Come in and take a number."), "inside steps start with taking a number");
   check(homeText.includes("red dot for 5 or more."), "inside steps include the ticket sizes");
   check((await home.page.locator("a.button[href='/signup']").count()) >= 1, "sign-up button points at /signup");
-  check((await home.page.locator("#donate-slot a").count()) === 0, "empty donate URL is not a link");
-  check((await home.page.locator("#donate-slot button").innerText()) === "Donate: coming soon", "donate says coming soon");
-  check(await home.page.locator("#donate-slot button").isDisabled(), "donate button cannot be clicked");
+  const donateLink = home.page.locator("#donate-slot a.button");
+  const donateHref = "https://forms.ministryforms.net/viewForm.aspx?formid=be0382f8-d34b-4098-b5ba-e1b89a0f304e&fundId=174151";
+  check((await donateLink.count()) === 1, "donate is a link");
+  check((await donateLink.innerText()).startsWith("Donate"), "donate button says Donate");
+  check((await donateLink.getAttribute("href")) === donateHref, "donate link is the church giving form");
+  check((await donateLink.getAttribute("target")) === "_blank" && String(await donateLink.getAttribute("rel")).includes("noopener"), "donate opens in a new tab");
+  const donateHint = await home.page.evaluate(() => ({
+    shown: document.querySelector("#donate-slot .donate-hint").textContent,
+    config: window.PANTRY.donateHint,
+    size: parseFloat(getComputedStyle(document.querySelector("#donate-slot .donate-hint")).fontSize)
+  }));
+  check(donateHint.shown === donateHint.config && donateHint.shown.includes("Tap One-time to give just once."), "the donate note comes from the data file");
+  check(donateHint.size >= 14, "the donate note is at least 14 pixels");
   check((await home.page.locator(".hero img").getAttribute("alt")).includes("vegetables and fruit"), "hero alt text");
   check((await home.page.locator(".gallery img").count()) === 5, "gallery has the other five photos");
   const lazy = await home.page.locator(".gallery img").evaluateAll((imgs) => imgs.every((img) => img.getAttribute("loading") === "lazy" && img.getAttribute("decoding") === "async" && img.alt.trim().length > 10));
@@ -749,7 +759,12 @@ try {
   const initialFiles = home.files.slice();
   await home.page.setViewportSize({ width: 390, height: 844 });
   await noOverflow(home.page, "home 390");
+  await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
+  await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_390.png") });
   await home.page.locator("#who-can-come").screenshot({ path: path.join(artifacts, "who_can_come_390.png") });
+  await home.page.setViewportSize({ width: 1280, height: 800 });
+  await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
+  await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_1280.png") });
   await home.page.setViewportSize({ width: 375, height: 812 });
   await noOverflow(home.page, "home 375");
   await fontAndTargets(home.page, "home");

@@ -115,11 +115,18 @@
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = "Donate";
-    var hint = document.createElement("span");
-    hint.className = "visually-hidden";
-    hint.textContent = " (opens in a new tab)";
-    link.appendChild(hint);
+    var hidden = document.createElement("span");
+    hidden.className = "visually-hidden";
+    hidden.textContent = " (opens in a new tab)";
+    link.appendChild(hidden);
     slot.appendChild(note);
     slot.appendChild(link);
+    var hintText = String(facts.donateHint || "").trim();
+    if (hintText) {
+      var hint = document.createElement("p");
+      hint.className = "donate-hint";
+      hint.textContent = hintText;
+      slot.appendChild(hint);
+    }
   }
 })();

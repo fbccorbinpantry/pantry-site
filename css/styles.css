@@ -542,6 +542,14 @@ a.button:hover {
   margin-bottom: 0.35rem;
 }
 
+.donate-hint {
+  margin: 0.35rem 0 0;
+  max-width: 28rem;
+  color: #1c1917;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

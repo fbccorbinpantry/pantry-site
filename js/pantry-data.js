@@ -17,7 +17,8 @@ window.PANTRY = {
   phone: "606-528-4738",
   email: "fbccorbinpantry@gmail.com",
   counties: ["Knox", "Whitley", "Laurel"],
-  donateUrl: "",
+  donateUrl: "https://forms.ministryforms.net/viewForm.aspx?formid=be0382f8-d34b-4098-b5ba-e1b89a0f304e&fundId=174151",
+  donateHint: "The church's giving page starts on Recurring. Tap One-time to give just once.",
   /* Yearly TEFAP chart. Change these when Kentucky posts a new handbook. */
   tefapYear: 2026,
   tefapSource: "Kentucky Department of Agriculture, 2026 The Emergency Food Assistance Program handbook, Appendix I, Income Guidelines",
