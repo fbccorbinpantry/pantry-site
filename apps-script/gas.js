@@ -226,29 +226,59 @@ function pantryRecordSignup(params) {
   return true;
 }
 
-function pantryArtBlob(season) {
-  var data = PANTRY_ART[season] || PANTRY_ART.spring;
-  return Utilities.newBlob(Utilities.base64Decode(data), "image/png", "corner.png");
+function pantryFrameBlob(season, part) {
+  var pack = (typeof PANTRY_FRAME !== "undefined" && (PANTRY_FRAME[season] || PANTRY_FRAME.spring)) || null;
+  var data = pack && pack[part] ? pack[part] : PANTRY_ART[season] || PANTRY_ART.spring;
+  return Utilities.newBlob(Utilities.base64Decode(data), "image/png", part + ".png");
 }
 
-function pantryPlaceCorner(cell, season, alignRight) {
-  var image = cell.appendImage(pantryArtBlob(season));
-  image.setWidth(64);
-  image.setHeight(64);
-  if (!alignRight || !image.getParent) return;
+function pantryPutImage(cell, blob, width, height) {
+  var image = cell.appendImage(blob);
+  image.setWidth(width);
+  image.setHeight(height);
+}
+
+function pantryStyleLine(paragraph, line, index) {
+  if (!paragraph) return;
+  var size = 16;
+  if (index === 0) size = 32;
+  else if (index === 1) size = 28;
+  else if (line === "While supplies last") size = 16;
+  else if (line) size = 24;
+  if (paragraph.setFontSize) paragraph.setFontSize(size);
+  if (paragraph.setBold && (index === 0 || index === 1)) paragraph.setBold(true);
+  if (paragraph.setForegroundColor) paragraph.setForegroundColor("#000000");
+}
+
+function pantryAppendSheet(body, lines, season) {
+  var corner = 100;
+  var edge = 42;
+  var table = body.appendTable([["", "", ""], ["", "", ""], ["", "", ""]]);
+  if (table.setBorderWidth) table.setBorderWidth(0);
   try {
-    var parent = image.getParent();
-    if (parent && parent.setAlignment && DocumentApp.HorizontalAlignment) {
-      parent.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    table.setColumnWidth(0, corner);
+    table.setColumnWidth(1, 360);
+    table.setColumnWidth(2, corner);
+  } catch (error) { /* the pictures still set their own size */ }
+  function cell(row, col) { return table.getCell(row, col); }
+  pantryPutImage(cell(0, 0), pantryFrameBlob(season, "corner"), corner, corner);
+  pantryPutImage(cell(0, 2), pantryFrameBlob(season, "corner"), corner, corner);
+  pantryPutImage(cell(2, 0), pantryFrameBlob(season, "corner"), corner, corner);
+  pantryPutImage(cell(2, 2), pantryFrameBlob(season, "corner"), corner, corner);
+  pantryPutImage(cell(0, 1), pantryFrameBlob(season, "edgeH"), 340, edge);
+  pantryPutImage(cell(2, 1), pantryFrameBlob(season, "edgeH"), 340, edge);
+  pantryPutImage(cell(1, 0), pantryFrameBlob(season, "edgeV"), edge, 360);
+  pantryPutImage(cell(1, 2), pantryFrameBlob(season, "edgeV"), edge, 360);
+  var middle = cell(1, 1);
+  lines.forEach(function (line, index) {
+    var paragraph = null;
+    if (index === 0 && middle.getChild) {
+      try { paragraph = middle.getChild(0); } catch (error) { paragraph = null; }
     }
-  } catch (error) { /* the corner still shows */ }
-}
-
-function pantryCornerRow(section, season) {
-  var table = section.appendTable([["", ""]]);
-  table.setBorderWidth(0);
-  pantryPlaceCorner(table.getCell(0, 0), season, false);
-  pantryPlaceCorner(table.getCell(0, 1), season, true);
+    if (paragraph && paragraph.setText) paragraph.setText(line);
+    else paragraph = middle.appendParagraph ? middle.appendParagraph(line) : body.appendParagraph(line);
+    pantryStyleLine(paragraph, line, index);
+  });
 }
 
 function pantryFillDoc(doc, lines, season) {
@@ -257,33 +287,21 @@ function pantryFillDoc(doc, lines, season) {
   try {
     body.setPageWidth(612);
     body.setPageHeight(792);
-    body.setMarginTop(36);
-    body.setMarginBottom(36);
-    body.setMarginLeft(48);
-    body.setMarginRight(48);
+    body.setMarginTop(28);
+    body.setMarginBottom(28);
+    body.setMarginLeft(28);
+    body.setMarginRight(28);
   } catch (error) { /* older docs keep their page setup */ }
-  var frame = body.appendTable([[""]]);
-  frame.setBorderWidth(6);
-  if (frame.setBorderColor) frame.setBorderColor("#444444");
-  var cell = frame.getCell(0, 0);
-  lines.forEach(function (line, index) {
-    var paragraph = null;
-    if (index === 0 && cell.getChild) {
-      try { paragraph = cell.getChild(0); } catch (error) { paragraph = null; }
-    }
-    if (paragraph && paragraph.setText) paragraph.setText(line);
-    else paragraph = cell.appendParagraph ? cell.appendParagraph(line) : body.appendParagraph(line);
-    if (index === 0 && paragraph && paragraph.setHeading) paragraph.setHeading(DocumentApp.ParagraphHeading.HEADING1);
-  });
-  var header = doc.getHeader();
-  if (!header) header = doc.addHeader();
-  else if (header.clear) header.clear();
-  pantryCornerRow(header, season);
-  var footer = doc.getFooter ? doc.getFooter() : null;
-  if (!footer && doc.addFooter) footer = doc.addFooter();
-  if (footer) {
-    if (footer.clear) footer.clear();
-    pantryCornerRow(footer, season);
+  try {
+    var oldHeader = doc.getHeader && doc.getHeader();
+    if (oldHeader && oldHeader.clear) oldHeader.clear();
+    var oldFooter = doc.getFooter && doc.getFooter();
+    if (oldFooter && oldFooter.clear) oldFooter.clear();
+  } catch (error) { /* a missing header is fine */ }
+  var copies = typeof MEAT_SHEET_COPIES === "number" ? MEAT_SHEET_COPIES : 4;
+  for (var copy = 0; copy < copies; copy++) {
+    if (copy > 0 && body.appendPageBreak) body.appendPageBreak();
+    pantryAppendSheet(body, lines, season);
   }
   doc.saveAndClose();
 }

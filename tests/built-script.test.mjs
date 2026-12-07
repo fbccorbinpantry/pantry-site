@@ -66,6 +66,52 @@ function decodePng(b64) {
   inflateSync(Buffer.concat(idat));
 }
 
+function pngGray(b64) {
+  const buf = Buffer.from(b64, "base64");
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  const idat = [];
+  while (offset + 12 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString();
+    const data = buf.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+    }
+    if (type === "IDAT") idat.push(data);
+    if (type === "IEND") break;
+    offset += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  let colored = 0;
+  let dark = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * (width * 4 + 1) + 1 + x * 4;
+      if (!raw[i + 3]) continue;
+      if (raw[i] !== raw[i + 1] || raw[i + 1] !== raw[i + 2]) colored += 1;
+      if (raw[i + 3] > 200 && raw[i] < 40) dark += 1;
+    }
+  }
+  return { colored, dark };
+}
+
+const frameStart = src.indexOf("var PANTRY_FRAME = ");
+const frameEnd = src.indexOf(";\n", frameStart);
+const frame = JSON.parse(src.slice(frameStart + "var PANTRY_FRAME = ".length, frameEnd));
+let frameColor = 0;
+let frameDark = 0;
+Object.keys(frame).forEach((season) => {
+  ["corner", "edgeH", "edgeV"].forEach((part) => {
+    const pixels = pngGray(frame[season][part]);
+    frameColor += pixels.colored;
+    if (part === "corner") frameDark += pixels.dark;
+  });
+});
+check(frameColor === 0 && frameDark > 100, "Doc frame art is grayscale and has solid black");
+
 const art = JSON.parse(src.match(/var PANTRY_ART = (\{.*?\});/)[1]);
 ["easter", "halloween", "thanksgiving", "winter", "spring", "summer"].forEach((name) => {
   decodePng(art[name]);
@@ -191,6 +237,10 @@ const sandbox = {
   DriveApp: { getFolderById: driveFolder, getFileById: (id) => files[id] ? driveFile(id) : null },
   docCreates: 0,
   docBorders: [],
+  pageBreaks: 0,
+  fontSizes: [],
+  fontColors: [],
+  imageWidths: [],
   DocumentApp: {
     ParagraphHeading: { HEADING1: "h1" },
     HorizontalAlignment: { RIGHT: "right" },
@@ -204,10 +254,20 @@ const sandbox = {
           setBorderColor() {},
           getCell: () => ({
             getChild: () => null,
-            appendParagraph: () => ({ setHeading() {}, setText() {} }),
+            appendParagraph: () => ({
+              setHeading() {},
+              setText() {},
+              setFontSize(size) { sandbox.fontSizes.push(size); },
+              setBold() {},
+              setForegroundColor(color) { sandbox.fontColors.push(color); }
+            }),
             appendImage: (blob) => {
               images.push(blob);
-              return { setWidth() { return this; }, setHeight() { return this; } };
+              const image = {
+                setWidth(width) { sandbox.imageWidths.push(width); return image; },
+                setHeight() { return image; }
+              };
+              return image;
             }
           })
         };
@@ -222,7 +282,8 @@ const sandbox = {
         getUrl: () => "https://docs.google.com/document/d/example-test",
         getBody: () => ({
           clear() {},
-          appendParagraph: () => ({ setHeading() {}, setText() {} }),
+          appendParagraph: () => ({ setHeading() {}, setText() {}, setFontSize() {}, setBold() {}, setForegroundColor() {} }),
+          appendPageBreak() { sandbox.pageBreaks += 1; },
           appendTable: cornerTable,
           setPageWidth() {},
           setPageHeight() {},
@@ -370,8 +431,11 @@ check(contactLog.indexOf("add contact") !== -1 && contactLog.indexOf("Example Te
 const printed = post({ action: "meats_done", meats: "Oxtail" });
 check(printed && printed.docUrl === "https://docs.google.com/document/d/example-test", "Done returns the Doc link");
 check(files.doc1.name === "Today's Meats - Thu Dec 3, 2026", "the meats doc is named with the date");
-check(images.length === 4 && images.every((blob) => blob.bytes[0] === 137 && blob.bytes[1] === 80), "the Doc has seasonal art in four corners");
-check(sandbox.docBorders.indexOf(6) !== -1, "the Doc text sits inside a border");
+check(images.length === 32 && images.every((blob) => blob.bytes[0] === 137 && blob.bytes[1] === 80), "four Doc pages each have eight frame pictures");
+check(sandbox.pageBreaks === 3, "the Doc puts a page break between the four sheets");
+check(sandbox.imageWidths.some((width) => width >= 90), "Doc corner art is at least 1.25 inches");
+check(sandbox.fontSizes.indexOf(28) !== -1 && sandbox.fontSizes.indexOf(24) !== -1, "the Doc date is 28pt and the items are 24pt");
+check(sandbox.fontColors.every((color) => color === "#000000"), "Doc text is black");
 const printedAgain = post({ action: "meats_done", meats: "Oxtail" });
 check(printedAgain && printedAgain.docUrl === printed.docUrl && sandbox.docCreates === 1, "Done again overwrites today's Doc");
 

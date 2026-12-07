@@ -1464,7 +1464,20 @@ a.button {
   position: relative;
   margin: 0.5rem 0 1rem;
   background: #fff;
-  color: #1c1917;
+  color: #000;
+}
+
+.print-copy {
+  position: relative;
+  background: #fff;
+  color: #000;
+  box-sizing: border-box;
+}
+
+@media screen {
+  .print-copy:not(:first-child) {
+    display: none !important;
+  }
 }
 
 .print-frame {
@@ -1477,30 +1490,30 @@ a.button {
 .print-ring-inner {
   position: absolute;
   border-style: solid;
-  border-color: #3f3f46;
+  border-color: #000;
   pointer-events: none;
 }
 
 .print-ring {
-  inset: 10px;
-  border-width: 10px;
+  inset: 8px;
+  border-width: 14px;
 }
 
 .print-ring-inner {
-  inset: 26px;
-  border-width: 3px;
+  inset: 28px;
+  border-color: #333;
+  border-width: 6px;
 }
 
 .print-corner,
 .print-mark {
   display: block;
-  color: #3f3f46;
 }
 
 .print-corner {
   position: absolute;
-  width: 76px;
-  height: 76px;
+  width: 1.4in;
+  height: 1.4in;
   background: #fff;
 }
 
@@ -1518,44 +1531,58 @@ a.button {
 
 .print-edge-top,
 .print-edge-bottom {
-  left: 88px;
-  right: 88px;
-  height: 28px;
+  left: 1.55in;
+  right: 1.55in;
+  height: 34px;
 }
 
-.print-edge-top { top: 12px; }
-.print-edge-bottom { bottom: 12px; }
+.print-edge-top { top: 10px; }
+.print-edge-bottom { bottom: 10px; }
 
 .print-edge-left,
 .print-edge-right {
-  top: 88px;
-  bottom: 88px;
-  width: 28px;
+  top: 1.55in;
+  bottom: 1.55in;
+  width: 34px;
   flex-direction: column;
 }
 
-.print-edge-left { left: 12px; }
-.print-edge-right { right: 12px; }
+.print-edge-left { left: 10px; }
+.print-edge-right { right: 10px; }
 
 .print-body {
   position: relative;
   z-index: 1;
-  margin: 4.75rem 3.5rem 4.25rem;
+  margin: 1.65in 0.55in 1.55in;
   background: #fff;
+  color: #000;
 }
 
+.print-copy .print-date,
 #print-date {
-  margin: 0.25rem 0 1rem;
-  font-size: 2rem;
+  margin: 0.15rem 0 0.6rem;
+  font-size: 28pt;
   font-weight: 700;
-  line-height: 1.25;
-  color: #1c1917;
+  line-height: 1.15;
+  color: #000;
+}
+
+.print-copy h1 {
+  margin: 0 0 0.2rem;
+  font-size: 32pt;
+  color: #000;
+}
+
+.print-copy .meats-list {
+  font-size: 24pt;
+  line-height: 1.35;
+  color: #000;
 }
 
 @media print {
   @page {
     size: letter;
-    margin: 0.4in;
+    margin: 0.3in;
   }
 
   body,
@@ -1566,14 +1593,19 @@ a.button {
     background: #fff !important;
   }
 
-  .print-sheet {
-    width: 7.7in;
-    height: 10.1in;
+  .print-copy {
+    width: 7.9in;
+    height: 10.4in;
     margin: 0 auto;
     overflow: hidden;
-    page-break-after: avoid;
-    page-break-inside: avoid;
+    break-after: page;
+    page-break-after: always;
     background: #fff;
+  }
+
+  .print-copy:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }
 

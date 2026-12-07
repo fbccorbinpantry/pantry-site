@@ -67,7 +67,7 @@ Tab **History**, row 1 headers: `date` then `name` then `out`
 
 ## 3. Folder for the print page
 
-Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title includes the date, like **Today's Meats - Thu Dec 10, 2026**. The page and the Doc show the full date large at the top, like **Thursday, December 10, 2026**. The list and the line "While supplies last." stay. Seasonal line art sits in all four corners, with a plain border around the page. December uses the winter art. The words stay on white.
+Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title includes the date, like **Today's Meats - Thu Dec 10, 2026**. The page and the Doc show the full date large at the top, like **Thursday, December 10, 2026**. The list and the line "While supplies last." stay. Seasonal line art, in black and gray, sits in all four corners with a thick double border. December uses snowflakes and holly. The words stay black on white. Each Done writes four identical pages in the Doc. The print page also prints four pages. Change the count in `MEAT_SHEET_COPIES` in `js/config.js`, then paste Dashboard.gs again.
 
 ## 4. Script properties
 

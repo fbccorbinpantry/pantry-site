@@ -6,8 +6,17 @@ const logic = readFileSync(new URL("./logic.js", import.meta.url), "utf8")
   .replace(/if \(typeof module[\s\S]*$/, "");
 const request = readFileSync(new URL("./request.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const art = readFileSync(new URL("./art.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const gas = readFileSync(new URL("./gas.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const text = logic + "\n" + request + "\n" + art + "\n" + gas;
+const { writeFrame } = await import("./frame-build.mjs");
+writeFrame();
+const frame = readFileSync(new URL("./frame.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const config = readFileSync(new URL("../js/config.js", import.meta.url), "utf8");
+const copies = Number((config.match(/var MEAT_SHEET_COPIES = (\d+)/) || [])[1]);
+if (!(copies >= 1)) {
+  console.error("MEAT_SHEET_COPIES is missing from js/config.js");
+  process.exit(1);
+}
+const gas = "var MEAT_SHEET_COPIES = " + copies + ";\n" + readFileSync(new URL("./gas.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const text = logic + "\n" + request + "\n" + art + "\n" + frame + "\n" + gas;
 if (/[^\n\r\t\x20-\x7E]/.test(text)) {
   console.error("Code.gs must be plain ASCII");
   process.exit(1);

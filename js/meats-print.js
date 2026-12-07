@@ -17,54 +17,80 @@
     return fetch(PANTRY_API, { method: "POST", body: body }).then(function (response) { return response.json(); });
   }
 
-  var MOTIF = {
-    winter: '<path d="M32 4v56M8 18l48 28M8 46L56 18"/><path d="M32 12l3 7M32 12l-3 7M32 52l3-7M32 52l-3-7M14 22l7 2M50 42l-7-2M14 42l7-2M50 22l-7 2"/>',
-    spring: '<circle cx="32" cy="32" r="7"/><circle cx="32" cy="14" r="8"/><circle cx="49" cy="26" r="8"/><circle cx="42" cy="46" r="8"/><circle cx="22" cy="46" r="8"/><circle cx="15" cy="26" r="8"/>',
-    summer: '<circle cx="32" cy="32" r="10"/><path d="M32 6v10M32 48v10M6 32h10M48 32h10M13 13l7 7M44 44l7 7M51 13l-7 7M20 44l-7 7"/>',
-    easter: '<ellipse cx="32" cy="36" rx="16" ry="22"/><path d="M18 34h28M20 42h24"/><circle cx="32" cy="14" r="4"/>',
-    halloween: '<path d="M32 16c8 0 10 6 8 8 10 2 16 12 14 22-2 12-12 16-22 16S10 58 8 46C6 36 12 26 22 24c-1-4 2-8 10-8z"/><path d="M32 16c2-8 8-10 12-8"/>',
-    thanksgiving: '<path d="M32 58c0-16-16-20-20-34 10 2 14-8 20-16 6 8 10 18 20 16-4 14-20 18-20 34z"/><path d="M32 22v30M32 34l-8-6M32 40l8-6"/>'
-  };
+  function snowflake(cx, cy, len) {
+    var d = "";
+    for (var i = 0; i < 6; i++) {
+      var a = Math.PI / 3 * i - Math.PI / 2;
+      var x = cx + Math.cos(a) * len;
+      var y = cy + Math.sin(a) * len;
+      d += "M" + cx + " " + cy + "L" + x.toFixed(1) + " " + y.toFixed(1);
+      var branches = [0.45, 0.72];
+      for (var b = 0; b < branches.length; b++) {
+        var bx = cx + Math.cos(a) * len * branches[b];
+        var by = cy + Math.sin(a) * len * branches[b];
+        var bl = len * 0.28;
+        d += "M" + bx.toFixed(1) + " " + by.toFixed(1) + "L" + (bx + Math.cos(a + 0.7) * bl).toFixed(1) + " " + (by + Math.sin(a + 0.7) * bl).toFixed(1);
+        d += "M" + bx.toFixed(1) + " " + by.toFixed(1) + "L" + (bx + Math.cos(a - 0.7) * bl).toFixed(1) + " " + (by + Math.sin(a - 0.7) * bl).toFixed(1);
+      }
+    }
+    return '<path d="' + d + '" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="#000"/>';
+  }
 
-  function motif(season) {
-    return MOTIF[season] || MOTIF.spring;
+  function picture(season) {
+    if (season === "spring") {
+      return '<g fill="#333"><circle cx="100" cy="58" r="22"/><circle cx="138" cy="80" r="22"/><circle cx="138" cy="124" r="22"/><circle cx="100" cy="146" r="22"/><circle cx="62" cy="124" r="22"/><circle cx="62" cy="80" r="22"/></g><circle cx="100" cy="102" r="14" fill="#000"/>';
+    }
+    if (season === "summer") {
+      return '<circle cx="100" cy="100" r="28" fill="#000"/>' + snowflake(100, 100, 78).replace('stroke-width="8"', 'stroke-width="6"');
+    }
+    if (season === "easter") {
+      return '<ellipse cx="100" cy="108" rx="46" ry="62" fill="#777" stroke="#000" stroke-width="6"/><path d="M58 104h84M64 128h72" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>';
+    }
+    if (season === "halloween") {
+      return '<ellipse cx="100" cy="112" rx="58" ry="48" fill="#333" stroke="#000" stroke-width="6"/><path d="M100 64v96M78 70v88M122 70v88" fill="none" stroke="#000" stroke-width="4"/><path d="M100 64c18-20 36-8 28-4" fill="none" stroke="#333" stroke-width="8" stroke-linecap="round"/>';
+    }
+    if (season === "thanksgiving") {
+      return '<ellipse cx="100" cy="104" rx="34" ry="70" transform="rotate(28 100 104)" fill="#333"/><path d="M78 150L124 58" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>';
+    }
+    return snowflake(100, 78, 70) +
+      '<g fill="#333"><ellipse cx="70" cy="150" rx="36" ry="14" transform="rotate(-40 70 150)"/><ellipse cx="130" cy="150" rx="36" ry="14" transform="rotate(40 130 150)"/><ellipse cx="100" cy="136" rx="32" ry="12"/></g>' +
+      '<g fill="#000"><circle cx="100" cy="156" r="8"/><circle cx="84" cy="166" r="6"/><circle cx="116" cy="166" r="6"/></g>';
   }
 
   function mark(season, size, corner) {
     var attr = corner ? ' data-corner="' + corner + '" class="print-corner print-corner-' + corner + '"' : ' class="print-mark"';
-    return '<svg' + attr + ' width="' + size + '" height="' + size + '" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
-      '<g fill="none" stroke="#3f3f46" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' + motif(season) + '</g></svg>';
+    return '<svg' + attr + ' width="' + size + '" height="' + size + '" viewBox="0 0 200 200" aria-hidden="true" focusable="false">' + picture(season) + '</svg>';
   }
 
   function edge(season, count) {
     var html = "";
-    for (var i = 0; i < count; i++) html += mark(season, 26, "");
+    for (var i = 0; i < count; i++) html += mark(season, 34, "");
     return html;
   }
 
-  function paintFrame(season) {
-    var frame = document.getElementById("print-frame");
-    if (!frame) return;
-    sheet.setAttribute("data-season", season);
-    frame.textContent = "";
-    frame.insertAdjacentHTML("beforeend",
+  function frameHtml(season) {
+    return '<div class="print-frame" aria-hidden="true">' +
       '<div class="print-ring"></div><div class="print-ring-inner"></div>' +
-      mark(season, 76, "tl") + mark(season, 76, "tr") + mark(season, 76, "bl") + mark(season, 76, "br") +
+      mark(season, 134, "tl") + mark(season, 134, "tr") + mark(season, 134, "bl") + mark(season, 134, "br") +
       '<div class="print-edge print-edge-top">' + edge(season, 5) + '</div>' +
       '<div class="print-edge print-edge-bottom">' + edge(season, 5) + '</div>' +
-      '<div class="print-edge print-edge-left">' + edge(season, 4) + '</div>' +
-      '<div class="print-edge print-edge-right">' + edge(season, 4) + '</div>'
-    );
+      '<div class="print-edge print-edge-left">' + edge(season, 6) + '</div>' +
+      '<div class="print-edge print-edge-right">' + edge(season, 6) + '</div>' +
+      '</div>';
   }
 
-  function paint(data) {
-    document.getElementById("print-locked").hidden = true;
-    sheet.hidden = false;
-    document.getElementById("print-date").textContent = data.dateLabel || "";
-    paintFrame(data.season || "spring");
-    var list = document.getElementById("print-list");
+  function copyHtml(season, index) {
+    var dateId = index === 0 ? ' id="print-date"' : "";
+    var listId = index === 0 ? ' id="print-list"' : "";
+    return '<section class="print-copy" data-season="' + season + '">' + frameHtml(season) +
+      '<div class="print-body"><h1>Today\'s Meats</h1><p class="print-date"' + dateId + '></p>' +
+      '<ul class="meats-list"' + listId + '></ul><p class="print-note">While supplies last.</p></div></section>';
+  }
+
+  function fillList(list, items) {
     list.textContent = "";
-    (data.items || []).forEach(function (item) {
+    (items || []).forEach(function (item) {
       var li = document.createElement("li");
       if (item.out) {
         var struck = document.createElement("s");
@@ -76,6 +102,22 @@
       }
       list.appendChild(li);
     });
+  }
+
+  function paint(data) {
+    document.getElementById("print-locked").hidden = true;
+    sheet.hidden = false;
+    var season = data.season || "spring";
+    sheet.setAttribute("data-season", season);
+    var copies = window.MEAT_SHEET_COPIES || 4;
+    var host = document.getElementById("print-copies");
+    var html = "";
+    for (var n = 0; n < copies; n++) html += copyHtml(season, n);
+    host.innerHTML = html;
+    var dates = host.querySelectorAll(".print-date");
+    for (var d = 0; d < dates.length; d++) dates[d].textContent = data.dateLabel || "";
+    var lists = host.querySelectorAll(".meats-list");
+    for (var i = 0; i < lists.length; i++) fillList(lists[i], data.items);
     var doc = document.getElementById("print-doc");
     if (data.docUrl) {
       doc.hidden = false;

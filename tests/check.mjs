@@ -1867,7 +1867,7 @@ try {
   const deskPrint = officeDesk.locator("#print-link .print-office-action");
   check(await deskPrint.isVisible(), "a desktop match shows Print sheet");
   check(await officeDesk.locator("a.vol-tile.print-office-action").isVisible(), "a desktop match shows the home Print sheet tile");
-  check(await officeDesk.locator("#print-link .print-office-help").isVisible(), "the desktop button says to print 2 copies");
+  check((await officeDesk.locator("#print-link .print-office-help").innerText()).includes("4 copies"), "the desktop line says it prints 4 copies");
   check(await officeDesk.locator("#print-link .print-office-note").isHidden(), "a desktop match hides the phone note");
   await officeDesk.locator("#print-link").scrollIntoViewIfNeeded();
   const deskGap = await printOfficeGap(officeDesk);
@@ -2052,54 +2052,93 @@ try {
   check(dateSize >= 28, "the meat sheet date is large");
   check((await printPage.locator("#print-list").innerText()).includes("Example Oxtail"), "the print page lists today's meats");
   check((await printPage.locator("#print-sheet").getAttribute("data-season")) === "winter", "December uses the winter decoration");
-  const corners = await printPage.locator("[data-corner]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-corner")));
+  const screenCopies = await printPage.locator(".print-copy").evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).display !== "none").length);
+  check(screenCopies === 1 && (await printPage.locator(".print-copy").count()) === 4, "the screen shows one copy and keeps four for the printer");
+  const corners = await printPage.locator(".print-copy").first().locator("[data-corner]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-corner")));
   check(JSON.stringify(corners) === JSON.stringify(["tl", "tr", "bl", "br"]), "decorations sit in all four corners");
-  const ringWidth = await printPage.locator(".print-ring").evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
-  check(ringWidth >= 8, "a border wraps the meat sheet");
+  const ringWidth = await printPage.locator(".print-ring").first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
+  check(ringWidth >= 10, "a thick border wraps the meat sheet");
+  const cornerSize = await printPage.locator("[data-corner='tl']").first().evaluate((el) => el.getBoundingClientRect().width);
+  check(cornerSize >= 120, "corner art is at least 1.25 inches");
+  const ink = await printPage.evaluate(() => {
+    function gray(value) {
+      const match = String(value || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (!match) return value === "none" || value === "transparent" || !value;
+      return match[1] === match[2] && match[2] === match[3];
+    }
+    const bad = [];
+    document.querySelectorAll(".print-copy svg [stroke], .print-copy svg [fill]").forEach((el) => {
+      ["stroke", "fill"].forEach((name) => {
+        const value = el.getAttribute(name);
+        if (value && value !== "none" && !/^#(?:([0-9a-f])\1{2}|([0-9a-f]{2})\2\2)$/i.test(value) && !gray(value)) bad.push(value);
+      });
+    });
+    [".print-ring", ".print-ring-inner", ".print-date", ".print-copy"].forEach((selector) => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      const style = getComputedStyle(el);
+      ["color", "borderTopColor", "backgroundColor"].forEach((name) => {
+        if (!gray(style[name])) bad.push(selector + " " + style[name]);
+      });
+    });
+    return bad;
+  });
+  check(ink.length === 0, ink.length ? "print art has color: " + ink.join(", ") : "print art is grayscale");
   await printPage.screenshot({ path: path.join(artifacts, "meats_print_390.png"), fullPage: false });
   await printPage.emulateMedia({ media: "print" });
   await printPage.setViewportSize({ width: 816, height: 1056 });
   const letter = await printPage.evaluate(() => {
-    const sheet = document.getElementById("print-sheet");
-    const body = sheet.querySelector(".print-body").getBoundingClientRect();
-    const ring = sheet.querySelector(".print-ring").getBoundingClientRect();
-    const date = document.getElementById("print-date").getBoundingClientRect();
-    const list = document.getElementById("print-list").getBoundingClientRect();
-    return {
-      height: document.documentElement.scrollHeight,
-      inside: body.top >= ring.top && body.bottom <= ring.bottom && body.left >= ring.left && body.right <= ring.right,
-      dateAboveList: date.bottom <= list.top + 2,
-      white: getComputedStyle(sheet.querySelector(".print-body")).backgroundColor
-    };
+    return [...document.querySelectorAll(".print-copy")].map((copy) => {
+      const box = copy.getBoundingClientRect();
+      const date = copy.querySelector(".print-date");
+      const dateBox = date.getBoundingClientRect();
+      const list = copy.querySelector(".meats-list").getBoundingClientRect();
+      const ring = copy.querySelector(".print-ring").getBoundingClientRect();
+      const style = getComputedStyle(copy);
+      return {
+        height: box.height,
+        display: style.display,
+        breakAfter: style.breakAfter,
+        date: date.textContent,
+        dateOverflow: date.scrollWidth - date.clientWidth,
+        dateInside: dateBox.left >= box.left + 4 && dateBox.right <= box.right - 4 && dateBox.bottom <= box.bottom && dateBox.top >= box.top,
+        dateBeforeList: dateBox.bottom <= list.top + 2,
+        ringInside: ring.left >= box.left && ring.right <= box.right && ring.top >= box.top && ring.bottom <= box.bottom,
+        corners: copy.querySelectorAll("[data-corner]").length
+      };
+    });
   });
-  check(letter.height <= 1056 && letter.inside && letter.dateAboveList, "the December sheet fits on one letter page");
-  check(letter.white === "rgb(255, 255, 255)", "the meat list stays on white");
-  await printPage.screenshot({ path: path.join(artifacts, "meats_print_letter.png"), fullPage: false });
+  check(letter.length === 4 && letter.every((page) => page.display !== "none" && page.corners === 4), "print emulation shows four decorated pages");
+  check(letter[0].breakAfter === "page" && letter[3].breakAfter === "auto", "page breaks sit between the copies and not after the last one");
+  check(letter.every((page) => page.height > 900 && page.height < 1100 && page.date === "Thursday, December 10, 2026" && page.dateOverflow < 2 && page.dateInside && page.dateBeforeList && page.ringInside), "each copy is one letter page and the full date fits");
+  await printPage.locator(".print-copy").first().screenshot({ path: path.join(artifacts, "meats_print_letter.png") });
+  await printPage.locator("#print-copies").screenshot({ path: path.join(artifacts, "meats_print_letter_4.png") });
   await printPage.waitForFunction(() => window.__printed === true);
   const docLook = await context.newPage();
-  await docLook.setViewportSize({ width: 816, height: 1056 });
+  await docLook.setViewportSize({ width: 816, height: 1100 });
   await docLook.setContent(`<!DOCTYPE html>
     <html><head><meta charset="utf-8"><style>
-      body { margin: 0; background: #fff; color: #1c1917; font-family: system-ui, sans-serif; }
-      .page { box-sizing: border-box; width: 816px; height: 1056px; padding: 36px 48px; }
-      table { width: 100%; border-collapse: collapse; }
-      img { width: 64px; height: 64px; }
-      .sheet { border: 6px solid #444; min-height: 760px; padding: 28px 32px; background: #fff; }
-      h1 { margin: 0 0 8px; font-size: 32px; }
-      .date { margin: 0 0 16px; font-size: 28px; font-weight: 700; }
-      li { font-size: 22px; line-height: 1.5; }
+      body { margin: 0; background: #fff; color: #000; font-family: Georgia, serif; }
+      .page { box-sizing: border-box; width: 816px; height: 1056px; padding: 28px; page-break-after: always; }
+      .page:last-child { page-break-after: auto; }
+      table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+      td { padding: 0; vertical-align: middle; text-align: center; }
+      .corner { width: 144px; }
+      img.corner { width: 144px; height: 144px; object-fit: contain; }
+      img.edge-h { width: 100%; height: 56px; object-fit: fill; }
+      img.edge-v { width: 56px; height: 100%; object-fit: fill; }
+      .mid { vertical-align: top; text-align: left; padding: 8px 12px; background: #fff; }
+      h1 { margin: 0 0 8px; font-size: 32pt; color: #000; }
+      .date { margin: 0 0 12px; font-size: 28pt; font-weight: 700; color: #000; }
+      li { font-size: 24pt; line-height: 1.35; color: #000; }
     </style></head><body>
-    <div class="page">
-      <table><tr><td><img src="${base}/images/meats/winter.png" alt=""></td><td align="right"><img src="${base}/images/meats/winter.png" alt=""></td></tr></table>
-      <div class="sheet">
-        <h1>Today's Meats</h1>
-        <p class="date">Thursday, December 10, 2026</p>
-        <ul><li>Example Oxtail</li><li>Example Chicken</li><li><s>Example Ground Beef</s> Out</li><li>Example Fish</li></ul>
-        <p>While supplies last.</p>
-      </div>
-      <table><tr><td><img src="${base}/images/meats/winter.png" alt=""></td><td align="right"><img src="${base}/images/meats/winter.png" alt=""></td></tr></table>
-    </div></body></html>`, { waitUntil: "load" });
-  await docLook.screenshot({ path: path.join(artifacts, "meats_doc_letter.png"), fullPage: false });
+    ${[1, 2, 3, 4].map(() => `<section class="page"><table>
+      <tr><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td><td><img class="edge-h" src="${base}/images/meats/frame/winter-edge-h.png" alt=""></td><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td></tr>
+      <tr><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td><td class="mid"><h1>Today's Meats</h1><p class="date">Thursday, December 10, 2026</p><ul><li>Example Oxtail</li><li>Example Chicken</li><li><s>Example Ground Beef</s> Out</li><li>Example Fish</li></ul><p>While supplies last.</p></td><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td></tr>
+      <tr><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td><td><img class="edge-h" src="${base}/images/meats/frame/winter-edge-h.png" alt=""></td><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td></tr>
+    </table></section>`).join("")}
+    </body></html>`, { waitUntil: "load" });
+  await docLook.locator(".page").first().screenshot({ path: path.join(artifacts, "meats_doc_letter.png") });
   await docLook.close();
   await printPage.close();
 
