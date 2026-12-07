@@ -744,13 +744,39 @@ try {
   check((await donateLink.innerText()).startsWith("Donate"), "donate button says Donate");
   check((await donateLink.getAttribute("href")) === donateHref, "donate link is the church giving form");
   check((await donateLink.getAttribute("target")) === "_blank" && String(await donateLink.getAttribute("rel")).includes("noopener"), "donate opens in a new tab");
-  const donateHint = await home.page.evaluate(() => ({
-    shown: document.querySelector("#donate-slot .donate-hint").textContent,
-    config: window.PANTRY.donateHint,
-    size: parseFloat(getComputedStyle(document.querySelector("#donate-slot .donate-hint")).fontSize)
-  }));
+  const donateHint = await home.page.evaluate(() => {
+    function channel(value) {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+    }
+    function luminance(rgb) {
+      const parts = rgb.match(/\d+/g).map(Number);
+      return 0.2126 * channel(parts[0]) + 0.7152 * channel(parts[1]) + 0.0722 * channel(parts[2]);
+    }
+    const hint = document.querySelector("#donate-slot .donate-hint");
+    const style = getComputedStyle(hint);
+    let background = style.backgroundColor;
+    let node = hint;
+    while (node && (background === "rgba(0, 0, 0, 0)" || background === "transparent")) {
+      node = node.parentElement;
+      background = node ? getComputedStyle(node).backgroundColor : background;
+    }
+    const textLum = luminance(style.color);
+    const bgLum = luminance(background);
+    const lighter = Math.max(textLum, bgLum);
+    const darker = Math.min(textLum, bgLum);
+    return {
+      shown: hint.textContent,
+      config: window.PANTRY.donateHint,
+      size: parseFloat(style.fontSize),
+      color: style.color,
+      background: background,
+      contrast: (lighter + 0.05) / (darker + 0.05)
+    };
+  });
   check(donateHint.shown === donateHint.config && donateHint.shown.includes("Tap One-time to give just once."), "the donate note comes from the data file");
-  check(donateHint.size >= 14, "the donate note is at least 14 pixels");
+  check(Math.abs(donateHint.size - (15 - (2 * 96 / 72))) < 0.2, `the donate note is 2pt smaller (${donateHint.size.toFixed(2)}px)`);
+  check(donateHint.color === "rgb(29, 78, 216)" && donateHint.contrast >= 4.5, `the donate note is blue at ${donateHint.contrast.toFixed(2)}:1 on ${donateHint.background}`);
   check((await home.page.locator(".hero img").getAttribute("alt")).includes("vegetables and fruit"), "hero alt text");
   check((await home.page.locator(".gallery img").count()) === 5, "gallery has the other five photos");
   const lazy = await home.page.locator(".gallery img").evaluateAll((imgs) => imgs.every((img) => img.getAttribute("loading") === "lazy" && img.getAttribute("decoding") === "async" && img.alt.trim().length > 10));
