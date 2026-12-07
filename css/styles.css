@@ -42,6 +42,7 @@ body {
 
 main {
   flex: 1 0 auto;
+  background: var(--brand-wash);
 }
 
 img {
@@ -324,7 +325,7 @@ main .wrap:first-child {
 .income-chart th,
 .income-chart td {
   padding: 0.65rem 0.4rem;
-  border-bottom: 2px solid #d6d3d1;
+  border-bottom: 2px solid var(--card-line);
   text-align: left;
   vertical-align: top;
 }
@@ -547,11 +548,11 @@ a.button:hover {
 }
 
 .faq details {
-  border-top: 2px solid #d6d3d1;
+  border-top: 2px solid var(--card-line);
 }
 
 .faq details:last-child {
-  border-bottom: 2px solid #d6d3d1;
+  border-bottom: 2px solid var(--card-line);
 }
 
 .faq summary {
@@ -614,13 +615,38 @@ a.button:hover {
   display: block;
   width: 100%;
   height: auto;
+  border: 2px solid var(--card-line);
   border-radius: 12px;
   background: #e7e5e4;
+}
+
+main .wrap > section:not(#month-calendar):not(#dash),
+#signup-panel,
+#code-gate,
+#meats,
+main:has(#meats-list) .wrap {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem 1rem;
+  border: 2px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--brand-white);
+  color: var(--brand-black);
+}
+
+main .wrap > section:not(#month-calendar):not(#dash) > :first-child,
+#signup-panel > :first-child,
+#code-gate > :first-child,
+#meats > :first-child {
+  margin-top: 0;
 }
 
 .map-link {
   display: block;
   margin: 0.75rem 0 1.25rem;
+  padding: 0.75rem;
+  border: 2px solid var(--card-line);
+  border-radius: 12px;
+  background: var(--brand-white);
   color: var(--brand-purple);
   font-weight: 700;
   text-decoration: none;
@@ -630,9 +656,9 @@ a.button:hover {
   display: block;
   width: 100%;
   height: auto;
-  border: 2px solid #d6d3d1;
+  border: 2px solid var(--card-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--brand-white);
 }
 
 .map-open {

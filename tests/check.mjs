@@ -860,6 +860,9 @@ try {
   check(calendarContrast.number === "rgb(0, 0, 0)" && calendarContrast.numberVsCell >= 4.5, `calendar numbers are ${calendarContrast.numberVsCell.toFixed(2)}:1 on the day`);
   check(calendarContrast.cellVsPanel > 1, `calendar day is ${calendarContrast.cellVsPanel.toFixed(2)}:1 against the panel`);
   await home.page.locator("#month-calendar").screenshot({ path: path.join(artifacts, "calendar_390.png") });
+  await home.page.locator("#where-we-are").screenshot({ path: path.join(artifacts, "where_we_are_390.png") });
+  await home.page.locator("#getting-here").screenshot({ path: path.join(artifacts, "getting_here_390.png") });
+  await home.page.locator("#phone-block").screenshot({ path: path.join(artifacts, "phone_block_390.png") });
   await homeThroughDonate(390, "home_390.png");
   await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
   await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_390.png") });
@@ -1238,6 +1241,7 @@ try {
   await signup.page.locator("#dob").fill("");
   await signup.page.locator("#phone").click();
   await signup.page.setViewportSize({ width: 390, height: 844 });
+  await signup.page.locator("#signup-panel").screenshot({ path: path.join(artifacts, "signup_panel_390.png") });
   await signup.page.locator("#phone").scrollIntoViewIfNeeded();
   await signup.page.screenshot({ path: path.join(artifacts, "signup_phone_390.png"), fullPage: false });
   await signup.page.locator("#phone").press("Backspace");
@@ -1982,6 +1986,7 @@ try {
   check((await volunteer.locator("#leaders-tile").getAttribute("href")).includes("example-test"), "leaders open the sign-up sheet");
   await volunteer.screenshot({ path: path.join(artifacts, "volunteer_home_390.png"), fullPage: false });
   await volunteer.screenshot({ path: path.join(artifacts, "volunteer_390.png"), fullPage: false });
+  await volunteer.locator("#meats").screenshot({ path: path.join(artifacts, "volunteer_meats_card_390.png") });
   await volunteer.setViewportSize({ width: 1280, height: 800 });
   await volunteer.screenshot({ path: path.join(artifacts, "volunteer_1280.png"), fullPage: false });
   await volunteer.setViewportSize({ width: 390, height: 844 });
