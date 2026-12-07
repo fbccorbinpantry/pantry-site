@@ -238,15 +238,27 @@ function pantryPutImage(cell, blob, width, height) {
   image.setHeight(height);
 }
 
+function pantryRuleText() {
+  return typeof MEAT_RULE_TEXT === "string" && MEAT_RULE_TEXT ? MEAT_RULE_TEXT : "Pick 2 meats. Please choose 2 different ones.";
+}
+
+function pantrySheetLines(lines) {
+  var next = (lines || []).slice();
+  var rule = pantryRuleText();
+  if (next.indexOf(rule) === -1) next.splice(Math.min(2, next.length), 0, rule);
+  return next;
+}
+
 function pantryStyleLine(paragraph, line, index) {
   if (!paragraph) return;
   var size = 16;
   if (index === 0) size = 32;
   else if (index === 1) size = 28;
+  else if (line === pantryRuleText()) size = 26;
   else if (line === "While supplies last") size = 16;
   else if (line) size = 24;
   if (paragraph.setFontSize) paragraph.setFontSize(size);
-  if (paragraph.setBold && (index === 0 || index === 1)) paragraph.setBold(true);
+  if (paragraph.setBold && (index === 0 || index === 1 || line === pantryRuleText())) paragraph.setBold(true);
   if (paragraph.setForegroundColor) paragraph.setForegroundColor("#000000");
 }
 
@@ -270,7 +282,7 @@ function pantryAppendSheet(body, lines, season) {
   pantryPutImage(cell(1, 0), pantryFrameBlob(season, "edgeV"), edge, 360);
   pantryPutImage(cell(1, 2), pantryFrameBlob(season, "edgeV"), edge, 360);
   var middle = cell(1, 1);
-  lines.forEach(function (line, index) {
+  pantrySheetLines(lines).forEach(function (line, index) {
     var paragraph = null;
     if (index === 0 && middle.getChild) {
       try { paragraph = middle.getChild(0); } catch (error) { paragraph = null; }

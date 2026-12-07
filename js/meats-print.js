@@ -33,29 +33,29 @@
         d += "M" + bx.toFixed(1) + " " + by.toFixed(1) + "L" + (bx + Math.cos(a - 0.7) * bl).toFixed(1) + " " + (by + Math.sin(a - 0.7) * bl).toFixed(1);
       }
     }
-    return '<path d="' + d + '" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="#000"/>';
+    return '<path d="' + d + '" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#ddd"/>';
   }
 
   function picture(season) {
     if (season === "spring") {
-      return '<g fill="#333"><circle cx="100" cy="58" r="22"/><circle cx="138" cy="80" r="22"/><circle cx="138" cy="124" r="22"/><circle cx="100" cy="146" r="22"/><circle cx="62" cy="124" r="22"/><circle cx="62" cy="80" r="22"/></g><circle cx="100" cy="102" r="14" fill="#000"/>';
+      return '<g fill="#ddd"><circle cx="100" cy="58" r="22"/><circle cx="138" cy="80" r="22"/><circle cx="138" cy="124" r="22"/><circle cx="100" cy="146" r="22"/><circle cx="62" cy="124" r="22"/><circle cx="62" cy="80" r="22"/></g><circle cx="100" cy="102" r="14" fill="#bbb"/>';
     }
     if (season === "summer") {
-      return '<circle cx="100" cy="100" r="28" fill="#000"/>' + snowflake(100, 100, 78).replace('stroke-width="8"', 'stroke-width="6"');
+      return '<circle cx="100" cy="100" r="28" fill="#eee" stroke="#999" stroke-width="4"/>' + snowflake(100, 100, 78);
     }
     if (season === "easter") {
-      return '<ellipse cx="100" cy="108" rx="46" ry="62" fill="#777" stroke="#000" stroke-width="6"/><path d="M58 104h84M64 128h72" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>';
+      return '<ellipse cx="100" cy="108" rx="46" ry="62" fill="#eee" stroke="#999" stroke-width="4"/><path d="M58 104h84M64 128h72" fill="none" stroke="#aaa" stroke-width="4" stroke-linecap="round"/>';
     }
     if (season === "halloween") {
-      return '<ellipse cx="100" cy="112" rx="58" ry="48" fill="#333" stroke="#000" stroke-width="6"/><path d="M100 64v96M78 70v88M122 70v88" fill="none" stroke="#000" stroke-width="4"/><path d="M100 64c18-20 36-8 28-4" fill="none" stroke="#333" stroke-width="8" stroke-linecap="round"/>';
+      return '<ellipse cx="100" cy="112" rx="58" ry="48" fill="#ddd" stroke="#999" stroke-width="4"/><path d="M100 64v96M78 70v88M122 70v88" fill="none" stroke="#aaa" stroke-width="3"/><path d="M100 64c18-20 36-8 28-4" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round"/>';
     }
     if (season === "thanksgiving") {
-      return '<ellipse cx="100" cy="104" rx="34" ry="70" transform="rotate(28 100 104)" fill="#333"/><path d="M78 150L124 58" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>';
+      return '<ellipse cx="100" cy="104" rx="34" ry="70" transform="rotate(28 100 104)" fill="#ddd"/><path d="M78 150L124 58" fill="none" stroke="#999" stroke-width="4" stroke-linecap="round"/>';
     }
     return snowflake(100, 78, 70) +
-      '<g fill="#333"><ellipse cx="70" cy="150" rx="36" ry="14" transform="rotate(-40 70 150)"/><ellipse cx="130" cy="150" rx="36" ry="14" transform="rotate(40 130 150)"/><ellipse cx="100" cy="136" rx="32" ry="12"/></g>' +
-      '<g fill="#000"><circle cx="100" cy="156" r="8"/><circle cx="84" cy="166" r="6"/><circle cx="116" cy="166" r="6"/></g>';
+      '<g fill="#ddd"><ellipse cx="70" cy="150" rx="36" ry="14" transform="rotate(-40 70 150)"/><ellipse cx="130" cy="150" rx="36" ry="14" transform="rotate(40 130 150)"/><ellipse cx="100" cy="136" rx="32" ry="12"/></g>' +
+      '<g fill="#bbb"><circle cx="100" cy="156" r="8"/><circle cx="84" cy="166" r="6"/><circle cx="116" cy="166" r="6"/></g>';
   }
 
   function mark(season, size, corner) {
@@ -82,9 +82,11 @@
 
   function copyHtml(season, index) {
     var dateId = index === 0 ? ' id="print-date"' : "";
+    var ruleId = index === 0 ? ' id="print-rule"' : "";
     var listId = index === 0 ? ' id="print-list"' : "";
     return '<section class="print-copy" data-season="' + season + '">' + frameHtml(season) +
       '<div class="print-body"><h1>Today\'s Meats</h1><p class="print-date"' + dateId + '></p>' +
+      '<p class="print-rule"' + ruleId + '></p>' +
       '<ul class="meats-list"' + listId + '></ul><p class="print-note">While supplies last.</p></div></section>';
   }
 
@@ -115,7 +117,10 @@
     for (var n = 0; n < copies; n++) html += copyHtml(season, n);
     host.innerHTML = html;
     var dates = host.querySelectorAll(".print-date");
+    var rule = window.MEAT_RULE_TEXT || "Pick 2 meats. Please choose 2 different ones.";
     for (var d = 0; d < dates.length; d++) dates[d].textContent = data.dateLabel || "";
+    var rules = host.querySelectorAll(".print-rule");
+    for (var r = 0; r < rules.length; r++) rules[r].textContent = rule;
     var lists = host.querySelectorAll(".meats-list");
     for (var i = 0; i < lists.length; i++) fillList(lists[i], data.items);
     var doc = document.getElementById("print-doc");

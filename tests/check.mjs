@@ -2057,7 +2057,7 @@ try {
   const corners = await printPage.locator(".print-copy").first().locator("[data-corner]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-corner")));
   check(JSON.stringify(corners) === JSON.stringify(["tl", "tr", "bl", "br"]), "decorations sit in all four corners");
   const ringWidth = await printPage.locator(".print-ring").first().evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
-  check(ringWidth >= 10, "a thick border wraps the meat sheet");
+  check(ringWidth >= 6 && ringWidth <= 10, "a medium double border wraps the meat sheet");
   const cornerSize = await printPage.locator("[data-corner='tl']").first().evaluate((el) => el.getBoundingClientRect().width);
   check(cornerSize >= 120, "corner art is at least 1.25 inches");
   const ink = await printPage.evaluate(() => {
@@ -2084,6 +2084,19 @@ try {
     return bad;
   });
   check(ink.length === 0, ink.length ? "print art has color: " + ink.join(", ") : "print art is grayscale");
+  const heavy = await printPage.locator(".print-frame svg [stroke], .print-frame svg [fill], .print-ring, .print-ring-inner").evaluateAll((nodes) => nodes.filter((node) => {
+    const stroke = node.getAttribute && node.getAttribute("stroke");
+    const fill = node.getAttribute && node.getAttribute("fill");
+    const border = node.classList && (node.classList.contains("print-ring") || node.classList.contains("print-ring-inner"))
+      ? getComputedStyle(node).borderTopColor
+      : "";
+    return stroke === "#000" || fill === "#000" || border === "rgb(0, 0, 0)";
+  }).length);
+  check(heavy === 0, "the frame is lighter than the black text");
+  const ruleText = "Pick 2 meats. Please choose 2 different ones.";
+  check((await printPage.locator(".print-rule").allInnerTexts()).every((text) => text === ruleText) && (await printPage.locator(".print-rule").count()) === 4, "the meat rule is on every print page");
+  const ruleSize = await printPage.locator("#print-rule").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  check(ruleSize >= 26, "the meat rule is large");
   await printPage.screenshot({ path: path.join(artifacts, "meats_print_390.png"), fullPage: false });
   await printPage.emulateMedia({ media: "print" });
   await printPage.setViewportSize({ width: 816, height: 1056 });
@@ -2092,6 +2105,8 @@ try {
       const box = copy.getBoundingClientRect();
       const date = copy.querySelector(".print-date");
       const dateBox = date.getBoundingClientRect();
+      const rule = copy.querySelector(".print-rule");
+      const ruleBox = rule.getBoundingClientRect();
       const list = copy.querySelector(".meats-list").getBoundingClientRect();
       const ring = copy.querySelector(".print-ring").getBoundingClientRect();
       const style = getComputedStyle(copy);
@@ -2102,7 +2117,8 @@ try {
         date: date.textContent,
         dateOverflow: date.scrollWidth - date.clientWidth,
         dateInside: dateBox.left >= box.left + 4 && dateBox.right <= box.right - 4 && dateBox.bottom <= box.bottom && dateBox.top >= box.top,
-        dateBeforeList: dateBox.bottom <= list.top + 2,
+        dateBeforeList: dateBox.bottom <= ruleBox.top + 2 && ruleBox.bottom <= list.top + 2,
+        rule: rule.textContent,
         ringInside: ring.left >= box.left && ring.right <= box.right && ring.top >= box.top && ring.bottom <= box.bottom,
         corners: copy.querySelectorAll("[data-corner]").length
       };
@@ -2110,7 +2126,7 @@ try {
   });
   check(letter.length === 4 && letter.every((page) => page.display !== "none" && page.corners === 4), "print emulation shows four decorated pages");
   check(letter[0].breakAfter === "page" && letter[3].breakAfter === "auto", "page breaks sit between the copies and not after the last one");
-  check(letter.every((page) => page.height > 900 && page.height < 1100 && page.date === "Thursday, December 10, 2026" && page.dateOverflow < 2 && page.dateInside && page.dateBeforeList && page.ringInside), "each copy is one letter page and the full date fits");
+  check(letter.every((page) => page.height > 900 && page.height < 1100 && page.date === "Thursday, December 10, 2026" && page.rule === "Pick 2 meats. Please choose 2 different ones." && page.dateOverflow < 2 && page.dateInside && page.dateBeforeList && page.ringInside), "each copy is one letter page and the full date and rule fit");
   await printPage.locator(".print-copy").first().screenshot({ path: path.join(artifacts, "meats_print_letter.png") });
   await printPage.locator("#print-copies").screenshot({ path: path.join(artifacts, "meats_print_letter_4.png") });
   await printPage.waitForFunction(() => window.__printed === true);
@@ -2129,12 +2145,13 @@ try {
       img.edge-v { width: 56px; height: 100%; object-fit: fill; }
       .mid { vertical-align: top; text-align: left; padding: 8px 12px; background: #fff; }
       h1 { margin: 0 0 8px; font-size: 32pt; color: #000; }
-      .date { margin: 0 0 12px; font-size: 28pt; font-weight: 700; color: #000; }
+      .date { margin: 0 0 8px; font-size: 28pt; font-weight: 700; color: #000; }
+      .rule { margin: 0 0 12px; font-size: 26pt; font-weight: 700; color: #000; }
       li { font-size: 24pt; line-height: 1.35; color: #000; }
     </style></head><body>
     ${[1, 2, 3, 4].map(() => `<section class="page"><table>
       <tr><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td><td><img class="edge-h" src="${base}/images/meats/frame/winter-edge-h.png" alt=""></td><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td></tr>
-      <tr><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td><td class="mid"><h1>Today's Meats</h1><p class="date">Thursday, December 10, 2026</p><ul><li>Example Oxtail</li><li>Example Chicken</li><li><s>Example Ground Beef</s> Out</li><li>Example Fish</li></ul><p>While supplies last.</p></td><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td></tr>
+      <tr><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td><td class="mid"><h1>Today's Meats</h1><p class="date">Thursday, December 10, 2026</p><p class="rule">Pick 2 meats. Please choose 2 different ones.</p><ul><li>Example Oxtail</li><li>Example Chicken</li><li><s>Example Ground Beef</s> Out</li><li>Example Fish</li></ul><p>While supplies last.</p></td><td><img class="edge-v" src="${base}/images/meats/frame/winter-edge-v.png" alt=""></td></tr>
       <tr><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td><td><img class="edge-h" src="${base}/images/meats/frame/winter-edge-h.png" alt=""></td><td class="corner"><img class="corner" src="${base}/images/meats/frame/winter-corner.png" alt=""></td></tr>
     </table></section>`).join("")}
     </body></html>`, { waitUntil: "load" });

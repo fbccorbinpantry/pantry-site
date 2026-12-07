@@ -11,11 +11,12 @@ writeFrame();
 const frame = readFileSync(new URL("./frame.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const config = readFileSync(new URL("../js/config.js", import.meta.url), "utf8");
 const copies = Number((config.match(/var MEAT_SHEET_COPIES = (\d+)/) || [])[1]);
-if (!(copies >= 1)) {
-  console.error("MEAT_SHEET_COPIES is missing from js/config.js");
+const rule = (config.match(/var MEAT_RULE_TEXT = "([^"]*)";/) || [])[1];
+if (!(copies >= 1) || !rule) {
+  console.error("MEAT_SHEET_COPIES or MEAT_RULE_TEXT is missing from js/config.js");
   process.exit(1);
 }
-const gas = "var MEAT_SHEET_COPIES = " + copies + ";\n" + readFileSync(new URL("./gas.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+const gas = "var MEAT_SHEET_COPIES = " + copies + ";\nvar MEAT_RULE_TEXT = " + JSON.stringify(rule) + ";\n" + readFileSync(new URL("./gas.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const text = logic + "\n" + request + "\n" + art + "\n" + frame + "\n" + gas;
 if (/[^\n\r\t\x20-\x7E]/.test(text)) {
   console.error("Code.gs must be plain ASCII");

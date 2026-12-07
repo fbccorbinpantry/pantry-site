@@ -1490,19 +1490,19 @@ a.button {
 .print-ring-inner {
   position: absolute;
   border-style: solid;
-  border-color: #000;
+  border-color: #aaa;
   pointer-events: none;
 }
 
 .print-ring {
   inset: 8px;
-  border-width: 14px;
+  border-width: 8px;
 }
 
 .print-ring-inner {
-  inset: 28px;
-  border-color: #333;
-  border-width: 6px;
+  inset: 22px;
+  border-color: #bbb;
+  border-width: 3px;
 }
 
 .print-corner,
@@ -1573,9 +1573,18 @@ a.button {
   color: #000;
 }
 
+.print-copy .print-rule,
+#print-rule {
+  margin: 0 0 0.45rem;
+  font-size: 26pt;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #000;
+}
+
 .print-copy .meats-list {
   font-size: 24pt;
-  line-height: 1.35;
+  line-height: 1.3;
   color: #000;
 }
 

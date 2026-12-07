@@ -2,9 +2,10 @@
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const BLACK = [0, 0, 0, 255];
-const MID = [51, 51, 51, 255];
-const SOFT = [119, 119, 119, 255];
+const STROKE = [153, 153, 153, 255];
+const STROKE2 = [187, 187, 187, 255];
+const FILL = [221, 221, 221, 255];
+const FILL2 = [238, 238, 238, 255];
 
 function crc32(buf) {
   let c = ~0;
@@ -108,11 +109,11 @@ function snowflake(c, cx, cy, len, weight, color) {
       const bx = cx + Math.cos(a) * len * t;
       const by = cy + Math.sin(a) * len * t;
       const bl = len * 0.28;
-      line(c, bx, by, bx + Math.cos(a + 0.7) * bl, by + Math.sin(a + 0.7) * bl, weight * 0.65, color);
-      line(c, bx, by, bx + Math.cos(a - 0.7) * bl, by + Math.sin(a - 0.7) * bl, weight * 0.65, color);
+      line(c, bx, by, bx + Math.cos(a + 0.7) * bl, by + Math.sin(a + 0.7) * bl, Math.max(2, weight * 0.7), color);
+      line(c, bx, by, bx + Math.cos(a - 0.7) * bl, by + Math.sin(a - 0.7) * bl, Math.max(2, weight * 0.7), color);
     });
   }
-  fillCircle(c, cx, cy, weight, color);
+  fillCircle(c, cx, cy, weight * 0.7, FILL);
 }
 
 function holly(c, cx, cy, scale, leaf, berry) {
@@ -127,42 +128,42 @@ function holly(c, cx, cy, scale, leaf, berry) {
 function flower(c, cx, cy, scale) {
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI / 3) * i;
-    fillCircle(c, cx + Math.cos(a) * 18 * scale, cy + Math.sin(a) * 18 * scale, 12 * scale, MID);
+    fillCircle(c, cx + Math.cos(a) * 18 * scale, cy + Math.sin(a) * 18 * scale, 12 * scale, FILL);
   }
-  fillCircle(c, cx, cy, 8 * scale, BLACK);
+  fillCircle(c, cx, cy, 8 * scale, STROKE2);
 }
 
 function sun(c, cx, cy, scale) {
-  fillCircle(c, cx, cy, 16 * scale, BLACK);
+  fillCircle(c, cx, cy, 16 * scale, FILL2);
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI / 6) * i;
-    line(c, cx + Math.cos(a) * 22 * scale, cy + Math.sin(a) * 22 * scale, cx + Math.cos(a) * 40 * scale, cy + Math.sin(a) * 40 * scale, 6 * scale, MID);
+    line(c, cx + Math.cos(a) * 22 * scale, cy + Math.sin(a) * 22 * scale, cx + Math.cos(a) * 40 * scale, cy + Math.sin(a) * 40 * scale, 3 * scale, STROKE);
   }
 }
 
 function egg(c, cx, cy, scale) {
-  fillEllipse(c, cx, cy + 4 * scale, 28 * scale, 40 * scale, 0, SOFT);
-  line(c, cx - 26 * scale, cy, cx + 26 * scale, cy, 6 * scale, BLACK);
-  line(c, cx - 22 * scale, cy + 14 * scale, cx + 22 * scale, cy + 14 * scale, 4 * scale, BLACK);
+  fillEllipse(c, cx, cy + 4 * scale, 28 * scale, 40 * scale, 0, FILL2);
+  line(c, cx - 26 * scale, cy, cx + 26 * scale, cy, 3 * scale, STROKE);
+  line(c, cx - 22 * scale, cy + 14 * scale, cx + 22 * scale, cy + 14 * scale, 2.5 * scale, STROKE2);
 }
 
 function pumpkin(c, cx, cy, scale) {
-  fillEllipse(c, cx, cy + 6 * scale, 36 * scale, 30 * scale, 0, MID);
-  line(c, cx, cy - 24 * scale, cx, cy + 34 * scale, 4 * scale, BLACK);
-  line(c, cx - 14 * scale, cy - 20 * scale, cx - 14 * scale, cy + 32 * scale, 3 * scale, BLACK);
-  line(c, cx + 14 * scale, cy - 20 * scale, cx + 14 * scale, cy + 32 * scale, 3 * scale, BLACK);
-  line(c, cx, cy - 24 * scale, cx + 16 * scale, cy - 36 * scale, 5 * scale, MID);
+  fillEllipse(c, cx, cy + 6 * scale, 36 * scale, 30 * scale, 0, FILL);
+  line(c, cx, cy - 24 * scale, cx, cy + 34 * scale, 3 * scale, STROKE);
+  line(c, cx - 14 * scale, cy - 20 * scale, cx - 14 * scale, cy + 32 * scale, 2.5 * scale, STROKE2);
+  line(c, cx + 14 * scale, cy - 20 * scale, cx + 14 * scale, cy + 32 * scale, 2.5 * scale, STROKE2);
+  line(c, cx, cy - 24 * scale, cx + 16 * scale, cy - 36 * scale, 3 * scale, STROKE);
 }
 
 function leaf(c, cx, cy, scale) {
-  fillEllipse(c, cx, cy, 18 * scale, 40 * scale, 0.4, MID);
-  line(c, cx - 10 * scale, cy + 24 * scale, cx + 16 * scale, cy - 28 * scale, 4 * scale, BLACK);
+  fillEllipse(c, cx, cy, 18 * scale, 40 * scale, 0.4, FILL);
+  line(c, cx - 10 * scale, cy + 24 * scale, cx + 16 * scale, cy - 28 * scale, 3 * scale, STROKE);
 }
 
 function motif(c, season, cx, cy, scale) {
   if (season === "winter") {
-    snowflake(c, cx, cy - 8 * scale, 34 * scale, 7 * scale, BLACK);
-    holly(c, cx, cy + 28 * scale, scale, MID, BLACK);
+    snowflake(c, cx, cy - 8 * scale, 34 * scale, 4 * scale, STROKE);
+    holly(c, cx, cy + 28 * scale, scale, FILL, STROKE);
   } else if (season === "spring") flower(c, cx, cy, scale);
   else if (season === "summer") sun(c, cx, cy, scale);
   else if (season === "easter") egg(c, cx, cy, scale);
@@ -173,13 +174,13 @@ function motif(c, season, cx, cy, scale) {
 function rules(c, horizontal) {
   if (horizontal) {
     for (let x = 0; x < c.w; x++) {
-      for (let t = 0; t < 14; t++) plot(c, x, 18 + t, BLACK);
-      for (let t = 0; t < 6; t++) plot(c, x, 40 + t, MID);
+      for (let t = 0; t < 6; t++) plot(c, x, 22 + t, STROKE);
+      for (let t = 0; t < 3; t++) plot(c, x, 34 + t, STROKE2);
     }
   } else {
     for (let y = 0; y < c.h; y++) {
-      for (let t = 0; t < 14; t++) plot(c, 18 + t, y, BLACK);
-      for (let t = 0; t < 6; t++) plot(c, 40 + t, y, MID);
+      for (let t = 0; t < 6; t++) plot(c, 22 + t, y, STROKE);
+      for (let t = 0; t < 3; t++) plot(c, 34 + t, y, STROKE2);
     }
   }
 }

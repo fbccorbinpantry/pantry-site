@@ -87,15 +87,17 @@ function pngGray(b64) {
   const raw = inflateSync(Buffer.concat(idat));
   let colored = 0;
   let dark = 0;
+  let mid = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = y * (width * 4 + 1) + 1 + x * 4;
       if (!raw[i + 3]) continue;
       if (raw[i] !== raw[i + 1] || raw[i + 1] !== raw[i + 2]) colored += 1;
-      if (raw[i + 3] > 200 && raw[i] < 40) dark += 1;
+      if (raw[i + 3] > 200 && raw[i] < 80) dark += 1;
+      if (raw[i + 3] > 200 && raw[i] >= 120 && raw[i] <= 200) mid += 1;
     }
   }
-  return { colored, dark };
+  return { colored, dark, mid };
 }
 
 const frameStart = src.indexOf("var PANTRY_FRAME = ");
@@ -103,14 +105,16 @@ const frameEnd = src.indexOf(";\n", frameStart);
 const frame = JSON.parse(src.slice(frameStart + "var PANTRY_FRAME = ".length, frameEnd));
 let frameColor = 0;
 let frameDark = 0;
+let frameMid = 0;
 Object.keys(frame).forEach((season) => {
   ["corner", "edgeH", "edgeV"].forEach((part) => {
     const pixels = pngGray(frame[season][part]);
     frameColor += pixels.colored;
-    if (part === "corner") frameDark += pixels.dark;
+    frameDark += pixels.dark;
+    frameMid += pixels.mid;
   });
 });
-check(frameColor === 0 && frameDark > 100, "Doc frame art is grayscale and has solid black");
+check(frameColor === 0 && frameDark === 0 && frameMid > 100, "Doc frame art is grayscale and stays lighter than the text");
 
 const art = JSON.parse(src.match(/var PANTRY_ART = (\{.*?\});/)[1]);
 ["easter", "halloween", "thanksgiving", "winter", "spring", "summer"].forEach((name) => {
@@ -239,6 +243,7 @@ const sandbox = {
   docBorders: [],
   pageBreaks: 0,
   fontSizes: [],
+  docLines: [],
   fontColors: [],
   imageWidths: [],
   DocumentApp: {
@@ -254,13 +259,16 @@ const sandbox = {
           setBorderColor() {},
           getCell: () => ({
             getChild: () => null,
-            appendParagraph: () => ({
-              setHeading() {},
-              setText() {},
-              setFontSize(size) { sandbox.fontSizes.push(size); },
-              setBold() {},
-              setForegroundColor(color) { sandbox.fontColors.push(color); }
-            }),
+            appendParagraph(text) {
+              sandbox.docLines.push(String(text));
+              return {
+                setHeading() {},
+                setText(value) { sandbox.docLines.push(String(value)); },
+                setFontSize(size) { sandbox.fontSizes.push(size); },
+                setBold() {},
+                setForegroundColor(color) { sandbox.fontColors.push(color); }
+              };
+            },
             appendImage: (blob) => {
               images.push(blob);
               const image = {
@@ -434,7 +442,8 @@ check(files.doc1.name === "Today's Meats - Thu Dec 3, 2026", "the meats doc is n
 check(images.length === 32 && images.every((blob) => blob.bytes[0] === 137 && blob.bytes[1] === 80), "four Doc pages each have eight frame pictures");
 check(sandbox.pageBreaks === 3, "the Doc puts a page break between the four sheets");
 check(sandbox.imageWidths.some((width) => width >= 90), "Doc corner art is at least 1.25 inches");
-check(sandbox.fontSizes.indexOf(28) !== -1 && sandbox.fontSizes.indexOf(24) !== -1, "the Doc date is 28pt and the items are 24pt");
+check(sandbox.fontSizes.indexOf(28) !== -1 && sandbox.fontSizes.indexOf(26) !== -1 && sandbox.fontSizes.indexOf(24) !== -1, "the Doc date is 28pt, the rule is 26pt, and the items are 24pt");
+check(sandbox.docLines.filter((line) => line === "Pick 2 meats. Please choose 2 different ones.").length === 4, "the meat rule is on every Doc page");
 check(sandbox.fontColors.every((color) => color === "#000000"), "Doc text is black");
 const printedAgain = post({ action: "meats_done", meats: "Oxtail" });
 check(printedAgain && printedAgain.docUrl === printed.docUrl && sandbox.docCreates === 1, "Done again overwrites today's Doc");
