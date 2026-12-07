@@ -67,7 +67,7 @@ Tab **History**, row 1 headers: `date` then `name` then `out`
 
 ## 3. Folder for the print page
 
-Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title includes the date, like **Today's Meats - Thu Dec 10, 2026**. The page and the Doc show the full date large at the top, like **Thursday, December 10, 2026**. The list and the line "While supplies last." stay. Light gray line art sits in the header only.
+Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title includes the date, like **Today's Meats - Thu Dec 10, 2026**. The page and the Doc show the full date large at the top, like **Thursday, December 10, 2026**. The list and the line "While supplies last." stay. Seasonal line art sits in all four corners, with a plain border around the page. December uses the winter art. The words stay on white.
 
 ## 4. Script properties
 

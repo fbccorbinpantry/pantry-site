@@ -12,12 +12,13 @@
     <p id="print-locked" class="no-print">Sign in on the volunteer page first. <a class="stack-link" href="/volunteer">Volunteers</a></p>
     <p class="no-print"><a class="stack-link" href="/volunteer">Back to volunteers</a></p>
     <article id="print-sheet" class="print-sheet" hidden>
-      <img id="art-left" class="print-art" alt="" width="48" height="48">
-      <img id="art-right" class="print-art" alt="" width="48" height="48">
-      <h1>Today's Meats</h1>
-      <p id="print-date"></p>
-      <ul id="print-list" class="meats-list"></ul>
-      <p>While supplies last.</p>
+      <div id="print-frame" class="print-frame" aria-hidden="true"></div>
+      <div class="print-body">
+        <h1>Today's Meats</h1>
+        <p id="print-date"></p>
+        <ul id="print-list" class="meats-list"></ul>
+        <p class="print-note">While supplies last.</p>
+      </div>
       <p class="no-print"><button type="button" class="button" id="print-now">Print two copies</button></p>
       <p id="print-doc" class="no-print" hidden></p>
     </article>

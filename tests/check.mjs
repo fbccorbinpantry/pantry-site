@@ -419,7 +419,12 @@ async function arm(page, mode) {
             ok: true,
             season: "winter",
             dateLabel: "Thursday, December 10, 2026",
-            items: [{ name: "Example Oxtail", out: false }],
+            items: [
+              { name: "Example Oxtail", out: false },
+              { name: "Example Chicken", out: false },
+              { name: "Example Ground Beef", out: true },
+              { name: "Example Fish", out: false }
+            ],
             docUrl: "https://docs.google.com/document/d/example-test"
           };
         }
@@ -2046,9 +2051,56 @@ try {
   const dateSize = await printPage.locator("#print-date").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   check(dateSize >= 28, "the meat sheet date is large");
   check((await printPage.locator("#print-list").innerText()).includes("Example Oxtail"), "the print page lists today's meats");
-  check((await printPage.locator("#art-left").getAttribute("src")).includes("/images/meats/winter.png"), "the print page uses the seasonal art");
-  await printPage.waitForFunction(() => window.__printed === true);
+  check((await printPage.locator("#print-sheet").getAttribute("data-season")) === "winter", "December uses the winter decoration");
+  const corners = await printPage.locator("[data-corner]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-corner")));
+  check(JSON.stringify(corners) === JSON.stringify(["tl", "tr", "bl", "br"]), "decorations sit in all four corners");
+  const ringWidth = await printPage.locator(".print-ring").evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
+  check(ringWidth >= 8, "a border wraps the meat sheet");
   await printPage.screenshot({ path: path.join(artifacts, "meats_print_390.png"), fullPage: false });
+  await printPage.emulateMedia({ media: "print" });
+  await printPage.setViewportSize({ width: 816, height: 1056 });
+  const letter = await printPage.evaluate(() => {
+    const sheet = document.getElementById("print-sheet");
+    const body = sheet.querySelector(".print-body").getBoundingClientRect();
+    const ring = sheet.querySelector(".print-ring").getBoundingClientRect();
+    const date = document.getElementById("print-date").getBoundingClientRect();
+    const list = document.getElementById("print-list").getBoundingClientRect();
+    return {
+      height: document.documentElement.scrollHeight,
+      inside: body.top >= ring.top && body.bottom <= ring.bottom && body.left >= ring.left && body.right <= ring.right,
+      dateAboveList: date.bottom <= list.top + 2,
+      white: getComputedStyle(sheet.querySelector(".print-body")).backgroundColor
+    };
+  });
+  check(letter.height <= 1056 && letter.inside && letter.dateAboveList, "the December sheet fits on one letter page");
+  check(letter.white === "rgb(255, 255, 255)", "the meat list stays on white");
+  await printPage.screenshot({ path: path.join(artifacts, "meats_print_letter.png"), fullPage: false });
+  await printPage.waitForFunction(() => window.__printed === true);
+  const docLook = await context.newPage();
+  await docLook.setViewportSize({ width: 816, height: 1056 });
+  await docLook.setContent(`<!DOCTYPE html>
+    <html><head><meta charset="utf-8"><style>
+      body { margin: 0; background: #fff; color: #1c1917; font-family: system-ui, sans-serif; }
+      .page { box-sizing: border-box; width: 816px; height: 1056px; padding: 36px 48px; }
+      table { width: 100%; border-collapse: collapse; }
+      img { width: 64px; height: 64px; }
+      .sheet { border: 6px solid #444; min-height: 760px; padding: 28px 32px; background: #fff; }
+      h1 { margin: 0 0 8px; font-size: 32px; }
+      .date { margin: 0 0 16px; font-size: 28px; font-weight: 700; }
+      li { font-size: 22px; line-height: 1.5; }
+    </style></head><body>
+    <div class="page">
+      <table><tr><td><img src="${base}/images/meats/winter.png" alt=""></td><td align="right"><img src="${base}/images/meats/winter.png" alt=""></td></tr></table>
+      <div class="sheet">
+        <h1>Today's Meats</h1>
+        <p class="date">Thursday, December 10, 2026</p>
+        <ul><li>Example Oxtail</li><li>Example Chicken</li><li><s>Example Ground Beef</s> Out</li><li>Example Fish</li></ul>
+        <p>While supplies last.</p>
+      </div>
+      <table><tr><td><img src="${base}/images/meats/winter.png" alt=""></td><td align="right"><img src="${base}/images/meats/winter.png" alt=""></td></tr></table>
+    </div></body></html>`, { waitUntil: "load" });
+  await docLook.screenshot({ path: path.join(artifacts, "meats_doc_letter.png"), fullPage: false });
+  await docLook.close();
   await printPage.close();
 
   const reviewPage = await context.newPage();

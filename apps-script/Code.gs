@@ -1218,20 +1218,60 @@ function pantryArtBlob(season) {
   return Utilities.newBlob(Utilities.base64Decode(data), "image/png", "corner.png");
 }
 
+function pantryPlaceCorner(cell, season, alignRight) {
+  var image = cell.appendImage(pantryArtBlob(season));
+  image.setWidth(64);
+  image.setHeight(64);
+  if (!alignRight || !image.getParent) return;
+  try {
+    var parent = image.getParent();
+    if (parent && parent.setAlignment && DocumentApp.HorizontalAlignment) {
+      parent.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    }
+  } catch (error) { /* the corner still shows */ }
+}
+
+function pantryCornerRow(section, season) {
+  var table = section.appendTable([["", ""]]);
+  table.setBorderWidth(0);
+  pantryPlaceCorner(table.getCell(0, 0), season, false);
+  pantryPlaceCorner(table.getCell(0, 1), season, true);
+}
+
 function pantryFillDoc(doc, lines, season) {
   var body = doc.getBody();
   body.clear();
+  try {
+    body.setPageWidth(612);
+    body.setPageHeight(792);
+    body.setMarginTop(36);
+    body.setMarginBottom(36);
+    body.setMarginLeft(48);
+    body.setMarginRight(48);
+  } catch (error) { /* older docs keep their page setup */ }
+  var frame = body.appendTable([[""]]);
+  frame.setBorderWidth(6);
+  if (frame.setBorderColor) frame.setBorderColor("#444444");
+  var cell = frame.getCell(0, 0);
   lines.forEach(function (line, index) {
-    var paragraph = body.appendParagraph(line);
-    if (index === 0) paragraph.setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    var paragraph = null;
+    if (index === 0 && cell.getChild) {
+      try { paragraph = cell.getChild(0); } catch (error) { paragraph = null; }
+    }
+    if (paragraph && paragraph.setText) paragraph.setText(line);
+    else paragraph = cell.appendParagraph ? cell.appendParagraph(line) : body.appendParagraph(line);
+    if (index === 0 && paragraph && paragraph.setHeading) paragraph.setHeading(DocumentApp.ParagraphHeading.HEADING1);
   });
   var header = doc.getHeader();
   if (!header) header = doc.addHeader();
   else if (header.clear) header.clear();
-  var table = header.appendTable([["", ""]]);
-  table.getCell(0, 0).appendImage(pantryArtBlob(season)).setWidth(36).setHeight(36);
-  table.getCell(0, 1).appendImage(pantryArtBlob(season)).setWidth(36).setHeight(36);
-  table.setBorderWidth(0);
+  pantryCornerRow(header, season);
+  var footer = doc.getFooter ? doc.getFooter() : null;
+  if (!footer && doc.addFooter) footer = doc.addFooter();
+  if (footer) {
+    if (footer.clear) footer.clear();
+    pantryCornerRow(footer, season);
+  }
   doc.saveAndClose();
 }
 

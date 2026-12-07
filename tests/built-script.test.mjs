@@ -190,28 +190,51 @@ const sandbox = {
   SpreadsheetApp: { openById: (id) => bookApi(books[id]) },
   DriveApp: { getFolderById: driveFolder, getFileById: (id) => files[id] ? driveFile(id) : null },
   docCreates: 0,
+  docBorders: [],
   DocumentApp: {
     ParagraphHeading: { HEADING1: "h1" },
+    HorizontalAlignment: { RIGHT: "right" },
     _doc: null,
     create(name) {
       sandbox.docCreates += 1;
       if (files.doc1 && name) files.doc1.name = name;
+      function cornerTable() {
+        return {
+          setBorderWidth(width) { if (width) sandbox.docBorders.push(width); },
+          setBorderColor() {},
+          getCell: () => ({
+            getChild: () => null,
+            appendParagraph: () => ({ setHeading() {}, setText() {} }),
+            appendImage: (blob) => {
+              images.push(blob);
+              return { setWidth() { return this; }, setHeight() { return this; } };
+            }
+          })
+        };
+      }
+      function section() {
+        return { clear() {}, appendTable: cornerTable };
+      }
       const doc = {
         header: null,
+        footer: null,
         getId: () => "doc1",
         getUrl: () => "https://docs.google.com/document/d/example-test",
-        getBody: () => ({ clear() {}, appendParagraph: () => ({ setHeading() {} }) }),
+        getBody: () => ({
+          clear() {},
+          appendParagraph: () => ({ setHeading() {}, setText() {} }),
+          appendTable: cornerTable,
+          setPageWidth() {},
+          setPageHeight() {},
+          setMarginTop() {},
+          setMarginBottom() {},
+          setMarginLeft() {},
+          setMarginRight() {}
+        }),
         getHeader() { return this.header; },
-        addHeader() {
-          this.header = {
-            clear() {},
-            appendTable: () => ({
-              getCell: () => ({ appendImage: (blob) => { images.push(blob); return { setWidth() { return this; }, setHeight() { return this; } }; } }),
-              setBorderWidth() {}
-            })
-          };
-          return this.header;
-        },
+        addHeader() { this.header = section(); return this.header; },
+        getFooter() { return this.footer; },
+        addFooter() { this.footer = section(); return this.footer; },
         saveAndClose() {}
       };
       this._doc = doc;
@@ -347,7 +370,8 @@ check(contactLog.indexOf("add contact") !== -1 && contactLog.indexOf("Example Te
 const printed = post({ action: "meats_done", meats: "Oxtail" });
 check(printed && printed.docUrl === "https://docs.google.com/document/d/example-test", "Done returns the Doc link");
 check(files.doc1.name === "Today's Meats - Thu Dec 3, 2026", "the meats doc is named with the date");
-check(images.length === 2 && images[0].bytes[0] === 137 && images[0].bytes[1] === 80, "the Doc art is a real PNG");
+check(images.length === 4 && images.every((blob) => blob.bytes[0] === 137 && blob.bytes[1] === 80), "the Doc has seasonal art in four corners");
+check(sandbox.docBorders.indexOf(6) !== -1, "the Doc text sits inside a border");
 const printedAgain = post({ action: "meats_done", meats: "Oxtail" });
 check(printedAgain && printedAgain.docUrl === printed.docUrl && sandbox.docCreates === 1, "Done again overwrites today's Doc");
 

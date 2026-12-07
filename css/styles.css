@@ -1462,8 +1462,86 @@ a.button {
 
 .print-sheet {
   position: relative;
-  min-height: 12rem;
-  padding: 4rem 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+  background: #fff;
+  color: #1c1917;
+}
+
+.print-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.print-ring,
+.print-ring-inner {
+  position: absolute;
+  border-style: solid;
+  border-color: #3f3f46;
+  pointer-events: none;
+}
+
+.print-ring {
+  inset: 10px;
+  border-width: 10px;
+}
+
+.print-ring-inner {
+  inset: 26px;
+  border-width: 3px;
+}
+
+.print-corner,
+.print-mark {
+  display: block;
+  color: #3f3f46;
+}
+
+.print-corner {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  background: #fff;
+}
+
+.print-corner-tl { top: 4px; left: 4px; }
+.print-corner-tr { top: 4px; right: 4px; }
+.print-corner-bl { bottom: 4px; left: 4px; }
+.print-corner-br { bottom: 4px; right: 4px; }
+
+.print-edge {
+  position: absolute;
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+}
+
+.print-edge-top,
+.print-edge-bottom {
+  left: 88px;
+  right: 88px;
+  height: 28px;
+}
+
+.print-edge-top { top: 12px; }
+.print-edge-bottom { bottom: 12px; }
+
+.print-edge-left,
+.print-edge-right {
+  top: 88px;
+  bottom: 88px;
+  width: 28px;
+  flex-direction: column;
+}
+
+.print-edge-left { left: 12px; }
+.print-edge-right { right: 12px; }
+
+.print-body {
+  position: relative;
+  z-index: 1;
+  margin: 4.75rem 3.5rem 4.25rem;
+  background: #fff;
 }
 
 #print-date {
@@ -1471,18 +1549,33 @@ a.button {
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.25;
+  color: #1c1917;
 }
 
-#art-left,
-#art-right {
-  position: absolute;
-  top: 0.25rem;
-  width: 48px;
-  height: 48px;
-}
+@media print {
+  @page {
+    size: letter;
+    margin: 0.4in;
+  }
 
-#art-left { left: 0; }
-#art-right { right: 0; }
+  body,
+  main,
+  .wrap {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .print-sheet {
+    width: 7.7in;
+    height: 10.1in;
+    margin: 0 auto;
+    overflow: hidden;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+    background: #fff;
+  }
+}
 
 .vol-tiles + .print-office,
 #print-link {
