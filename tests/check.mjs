@@ -777,18 +777,67 @@ try {
   check(donateHint.shown === donateHint.config && donateHint.shown.includes("Tap One-time to give just once."), "the donate note comes from the data file");
   check(Math.abs(donateHint.size - (15 - (2 * 96 / 72))) < 0.2, `the donate note is 2pt smaller (${donateHint.size.toFixed(2)}px)`);
   check(donateHint.color === "rgb(29, 78, 216)" && donateHint.contrast >= 4.5, `the donate note is blue at ${donateHint.contrast.toFixed(2)}:1 on ${donateHint.background}`);
+  const brand = await home.page.evaluate(() => {
+    function channel(value) {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+    }
+    function luminance(rgb) {
+      const parts = rgb.match(/\d+/g).map(Number);
+      return 0.2126 * channel(parts[0]) + 0.7152 * channel(parts[1]) + 0.0722 * channel(parts[2]);
+    }
+    function ratio(a, b) {
+      const lighter = Math.max(luminance(a), luminance(b));
+      const darker = Math.min(luminance(a), luminance(b));
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+    const body = getComputedStyle(document.body);
+    const header = getComputedStyle(document.querySelector(".site-header"));
+    const brandLink = getComputedStyle(document.querySelector(".brand"));
+    const button = getComputedStyle(document.querySelector("#donate-slot a.button"));
+    const link = getComputedStyle(document.querySelector(".ministry a"));
+    return {
+      alt: document.querySelector(".brand-logo").alt,
+      body: ratio(body.color, body.backgroundColor),
+      header: ratio(brandLink.color, header.backgroundColor),
+      button: ratio(button.color, button.backgroundColor),
+      link: ratio(link.color, body.backgroundColor),
+      bodyColor: body.color,
+      bodyBg: body.backgroundColor,
+      headerBg: header.backgroundColor,
+      buttonBg: button.backgroundColor,
+      linkColor: link.color
+    };
+  });
+  check(brand.alt === "First Baptist Church of Corbin cross logo", "the header shows the church cross");
+  check(brand.bodyColor === "rgb(0, 0, 0)" && brand.bodyBg === "rgb(255, 255, 255)" && brand.body >= 4.5, `black text on white is ${brand.body.toFixed(2)}:1`);
+  check(brand.headerBg === "rgb(151, 76, 138)" && brand.header >= 4.5, `white header text on purple is ${brand.header.toFixed(2)}:1`);
+  check(brand.buttonBg === "rgb(151, 76, 138)" && brand.button >= 4.5, `white Donate text on purple is ${brand.button.toFixed(2)}:1`);
+  check(brand.linkColor === "rgb(151, 76, 138)" && brand.link >= 4.5, `purple links on white are ${brand.link.toFixed(2)}:1`);
   check((await home.page.locator(".hero img").getAttribute("alt")).includes("vegetables and fruit"), "hero alt text");
   check((await home.page.locator(".gallery img").count()) === 5, "gallery has the other five photos");
   const lazy = await home.page.locator(".gallery img").evaluateAll((imgs) => imgs.every((img) => img.getAttribute("loading") === "lazy" && img.getAttribute("decoding") === "async" && img.alt.trim().length > 10));
   check(lazy, "gallery images are lazy and have alt text");
   await home.page.locator(".hero img").evaluate((img) => img.decode());
   const initialFiles = home.files.slice();
+  async function homeThroughDonate(width, filename) {
+    await home.page.setViewportSize({ width, height: 844 });
+    const height = await home.page.locator("#donate-slot").evaluate((el) => Math.ceil(el.getBoundingClientRect().bottom + window.scrollY + 12));
+    await home.page.screenshot({
+      path: path.join(artifacts, filename),
+      fullPage: true,
+      clip: { x: 0, y: 0, width, height }
+    });
+  }
   await home.page.setViewportSize({ width: 390, height: 844 });
   await noOverflow(home.page, "home 390");
+  await homeThroughDonate(390, "home_390.png");
   await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
   await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_390.png") });
   await home.page.locator("#who-can-come").screenshot({ path: path.join(artifacts, "who_can_come_390.png") });
   await home.page.setViewportSize({ width: 1280, height: 800 });
+  await noOverflow(home.page, "home 1280 early");
+  await homeThroughDonate(1280, "home_1280.png");
   await home.page.locator("#donate-slot").scrollIntoViewIfNeeded();
   await home.page.locator("#donate-slot").screenshot({ path: path.join(artifacts, "donate_1280.png") });
   await home.page.setViewportSize({ width: 375, height: 812 });
@@ -1792,6 +1841,11 @@ try {
   check(helpFacts.text.includes("Call 211") && helpFacts.tel > 0, "phone numbers are tap-to-call links");
   check(!helpFacts.badTarget && !helpFacts.missingRel && !helpFacts.tracking, "outside links stay in this tab without tracking");
   check(!(await moreHelp.page.locator("body").innerText()).includes("10:25 Closet") && !(await moreHelp.page.locator("body").innerText()).includes("First Church of God"), "the 10:25 Closet is not listed");
+  await moreHelp.page.locator("#family").screenshot({ path: path.join(artifacts, "more_help_family_390.png") });
+  await moreHelp.page.setViewportSize({ width: 1280, height: 800 });
+  await moreHelp.page.locator("#family").scrollIntoViewIfNeeded();
+  await moreHelp.page.locator("#family").screenshot({ path: path.join(artifacts, "more_help_family_1280.png") });
+  await moreHelp.page.setViewportSize({ width: 390, height: 844 });
   await noOverflow(moreHelp.page, "more help 375");
   await fontAndTargets(moreHelp.page, "more help");
   await axe(moreHelp.page, "more help");
@@ -1880,6 +1934,10 @@ try {
   check(await volunteer.locator("#dash").isVisible(), "the right code opens the dashboard");
   check((await volunteer.locator("#leaders-tile").getAttribute("href")).includes("example-test"), "leaders open the sign-up sheet");
   await volunteer.screenshot({ path: path.join(artifacts, "volunteer_home_390.png"), fullPage: false });
+  await volunteer.screenshot({ path: path.join(artifacts, "volunteer_390.png"), fullPage: false });
+  await volunteer.setViewportSize({ width: 1280, height: 800 });
+  await volunteer.screenshot({ path: path.join(artifacts, "volunteer_1280.png"), fullPage: false });
+  await volunteer.setViewportSize({ width: 390, height: 844 });
   await volunteer.locator("#new-meat").fill("ox tial");
   await volunteer.getByText("Did you mean Oxtail?").waitFor();
   await volunteer.getByRole("button", { name: "Add to the list" }).click();

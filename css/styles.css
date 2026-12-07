@@ -1,4 +1,14 @@
-/* Mobile-first styles. No downloaded fonts. */
+/* Mobile-first styles. No downloaded fonts. Church brand colors. */
+
+:root {
+  --brand-purple: #974c8a;
+  --brand-purple-dark: #6e3262;
+  --brand-seafoam: #a0d1ca;
+  --brand-aqua: #64d0df;
+  --brand-wash: #e7f6f4;
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+}
 
 html {
   color-scheme: light;
@@ -22,8 +32,8 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  background: #fffaf3;
-  color: #1c1917;
+  background: var(--brand-white);
+  color: var(--brand-black);
   font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
@@ -74,7 +84,7 @@ p {
 }
 
 a {
-  color: #14532d;
+  color: var(--brand-purple);
 }
 
 .wrap {
@@ -95,7 +105,7 @@ a {
   align-items: center;
   min-height: 44px;
   padding: 0.5rem 1rem;
-  background: #fffaf3;
+  background: var(--brand-white);
   color: #1c1917;
   font-weight: 700;
   text-decoration: underline;
@@ -122,9 +132,9 @@ a {
 }
 
 .site-header {
-  background: #14532d;
+  background: var(--brand-purple);
   color: #ffffff;
-  border-bottom: 6px solid #b45309;
+  border-bottom: 6px solid var(--brand-aqua);
 }
 
 .site-header .wrap {
@@ -147,6 +157,16 @@ a {
 .brand:hover {
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+.brand-logo {
+  width: 44px;
+  height: 48px;
+  margin-right: 0.65rem;
+  flex: none;
+  object-fit: contain;
+  background: var(--brand-white);
+  border-radius: 6px;
 }
 
 .nav {
@@ -479,9 +499,9 @@ a.button:visited {
   min-height: 52px;
   margin: 1rem 0;
   padding: 0.75rem 1rem;
-  border: 3px solid #14532d;
+  border: 3px solid var(--brand-purple);
   border-radius: 10px;
-  background: #14532d;
+  background: var(--brand-purple);
   color: #ffffff;
   font-family: inherit;
   font-size: 1.25rem;
@@ -494,8 +514,8 @@ a.button:visited {
 
 .button:hover,
 a.button:hover {
-  background: #052e16;
-  border-color: #052e16;
+  background: var(--brand-purple-dark);
+  border-color: var(--brand-purple-dark);
   color: #ffffff;
 }
 
@@ -582,7 +602,7 @@ a.button:hover {
 .map-link {
   display: block;
   margin: 0.75rem 0 1.25rem;
-  color: #14532d;
+  color: var(--brand-purple);
   font-weight: 700;
   text-decoration: none;
 }
@@ -682,8 +702,8 @@ select[aria-invalid="true"] {
 }
 
 .confirmation {
-  border: 3px solid #14532d;
-  background: #f0fdf4;
+  border: 3px solid var(--brand-purple);
+  background: var(--brand-wash);
 }
 
 .form-alert p:first-child,
@@ -778,8 +798,8 @@ select[aria-invalid="true"] {
 }
 
 .recipe-tile {
-  background: #f6f1e4;
-  color: #14532d;
+  background: var(--brand-wash);
+  color: var(--brand-purple);
 }
 
 .recipe-tile svg {
@@ -800,7 +820,7 @@ select[aria-invalid="true"] {
   height: 72px;
   margin: 0 0 0.75rem;
   border-radius: 12px;
-  background: #f6f1e4;
+  background: var(--brand-wash);
 }
 
 .recipe-summary,
@@ -854,7 +874,7 @@ select[aria-invalid="true"] {
   height: 44px;
   min-height: 44px;
   padding: 0;
-  accent-color: #14532d;
+  accent-color: var(--brand-purple);
 }
 
 .ingredient label {
@@ -902,7 +922,7 @@ select[aria-invalid="true"] {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 999px;
-  background: #14532d;
+  background: var(--brand-purple);
   color: #ffffff;
   font-weight: 700;
 }
@@ -910,9 +930,9 @@ select[aria-invalid="true"] {
 .good-to-know {
   margin-top: 1.5rem;
   padding: 1rem;
-  border: 3px solid #14532d;
+  border: 3px solid var(--brand-purple);
   border-radius: 12px;
-  background: #f5f0e8;
+  background: var(--brand-wash);
   color: #1c1917;
 }
 
@@ -921,8 +941,8 @@ select[aria-invalid="true"] {
 }
 
 .site-footer {
-  background: #f5f0e8;
-  border-top: 2px solid #d6d3d1;
+  background: var(--brand-wash);
+  border-top: 4px solid var(--brand-seafoam);
 }
 
 .site-footer .wrap {
@@ -1028,7 +1048,7 @@ summary {
   display: block;
   height: 100%;
   width: 16.67%;
-  background: #14532d;
+  background: var(--brand-purple);
 }
 
 #signup-form .choices {
@@ -1118,9 +1138,9 @@ summary {
 .address-check {
   margin: 1rem 0;
   padding: 0.75rem 1rem 0.25rem;
-  border: 2px solid #14532d;
+  border: 2px solid var(--brand-purple);
   border-radius: 12px;
-  background: #f0fdf4;
+  background: var(--brand-wash);
 }
 
 .address-check p {
@@ -1138,12 +1158,12 @@ summary {
 a.button-secondary:link,
 a.button-secondary:visited {
   background: #ffffff;
-  color: #14532d;
+  color: var(--brand-purple);
 }
 
 .button-secondary:hover {
-  background: #f0fdf4;
-  color: #14532d;
+  background: var(--brand-wash);
+  color: var(--brand-purple);
 }
 
 .privacy-full {
@@ -1162,7 +1182,7 @@ a.button-secondary:visited {
 .lang-toggle {
   display: flex;
   margin: 0 0 1rem;
-  border: 2px solid #14532d;
+  border: 2px solid var(--brand-purple);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -1174,18 +1194,18 @@ a.button-secondary:visited {
   padding: 0.5rem 0.75rem;
   border: 0;
   background: #ffffff;
-  color: #14532d;
+  color: var(--brand-purple);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .lang-toggle button + button {
-  border-left: 2px solid #14532d;
+  border-left: 2px solid var(--brand-purple);
 }
 
 .lang-toggle button[aria-pressed="true"] {
-  background: #14532d;
+  background: var(--brand-purple);
   color: #ffffff;
 }
 
@@ -1194,7 +1214,7 @@ a.button-secondary:visited {
   display: flex;
   flex-wrap: wrap;
   margin: 0 0 0.5rem;
-  border: 2px solid #14532d;
+  border: 2px solid var(--brand-purple);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -1207,7 +1227,7 @@ a.button-secondary:visited {
   padding: 0.5rem 0.35rem;
   border: 0;
   background: #ffffff;
-  color: #14532d;
+  color: var(--brand-purple);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -1227,12 +1247,12 @@ a.button-secondary:visited {
 
 .county-toggle button + button,
 .recipe-filter button + button {
-  border-left: 2px solid #14532d;
+  border-left: 2px solid var(--brand-purple);
 }
 
 .county-toggle button[aria-pressed="true"],
 .recipe-filter button[aria-pressed="true"] {
-  background: #14532d;
+  background: var(--brand-purple);
   color: #ffffff;
 }
 
@@ -1244,7 +1264,7 @@ a.button-secondary:visited {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: #f6f1e4;
+  background: var(--brand-wash);
 }
 
 .recipe-filter-icon svg {
@@ -1280,9 +1300,9 @@ a.button-secondary:visited {
 .help-call {
   margin: 0 0 1rem;
   padding: 1rem;
-  border: 3px solid #14532d;
+  border: 3px solid var(--brand-purple);
   border-radius: 12px;
-  background: #f0fdf4;
+  background: var(--brand-wash);
 }
 
 .help-call h2,
@@ -1297,7 +1317,7 @@ a.button-secondary:visited {
 .help-card {
   margin: 0 0 1rem;
   padding: 1rem;
-  border: 2px solid #d6d3d1;
+  border: 2px solid var(--brand-seafoam);
   border-radius: 12px;
   background: #ffffff;
 }
@@ -1347,8 +1367,8 @@ a.button-secondary:visited {
 .week-box {
   margin: 1rem 0;
   padding: 1rem;
-  border: 3px solid #14532d;
-  background: #f6f1e4;
+  border: 3px solid var(--brand-purple);
+  background: var(--brand-wash);
 }
 
 .vol-tiles {
@@ -1368,10 +1388,10 @@ a.button {
   display: flex;
   align-items: center;
   padding: 0.75rem 1rem;
-  border: 2px solid #14532d;
+  border: 2px solid var(--brand-purple);
   border-radius: 0.5rem;
   background: #fff;
-  color: #14532d;
+  color: var(--brand-purple);
   font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
