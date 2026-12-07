@@ -54,10 +54,6 @@ check(lines[0] === "Today's Meats" && lines[1] === "Thursday, December 10, 2026"
 check(PantryDash.meatDateLabel({ year: 2026, month: 12, day: 10, weekday: 4 }) === "Thursday, December 10, 2026", "the meat sheet date includes the weekday");
 check(PantryDash.meatDocTitle({ year: 2026, month: 12, day: 10, weekday: 4 }) === "Today's Meats - Thu Dec 10, 2026", "the meat doc name includes the short date");
 check(PantryDash.KY_COUNTIES.indexOf("Grayson") === -1 && PantryDash.KY_COUNTIES.indexOf("Whitley") !== -1 && PantryDash.KY_COUNTIES.indexOf("LaRue") !== -1, "county names match the Oasis list");
-const cols = PantryDash.signupColumns();
-check(cols.indexOf("county") > cols.indexOf("state") && cols.indexOf("county") < cols.indexOf("income_monthly"), "county sits with identification");
-check(cols.indexOf("snap") > cols.indexOf("income_monthly") && cols.indexOf("snap") < cols.indexOf("gender"), "SNAP sits with income");
-check(cols.indexOf("ethnicity") > cols.indexOf("gender") && cols.indexOf("phone_type") < cols.indexOf("county"), "ethnicity sits with demographics and phone type with identification");
 check(PantryDash.signupAccepts({ form_version: "2", first_name: "Example", last_name: "Test", street: "1 Example St", city: "Corbin", state: "KY", zip: "40701", household_size: "2", county: "Whitley", ethnicity: "Prefer not to answer", phone_type: "Cell" }) === true, "an example sign-up with county and ethnicity is accepted");
 check(PantryDash.signupAccepts({ form_version: "2", first_name: "Example", last_name: "Test", street: "1 Example St", city: "Corbin", state: "KY", zip: "40701", household_size: "2", county: "Whitley" }) === false, "ethnicity is required");
 check(PantryDash.signupAccepts({ form_version: "2", first_name: "Example", last_name: "Test", street: "1 Example St", city: "Corbin", state: "KY", zip: "40701", household_size: "2", county: "Grayson", ethnicity: "Prefer not to answer" }) === false, "Grayson is not a county choice");

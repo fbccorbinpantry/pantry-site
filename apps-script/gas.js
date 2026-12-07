@@ -186,43 +186,9 @@ function pantrySignupOk(params) {
   return PantryDash.signupAccepts(params);
 }
 
-function pantrySignupBook() {
-  var url = pantryReadSetting("signup_sheet_url");
-  var match = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
-  if (!match) return null;
-  return SpreadsheetApp.openById(match[1]);
-}
-
-function pantryWriteSignupRow(params) {
-  var book = pantrySignupBook();
-  if (!book) return;
-  var sheet = book.getSheetByName("Sign-ups");
-  if (!sheet) {
-    sheet = book.insertSheet("Sign-ups");
-  }
-  var rows = sheet.getDataRange().getValues();
-  var header = rows.length && String(rows[0][0] || "").trim() ? rows[0] : null;
-  var cols = PantryDash.signupColumns();
-  if (!header) {
-    header = cols;
-    if (rows.length === 1 && !String(rows[0][0] || "").trim()) {
-      sheet.getRange(1, 1, 1, cols.length).setValues([cols]);
-    } else {
-      sheet.appendRow(cols);
-    }
-  }
-  var values = PantryDash.signupValues(params, Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm"));
-  var byName = {};
-  for (var i = 0; i < cols.length; i++) byName[cols[i]] = PantryDash.sheetSafe(values[i] || "");
-  var row = [];
-  for (var c = 0; c < header.length; c++) row.push(byName[String(header[c])] || "");
-  sheet.appendRow(row);
-}
-
 function pantryRecordSignup(params) {
   if (!pantrySignupOk(params)) return false;
   pantryLogSignup();
-  try { pantryWriteSignupRow(params); } catch (error) { /* the time log still counts */ }
   return true;
 }
 

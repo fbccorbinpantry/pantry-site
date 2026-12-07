@@ -25,13 +25,3 @@ if (/[^\n\r\t\x20-\x7E]/.test(text)) {
 writeFileSync(new URL("./Code.gs", import.meta.url), text);
 console.log("Wrote apps-script/Code.gs", text.length);
 
-const { createRequire } = await import("node:module");
-const require = createRequire(import.meta.url);
-const PantryDash = require("./logic.js");
-const columns = "/* Paste into the live Code.gs file, replacing the old sign-up column list.\n   Do not paste this into Dashboard.gs. Dashboard.gs already writes these columns.\n   Identification, then Income, then Demographics. */\nvar SIGNUP_COLUMN_ORDER = " + JSON.stringify(PantryDash.signupColumns()) + ";\n";
-if (/[^\n\r\t\x20-\x7E]/.test(columns)) {
-  console.error("signup-columns.gs must be plain ASCII");
-  process.exit(1);
-}
-writeFileSync(new URL("./signup-columns.gs", import.meta.url), columns);
-console.log("Wrote apps-script/signup-columns.gs", columns.length);

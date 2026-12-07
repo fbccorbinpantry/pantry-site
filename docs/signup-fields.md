@@ -65,9 +65,9 @@ On the address step, Next asks the sign-up service to check the street, apartmen
 
 After the household size, up to 10 people can be added. The person filling out the form is not one of those people. Names are `member1_first`, `member1_last`, `member1_dob`, `member1_relationship`, `member1_gender`, `member1_ethnicity`, then `member2_...`. If any line for a person is filled in, the first name and at least one ethnicity box are required. Removing a person renumbers the rest.
 
-## Sheet order
+## Weekly count
 
-The Sign-ups tab is written in this order: Identification, then Income, then Demographics. Identification is the name, phone, phone type, email, address, county, and each household person (including that person's ethnicity). Income is the monthly amount, the statement checkbox, SNAP, benefits, and other concerns. Demographics is gender, ethnicity, marital status, school, work, housing, food needs, and notes. The same order is in `apps-script/signup-columns.gs` for the live Code.gs file. The privacy note does not change. Volunteers still use the answers only to sign the household up for food.
+The dashboard does not keep a copy of these answers. After a sign-up is accepted, it writes one time on the Sign-up log and nothing else. That time is only for counting online sign-ups. The household sheet itself is still written by the live sign-up script.
 
 ## Privacy
 

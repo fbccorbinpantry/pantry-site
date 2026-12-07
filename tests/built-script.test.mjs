@@ -157,8 +157,7 @@ const meats = {
   Today: sheet([["name", "out"]]),
   History: sheet([["date", "name", "out"]])
 };
-const signups = { "Sign-ups": sheet([]) };
-const books = { settings: settings, help: help, meats: meats, signups: signups };
+const books = { settings: settings, help: help, meats: meats };
 
 function bookApi(tabs) {
   return {
@@ -385,14 +384,14 @@ check(early === null && spam === null && incomplete === null, "a sign-up still g
 check(settings["Sign-up log"].rows.length === 1, "a sign-up is not counted before it is accepted");
 check(sandbox.pantryRecordSignup({ form_version: "2", first_name: "Example" }) === false, "a failed sign-up is not counted");
 check(sandbox.pantryRecordSignup(Object.assign({}, exampleSignup, { website: "https://spam.example" })) === false, "a spam sign-up is not counted");
+const beforeSheets = JSON.stringify(books);
 check(sandbox.pantryRecordSignup(exampleSignup) === true, "an accepted sign-up is counted");
-const signupHeader = signups["Sign-ups"].rows[0];
-const signupRow = signups["Sign-ups"].rows[1];
-check(signupHeader.indexOf("county") > signupHeader.indexOf("state") && signupRow[signupHeader.indexOf("county")] === "Whitley", "the sign-up sheet stores the county with identification");
-check(signupHeader.indexOf("snap") > signupHeader.indexOf("income_monthly") && signupRow[signupHeader.indexOf("snap")] === "Need SNAP Application Assistance", "the sign-up sheet stores SNAP with income");
-check(signupRow[signupHeader.indexOf("ethnicity")] === "Prefer not to answer" && signupRow[signupHeader.indexOf("email")] === "example@example.com" && signupRow[signupHeader.indexOf("phone_type")] === "Cell", "the sign-up sheet stores ethnicity, email, and phone type");
-const logText = JSON.stringify(settings["Sign-up log"].rows);
-check(settings["Sign-up log"].rows.length === 2 && logText.indexOf("Example") === -1 && logText.indexOf("2026-12-06") !== -1, "the sign-up log stores only the time");
+const logRows = settings["Sign-up log"].rows;
+const added = logRows[logRows.length - 1];
+check(logRows.length === 2 && added.length === 1 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(added[0]), "a valid sign-up writes exactly one timestamp");
+const after = JSON.parse(JSON.stringify(books));
+after.settings["Sign-up log"].rows = JSON.parse(beforeSheets).settings["Sign-up log"].rows;
+check(JSON.stringify(after) === beforeSheets, "no other sheet or tab is written");
 const week = post({ action: "week_count" });
 check(week && week.count === 1, "this week counts those times");
 

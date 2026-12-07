@@ -260,41 +260,6 @@ var PantryDash = (function () {
     return true;
   }
 
-  function signupColumns() {
-    var cols = [
-      "time", "form_lang",
-      "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language",
-      "phone", "phone_type", "email",
-      "street", "apt", "city", "state", "county", "zip", "zip4", "mailing_address", "address_verified",
-      "household_size"
-    ];
-    for (var n = 1; n <= 10; n++) {
-      ["first", "last", "dob", "relationship", "gender", "ethnicity"].forEach(function (key) {
-        cols.push("member" + n + "_" + key);
-      });
-    }
-    cols.push(
-      "household_disability", "household_military",
-      "income_monthly", "certify_read", "snap", "benefits", "other_concerns",
-      "gender", "ethnicity", "marital_status", "education", "employment", "housing_type",
-      "dietary", "cooks_holiday_meals", "notes"
-    );
-    return cols;
-  }
-
-  function signupValues(params, time) {
-    var phoneType = String((params && params.phone_type) || "").trim() || "Cell";
-    var cols = signupColumns();
-    var values = [];
-    for (var i = 0; i < cols.length; i++) {
-      var key = cols[i];
-      if (key === "time") values.push(time || "");
-      else if (key === "phone_type") values.push(phoneType);
-      else values.push(String((params && params[key]) || "").trim());
-    }
-    return values;
-  }
-
   function memberStarted(params, n) {
     var keys = ["first", "last", "dob", "relationship", "gender", "ethnicity"];
     for (var i = 0; i < keys.length; i++) {
@@ -653,8 +618,6 @@ var PantryDash = (function () {
     OUTSIDE_KY: OUTSIDE_KY,
     ETHNICITY: ETHNICITY,
     SNAP_VALUES: SNAP_VALUES,
-    signupColumns: signupColumns,
-    signupValues: signupValues,
     signupAccepts: signupAccepts,
     countRecentTabs: countRecentTabs,
     looksLikePantry: looksLikePantry,

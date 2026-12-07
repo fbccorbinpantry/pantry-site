@@ -85,18 +85,17 @@ In the Apps Script project, open Project Settings, then Script properties. Add:
 
 ## 5. Paste the script
 
-Two files. Do not paste the dashboard file over the sign-up file.
+Do not paste the dashboard file over the sign-up file.
 
 1. Replace the whole **Dashboard.gs** file with `apps-script/Code.gs` from this repo. It is plain text. It does **not** replace the sign-up or recipe code in **Code.gs**.
-2. In **Code.gs**, replace the old sign-up column list with `apps-script/signup-columns.gs`. Paste that short file into Code.gs where the household columns are built, or add it as its own script file. Do not paste it into Dashboard.gs. Dashboard.gs already writes a **Sign-ups** tab in that order when `pantryRecordSignup` runs. The tab is on the spreadsheet in `signup_sheet_url`. Row 1 is the column names. Each accepted sign-up adds one row. The Sign-up log tab stays time only.
-3. Open the existing `doGet`. At the very top, before any other work, add:
+2. Open the existing `doGet`. At the very top, before any other work, add:
 
 ```
 var pantryGet = pantryHookGet(e);
 if (pantryGet) return pantryGet;
 ```
 
-4. Open the existing `doPost`. At the very top, add:
+3. Open the existing `doPost`. At the very top, add:
 
 ```
 var pantryPost = pantryHookPost(e);
@@ -111,7 +110,7 @@ The Sign-up log row is not written at the top of `doPost`. Failed and spam posts
 pantryRecordSignup(e.parameter);
 ```
 
-That writes one time-only row on the Sign-up log, and one full row on the Sign-ups tab. A honeypot or a post missing a required answer does not.
+That writes one row on the Sign-up log. The row is only the time, so the weekly count does not keep a copy of anyone's answers. A honeypot or a post missing a required answer does not.
 
 The hook answers these actions:
 
