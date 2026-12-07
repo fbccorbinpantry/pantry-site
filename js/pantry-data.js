@@ -17,7 +17,13 @@ window.PANTRY = {
   phone: "606-528-4738",
   email: "fbccorbinpantry@gmail.com",
   counties: ["Knox", "Whitley", "Laurel"],
-  donateUrl: ""
+  donateUrl: "",
+  /* Yearly TEFAP chart. Change these when Kentucky posts a new handbook. */
+  tefapYear: 2026,
+  tefapSource: "Kentucky Department of Agriculture, 2026 The Emergency Food Assistance Program handbook, Appendix I, Income Guidelines",
+  tefapSourceUrl: "https://www.kyagr.com/consumer/documents/FD_EFAP_Handbook_2026.pdf",
+  tefapMonthly: [2461, 3337, 4212, 5088, 5964, 6839, 7715, 8591],
+  tefapExtra: 876
 };
 
 /* STOP. You do not need to change anything below this line. */

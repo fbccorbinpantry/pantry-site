@@ -35,6 +35,60 @@
 
   var donateSlot = document.getElementById("donate-slot");
   if (donateSlot) renderDonate(donateSlot, data);
+  var tefapChart = document.getElementById("tefap-chart");
+  if (tefapChart) renderTefap(tefapChart, data);
+
+  function money(amount) {
+    var n = Number(amount);
+    if (!isFinite(n)) return "";
+    return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function renderTefap(slot, facts) {
+    var amounts = Array.isArray(facts.tefapMonthly) ? facts.tefapMonthly : [];
+    var year = facts.tefapYear || "";
+    slot.textContent = "";
+    var table = document.createElement("table");
+    table.className = "income-chart";
+    var caption = document.createElement("caption");
+    caption.textContent = "Monthly income before taxes" + (year ? ", " + year : "");
+    table.appendChild(caption);
+    var head = document.createElement("thead");
+    var headRow = document.createElement("tr");
+    ["Household size", "Monthly income before taxes"].forEach(function (label) {
+      var th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      headRow.appendChild(th);
+    });
+    head.appendChild(headRow);
+    table.appendChild(head);
+    var body = document.createElement("tbody");
+    for (var i = 0; i < amounts.length; i++) {
+      var row = document.createElement("tr");
+      var size = document.createElement("th");
+      size.scope = "row";
+      size.textContent = String(i + 1);
+      var income = document.createElement("td");
+      income.textContent = money(amounts[i]);
+      row.appendChild(size);
+      row.appendChild(income);
+      body.appendChild(row);
+    }
+    if (facts.tefapExtra) {
+      var extra = document.createElement("tr");
+      var extraSize = document.createElement("th");
+      extraSize.scope = "row";
+      extraSize.textContent = "Each extra person";
+      var extraIncome = document.createElement("td");
+      extraIncome.textContent = "Add " + money(facts.tefapExtra);
+      extra.appendChild(extraSize);
+      extra.appendChild(extraIncome);
+      body.appendChild(extra);
+    }
+    table.appendChild(body);
+    slot.appendChild(table);
+  }
 
   function renderDonate(slot, facts) {
     var raw = String(facts.donateUrl || "").trim();

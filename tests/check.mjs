@@ -713,6 +713,26 @@ try {
   check(homeText.includes("1,100"), "about text includes 1,100 families");
   check(homeText.includes("2,000"), "about text includes 2,000 people");
   check(homeText.includes("Blessing Box"), "about text includes the Blessing Box");
+  check(homeText.includes("You can get TEFAP food if your household makes this much or less."), "TEFAP words are kind and plain");
+  check(homeText.includes("This chart is also posted at the pantry."), "the TEFAP chart is also posted at the pantry");
+  check(!homeHtml.includes("$2,461"), "the home page does not hard-code the income numbers");
+  const tefap = await home.page.evaluate(() => {
+    function money(amount) {
+      return "$" + String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+    const chart = window.PANTRY.tefapMonthly.map(money);
+    const cells = [...document.querySelectorAll("#tefap-chart tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.trim()));
+    return {
+      year: window.PANTRY.tefapYear,
+      extra: window.PANTRY.tefapExtra,
+      chart,
+      cells,
+      headers: [...document.querySelectorAll("#tefap-chart thead th")].map((cell) => cell.textContent.trim())
+    };
+  });
+  const expectedRows = tefap.chart.map((amount, index) => [String(index + 1), amount]);
+  expectedRows.push(["Each extra person", "Add $" + String(tefap.extra).replace(/\B(?=(\d{3})+(?!\d))/g, ",")]);
+  check(tefap.year === 2026 && JSON.stringify(tefap.headers) === JSON.stringify(["Household size", "Monthly income before taxes"]) && JSON.stringify(tefap.cells) === JSON.stringify(expectedRows), "the income table renders from the config");
   check(homeText.includes("Bring your pantry card if you have one."), "what to bring uses the approved line");
   check(homeText.includes("Park in the lot at the end of N Bell Ave"), "getting here uses the approved sentence");
   check(homeText.includes("Come in and take a number."), "inside steps start with taking a number");
@@ -727,6 +747,10 @@ try {
   check(lazy, "gallery images are lazy and have alt text");
   await home.page.locator(".hero img").evaluate((img) => img.decode());
   const initialFiles = home.files.slice();
+  await home.page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow(home.page, "home 390");
+  await home.page.locator("#who-can-come").screenshot({ path: path.join(artifacts, "who_can_come_390.png") });
+  await home.page.setViewportSize({ width: 375, height: 812 });
   await noOverflow(home.page, "home 375");
   await fontAndTargets(home.page, "home");
   await axe(home.page, "home");

@@ -288,6 +288,30 @@ main .wrap:first-child {
   color: #44403c;
 }
 
+.income-chart {
+  width: 100%;
+  margin: 0.75rem 0 1rem;
+  border-collapse: collapse;
+}
+
+.income-chart caption {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.income-chart th,
+.income-chart td {
+  padding: 0.65rem 0.4rem;
+  border-bottom: 2px solid #d6d3d1;
+  text-align: left;
+  vertical-align: top;
+}
+
+.income-chart thead th {
+  border-bottom-color: #44403c;
+}
+
 .month-cal {
   width: 100%;
   border-collapse: separate;
