@@ -22,7 +22,7 @@ Times are America/New_York. The server cache lasts 15 minutes. The site keeps a 
   "days": [
     {"date": "2026-12-10", "open": true},
     {"date": "2026-12-24", "open": false, "reason": "Christmas Eve"},
-    {"date": "2026-12-31", "open": false, "reason": "5th Thursday"}
+    {"date": "2026-12-31", "open": true}
   ]
 }
 ```
@@ -32,6 +32,7 @@ Times are America/New_York. The server cache lasts 15 minutes. The site keeps a 
 - `date` must look like `YYYY-MM-DD`. The site ignores anything else.
 - `open` is true or false.
 - `reason` is words from a volunteer's calendar event. The site shows it as plain text and cuts it off at about 60 characters.
+- A 5th Thursday is closed unless that date is in `days` with `open: true`. The server sends `open: true` when the closures calendar has an event whose title starts with "Open" on that Thursday. A 5th Thursday that is not in the feed, or is in the feed with `open: false`, stays closed. The home page still says "Closed 5th Thursdays & some holidays" as the regular rule.
 - `calendar: false` means the closures calendar could not be read. The site still shows the next open day and says holiday closings may not be listed.
 
 Open and close times are not in this feed. They live only in `js/pantry-data.js` as `openTime` and `closeTime`, and they must match the `hours` line.

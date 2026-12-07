@@ -198,7 +198,7 @@
     }
     if (weekday === 4) {
       var fifth = day >= 29;
-      if (fifth) {
+      if (fifth && !(fromFeed && fromFeed.open === true)) {
         var fifthReason = fromFeed ? clipReason(fromFeed.reason) : "";
         if (!fifthReason || fifthReason.toLowerCase() === "5th thursday") fifthReason = "5th Thursday";
         return { ymd: ymd, kind: "closed", reason: fifthReason };

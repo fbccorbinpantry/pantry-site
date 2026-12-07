@@ -111,6 +111,20 @@ function scheduleMock(mode) {
   if (mode === "meats-holiday") {
     return { tz: "America/New_York", calendar: true, days: [{ date: easternToday(), open: false, reason: "Christmas Eve" }] };
   }
+  if (mode === "schedule-open-fifth") {
+    return {
+      tz: "America/New_York",
+      generated: "2026-12-18T10:00:00-05:00",
+      calendar: true,
+      days: [
+        { date: "2026-12-10", open: true },
+        { date: "2026-12-17", open: true },
+        { date: "2026-12-24", open: false, reason: "Christmas Eve" },
+        { date: "2026-12-31", open: true },
+        { date: "2027-01-07", open: true }
+      ]
+    };
+  }
   if (mode === "schedule-next") return LIVE_SCHEDULE;
   if (mode === "schedule-nocal") {
     return {
@@ -758,6 +772,23 @@ try {
       nocal: at("2026-12-04T20:00:00Z", { calendar: false, days: [{ date: "2026-12-10", open: true }] }),
       none: api.describe({ ok: true, service: "pantry-signup" }, new Date("2026-12-04T20:00:00Z"), open, close),
       blank: at("2026-12-18T15:00:00Z", { calendar: true, days: [{ date: "2026-12-24", open: false, reason: "   " }, { date: "2027-01-07", open: true }] }),
+      openFifth: at("2026-12-18T15:00:00Z", {
+        calendar: true,
+        days: [
+          { date: "2026-12-10", open: true },
+          { date: "2026-12-17", open: true },
+          { date: "2026-12-24", open: false, reason: "Christmas Eve" },
+          { date: "2026-12-31", open: true },
+          { date: "2027-01-07", open: true }
+        ]
+      }),
+      openFifthMonth: api.buildMonth(2026, 12, {
+        calendar: true,
+        days: [
+          { date: "2026-12-24", open: false, reason: "Christmas Eve" },
+          { date: "2026-12-31", open: true }
+        ]
+      }, new Date("2026-12-18T15:00:00Z"), "10:30 AM"),
       live: api.describe({
         tz: "America/New_York",
         generated: "2026-12-04T23:57:19-05:00",
@@ -803,6 +834,9 @@ try {
   check(scheduleCases.openNow.countdown === "open now until 2 PM", "midday says open now");
   check(scheduleCases.afterClose.date === "2026-12-17", "after 2 PM the next Thursday is used");
   check(scheduleCases.closedNext.date === "2027-01-07", "closed Thursdays are skipped");
+  check(scheduleCases.openFifth.date === "2026-12-31", "an open 5th Thursday is the next service");
+  check(scheduleCases.openFifth.closed.indexOf("Closed Dec 24 for Christmas Eve") !== -1, "Christmas Eve stays closed before the open 5th Thursday");
+  check(scheduleCases.openFifth.closed.join(" ").indexOf("Dec 31") === -1, "an open 5th Thursday is not listed as closed");
   check(scheduleCases.closedNext.closed.indexOf("Closed Dec 24 for Christmas Eve") !== -1, "Christmas Eve is named");
   check(scheduleCases.closedNext.closed.indexOf("Closed Dec 31 (5th Thursday of the month)") !== -1, "5th Thursday uses the month wording");
   check(scheduleCases.pacific.countdown === "tomorrow" && scheduleCases.pacific.date === "2026-12-10", "a Pacific evening still follows Eastern dates");
@@ -826,6 +860,13 @@ try {
     if (cell) holiday[cell.ymd] = cell;
   }));
   check(holiday["2026-12-24"].kind === "closed" && holiday["2026-12-24"].reason === "Christmas Eve", "a feed closure overrides a normal Thursday");
+  check(holiday["2026-12-31"].kind === "closed" && holiday["2026-12-31"].reason === "5th Thursday", "a 5th Thursday with no feed entry stays closed");
+  const openedFifth = {};
+  scheduleCases.openFifthMonth.weeks.forEach((week) => week.forEach((cell) => {
+    if (cell) openedFifth[cell.ymd] = cell;
+  }));
+  check(openedFifth["2026-12-31"].kind === "open" && openedFifth["2026-12-31"].label === "Thursday, December 31: open", "a feed open:true makes a 5th Thursday open");
+  check(openedFifth["2026-12-24"].kind === "closed" && openedFifth["2026-12-24"].reason === "Christmas Eve", "Christmas Eve stays closed beside an open 5th Thursday");
   const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
@@ -858,6 +899,15 @@ try {
   check(monthNav[0].width >= 44 && monthNav[0].height >= 44 && monthNav[2].width >= 44 && monthNav[2].height >= 44, "month buttons are at least 44 pixels");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 10: open" }).count()) === 1, "December 10 is labeled open");
   check((await nextService.page.locator("td").filter({ hasText: "Thursday, December 31: closed, 5th Thursday" }).count()) === 1, "December 31 is labeled closed");
+  const openFifth = await open("/", "schedule-open-fifth", "2026-12-18T15:00:00Z");
+  await openFifth.page.setViewportSize({ width: 390, height: 844 });
+  await openFifth.page.locator("#next-service-heading").getByText("Thursday, Dec 31").waitFor();
+  check((await openFifth.page.locator("td").filter({ hasText: "Thursday, December 24: closed, Christmas Eve" }).count()) === 1, "December 24 is labeled closed for Christmas Eve");
+  check((await openFifth.page.locator("td.cal-open").filter({ hasText: "Thursday, December 31: open" }).count()) === 1, "December 31 shows the open check");
+  await openFifth.page.locator("#month-calendar").scrollIntoViewIfNeeded();
+  await openFifth.page.screenshot({ path: path.join(artifacts, "calendar_dec_open_fifth_390.png"), fullPage: false });
+  await axe(openFifth.page, "open fifth Thursday");
+  await openFifth.page.close();
   check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");
   check((await nextService.page.locator("#cal-closed").count()) === 0, "the calendar has no closed-days list");
   check((await nextService.page.locator("#month-calendar").innerText()).includes("Dec 31: closed") === false, "the closed reason is not repeated under the grid");
