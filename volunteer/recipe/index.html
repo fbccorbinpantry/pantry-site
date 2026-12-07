@@ -22,16 +22,17 @@
         <label for="recipe-url">Link</label>
         <input id="recipe-url" type="url" inputmode="url" spellcheck="false" autocomplete="off">
         <label for="recipe-text">Or paste the recipe</label>
-        <textarea id="recipe-text" rows="6"></textarea>
-        <label for="recipe-file">Or a photo, PDF, or document</label>
-        <input id="recipe-file" type="file" accept="image/*,.pdf,.doc,.docx,text/plain">
+        <textarea id="recipe-text" rows="8"></textarea>
+        <label for="recipe-file">Or choose a photo, PDF, or document</label>
+        <input id="recipe-file" type="file" accept="image/*,.pdf,.doc,.docx,text/plain" aria-describedby="recipe-file-hint">
+        <p id="recipe-file-hint" class="hint">Click Choose File, pick the photo, then Read the recipe.</p>
         <button type="submit" class="button">Read the recipe</button>
       </form>
       <p id="recipe-error" class="field-error" role="alert" hidden></p>
       <form id="recipe-preview" hidden>
         <h2>Check this before saving</h2>
         <label for="recipe-markdown">Recipe</label>
-        <textarea id="recipe-markdown" rows="14"></textarea>
+        <textarea id="recipe-markdown" rows="8"></textarea>
         <button type="submit" class="button">Save for review</button>
         <button type="button" class="button button-secondary" id="recipe-cancel">Cancel</button>
       </form>

@@ -418,7 +418,7 @@ async function arm(page, mode) {
           payload = {
             ok: true,
             season: "winter",
-            dateLabel: "December 6, 2026",
+            dateLabel: "Thursday, December 10, 2026",
             items: [{ name: "Example Oxtail", out: false }],
             docUrl: "https://docs.google.com/document/d/example-test"
           };
@@ -548,6 +548,8 @@ async function fillExample(page, options = {}) {
   if (options.dob !== "") await page.locator("#dob").fill(options.dob === undefined ? "01/31/1990" : options.dob);
   if (options.language) await page.locator("#language").selectOption(options.language);
   await page.locator("#phone").fill("(606) 555-0100");
+  await page.locator("#email").fill("example@example.com");
+  await page.locator("#ethnicity-group input[value='Prefer not to answer']").check();
   await page.locator("#step-next").click();
   await page.locator("#street").fill("1 Example St");
   await page.locator("#city").fill("Corbin");
@@ -598,16 +600,16 @@ try {
   check(signupHtml.includes('name="form_version" value="2"'), "sign-up sends form version 2");
   const signupNames = [...signupHtml.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)].map((match) => match[1]);
   const expectedNames = [
-    "website", "form_version", "form_lang", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
-    "street", "apt", "city", "state", "zip", "mailing_address", "address_verified", "zip4", "household_size", "household_disability", "household_military",
-    "income_monthly", "certify_read", "benefits", "other_concerns", "dietary", "cooks_holiday_meals",
+    "website", "form_version", "form_lang", "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone", "phone_type", "email",
+    "street", "apt", "city", "state", "county", "zip", "mailing_address", "address_verified", "zip4", "household_size", "household_disability", "household_military",
+    "income_monthly", "certify_read", "snap", "benefits", "other_concerns", "dietary", "cooks_holiday_meals",
     "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
   ];
   check(JSON.stringify([...new Set(signupNames)].sort()) === JSON.stringify([...expectedNames].sort()), "sign-up names match the intake list");
-  const radioNames = new Set(["household_disability", "cooks_holiday_meals"]);
+  const radioCounts = { household_disability: 3, cooks_holiday_meals: 3, phone_type: 2, snap: 4 };
   const nameCounts = {};
   signupNames.forEach((name) => { nameCounts[name] = (nameCounts[name] || 0) + 1; });
-  check(expectedNames.every((name) => nameCounts[name] === (radioNames.has(name) ? 3 : 1)), "each sign-up name appears once, except radio groups");
+  check(expectedNames.every((name) => nameCounts[name] === (radioCounts[name] || 1)), "each sign-up name appears once, except radio groups");
   function optionValues(html, id) {
     const block = html.match(new RegExp(`id="${id}"[\\s\\S]*?</select>`));
     if (!block) return null;
@@ -620,6 +622,9 @@ try {
   }
   check(JSON.stringify(optionValues(signupHtml, "language")) === JSON.stringify(["English", "Spanish", "Chinese", "Japanese", "French", "Vietnamese", "German", "Arabic", "Swahili", "Ukrainian", "Cantonese", "Other"]), "language choices match");
   check(JSON.stringify(boxValues(signupHtml, "benefits")) === JSON.stringify(["Medicaid", "Medicare", "Social Security", "Veterans", "WIC", "SSDI", "TANF", "Food stamps", "Wellcare", "Prefer not to say", "Other"]), "benefit values match");
+  check(JSON.stringify(boxValues(signupHtml, "ethnicity")) === JSON.stringify(["African American/Black", "Asian", "Caucasian/White", "Hispanic/Latino", "Middle Eastern", "Native American", "Pacific Islander", "North African", "Native Alaskan", "Native Hawaiian", "Other Multi-racial", "Prefer not to answer"]), "ethnicity choices match Oasis");
+  const countyValues = optionValues(signupHtml, "county") || [];
+  check(countyValues.slice(0, 6).join("|") === "Whitley|Knox|Laurel|Bell|McCreary|Clay" && countyValues[countyValues.length - 1] === "x Other State(s)" && !countyValues.includes("Grayson") && countyValues.includes("LaRue"), "county choices put the nearby counties first and leave out Grayson");
   check(signupHtml.includes("Does anyone in your home have a food allergy or special diet?"), "the food question matches its choices");
   check(signupHtml.includes("Is any of this true for anyone in your home right now?"), "the home-situation question matches pregnant and housing");
   check(JSON.stringify(optionValues(signupHtml, "education")) === JSON.stringify(["Grade 0-8", "HS incomplete", "HS/GED", "Trade/Tech", "College incomplete", "2-yr", "4-yr", "Master's", "PhD", "Prefer not to say"]), "education values match");
@@ -1132,6 +1137,7 @@ try {
   await signup.page.locator("#first_name").fill("Example");
   await signup.page.locator("#last_name").fill("Test");
   await signup.page.locator("#dob").fill("01/31/1990");
+  await signup.page.locator("#ethnicity-group input[value='Prefer not to answer']").check();
   await signup.page.locator("#step-next").click();
   await signup.page.locator("#zip").fill("12");
   await signup.page.locator("#street").fill("");
@@ -1164,7 +1170,7 @@ try {
   for (let n = 0; n < 10; n++) await signup.page.locator("#add-member").click();
   const memberNames = await signup.page.locator("#member-list [data-key]").evaluateAll((els) => els.map((el) => el.getAttribute("name")));
   const expectedMembers = [];
-  for (let n = 1; n <= 10; n++) ["first", "last", "dob", "relationship", "gender"].forEach((key) => expectedMembers.push(`member${n}_${key}`));
+  for (let n = 1; n <= 10; n++) ["first", "last", "dob", "relationship", "gender", "ethnicity"].forEach((key) => expectedMembers.push(`member${n}_${key}`));
   check(JSON.stringify(memberNames) === JSON.stringify(expectedMembers), "ten people use member1 through member10");
   check(await signup.page.locator("#add-member").isDisabled(), "the form stops at 10 people");
   for (let n = 0; n < 10; n++) await signup.page.locator(".member-remove").first().click();
@@ -1374,6 +1380,10 @@ try {
   check(params.get("dob") === "01/31/1990", "example date was sent");
   check(params.get("language") === "English", "language was sent");
   check(params.get("phone") === "(606) 555-0100", "example phone was sent");
+  check(params.get("phone_type") === "Cell", "phone type defaults to Cell");
+  check(params.get("email") === "example@example.com", "example email was sent");
+  check(params.get("county") === "Whitley", "county defaults to Whitley");
+  check(params.get("ethnicity") === "Prefer not to answer", "example ethnicity was sent");
   check(params.get("address_verified") === "unchecked", "a failed address check does not block sign-up");
   check(params.get("zip4") === "", "ZIP+4 stays empty when no suggestion is used");
   check(params.get("street") === "1 Example St", "example street was sent");
@@ -1450,6 +1460,7 @@ try {
   await axe(spanish.page, "signup spanish");
   await spanish.page.screenshot({ path: path.join(artifacts, "signup_step1_es_390.png"), fullPage: false });
   await spanish.page.locator("#last_name").fill("Test");
+  await spanish.page.locator("#ethnicity-group input[value='Prefer not to answer']").check();
   await spanish.page.locator("#step-next").click();
   await spanish.page.locator("#street").fill("1 Example St");
   await spanish.page.locator("#zip").fill("40701");
@@ -1471,6 +1482,7 @@ try {
   async function reachAddress(page) {
     await page.locator("#first_name").fill("Example");
     await page.locator("#last_name").fill("Test");
+    await page.locator("#ethnicity-group input[value='Prefer not to answer']").check();
     await page.locator("#step-next").click();
     await page.locator("#street").waitFor({ state: "visible" });
     await page.locator("#street").fill("1 Example St");
@@ -1938,6 +1950,43 @@ try {
   await arm(addRecipe, "recipe");
   await addRecipe.goto(base + "/volunteer/recipe", { waitUntil: "load" });
   await addRecipe.getByText("Send recipes only. Never personal information.").waitFor();
+  await addRecipe.locator("#recipe-form").waitFor();
+  async function recipeStack(page) {
+    return page.evaluate(() => {
+      const problems = [];
+      ["recipe-url", "recipe-text", "recipe-file", "recipe-markdown"].forEach((id) => {
+        const control = document.getElementById(id);
+        const label = document.querySelector(`label[for="${id}"]`);
+        if (!control || !label) {
+          problems.push(id + " missing");
+          return;
+        }
+        if (control.closest("[hidden]")) return;
+        const c = control.getBoundingClientRect();
+        const l = label.getBoundingClientRect();
+        if (l.width < 2 || c.width < 2) return;
+        if (l.bottom > c.top + 1) problems.push(id + " label overlaps the control");
+        if (c.top + 1 < l.top) problems.push(id + " control is above its label");
+        const form = control.closest("form");
+        const formWidth = form.getBoundingClientRect().width;
+        if (c.width < formWidth - 8) problems.push(id + " is narrower than the form");
+        if (control.tagName === "TEXTAREA" && getComputedStyle(control).resize !== "vertical") {
+          problems.push(id + " can resize in more than one direction");
+        }
+      });
+      return problems;
+    });
+  }
+  const stack390 = await recipeStack(addRecipe);
+  check(stack390.length === 0, stack390.length ? "recipe layout 390: " + stack390.join("; ") : "recipe labels sit above their controls at 390");
+  await addRecipe.locator("#recipe-text").scrollIntoViewIfNeeded();
+  await addRecipe.screenshot({ path: path.join(artifacts, "recipe_form_390.png"), fullPage: true });
+  await addRecipe.setViewportSize({ width: 1280, height: 800 });
+  const stack1280 = await recipeStack(addRecipe);
+  check(stack1280.length === 0, stack1280.length ? "recipe layout 1280: " + stack1280.join("; ") : "recipe labels sit above their controls at 1280");
+  await addRecipe.locator("#recipe-text").scrollIntoViewIfNeeded();
+  await addRecipe.screenshot({ path: path.join(artifacts, "recipe_form_1280.png"), fullPage: true });
+  await addRecipe.setViewportSize({ width: 390, height: 844 });
   await addRecipe.locator("#recipe-url").fill("https://example.com/recipe");
   await addRecipe.getByRole("button", { name: "Read the recipe" }).click();
   await addRecipe.getByText("Check this before saving").waitFor();
@@ -1950,6 +1999,40 @@ try {
   await axe(addRecipe, "add recipe");
   await addRecipe.close();
 
+  const intakeShots = await open("/signup", "block");
+  await intakeShots.page.setViewportSize({ width: 390, height: 844 });
+  await intakeShots.page.locator("#first_name").fill("Example");
+  await intakeShots.page.locator("#last_name").fill("Test");
+  await intakeShots.page.locator("#email").fill("example@example.com");
+  await intakeShots.page.locator("#phone").fill("(606) 555-0100");
+  await intakeShots.page.locator("#ethnicity-group input[value='Caucasian/White']").check();
+  await intakeShots.page.locator("#email").scrollIntoViewIfNeeded();
+  await intakeShots.page.screenshot({ path: path.join(artifacts, "signup_email_phone_390.png"), fullPage: false });
+  await intakeShots.page.locator("#ethnicity-group").scrollIntoViewIfNeeded();
+  await intakeShots.page.screenshot({ path: path.join(artifacts, "signup_ethnicity_390.png"), fullPage: false });
+  await intakeShots.page.locator("#step-next").click();
+  await intakeShots.page.locator("#county").waitFor();
+  check((await intakeShots.page.locator("#county").inputValue()) === "Whitley", "the county dropdown starts on Whitley");
+  await intakeShots.page.locator("#county").scrollIntoViewIfNeeded();
+  await intakeShots.page.screenshot({ path: path.join(artifacts, "signup_county_390.png"), fullPage: false });
+  await intakeShots.page.locator("#street").fill("1 Example St");
+  await intakeShots.page.locator("#zip").fill("40701");
+  await intakeShots.page.locator("#step-next").click();
+  await intakeShots.page.locator("#household_size").fill("2");
+  await intakeShots.page.locator("#add-member").click();
+  await intakeShots.page.locator("#member1_first").fill("Example");
+  await intakeShots.page.locator("#member1_last").fill("Member");
+  await intakeShots.page.locator("#member1_ethnicity-group input[value='Prefer not to answer']").check();
+  await intakeShots.page.locator("#member1_ethnicity-group").scrollIntoViewIfNeeded();
+  await intakeShots.page.screenshot({ path: path.join(artifacts, "signup_member_ethnicity_390.png"), fullPage: false });
+  await intakeShots.page.locator("#step-next").click();
+  await intakeShots.page.locator("#snap-group").waitFor();
+  await intakeShots.page.locator("#snap-group input[value='Need SNAP Application Assistance']").check();
+  await intakeShots.page.locator("#snap-group").scrollIntoViewIfNeeded();
+  await intakeShots.page.screenshot({ path: path.join(artifacts, "signup_snap_390.png"), fullPage: false });
+  await axe(intakeShots.page, "signup new fields");
+  await intakeShots.page.close();
+
   const printPage = await context.newPage();
   await printPage.setViewportSize({ width: 390, height: 844 });
   await printPage.addInitScript(() => {
@@ -1959,6 +2042,9 @@ try {
   await arm(printPage, "volunteer");
   await printPage.goto(base + "/volunteer/meats/print", { waitUntil: "load" });
   await printPage.getByRole("heading", { name: "Today's Meats" }).waitFor();
+  check((await printPage.locator("#print-date").innerText()) === "Thursday, December 10, 2026", "the print page shows the full date");
+  const dateSize = await printPage.locator("#print-date").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  check(dateSize >= 28, "the meat sheet date is large");
   check((await printPage.locator("#print-list").innerText()).includes("Example Oxtail"), "the print page lists today's meats");
   check((await printPage.locator("#art-left").getAttribute("src")).includes("/images/meats/winter.png"), "the print page uses the seasonal art");
   await printPage.waitForFunction(() => window.__printed === true);

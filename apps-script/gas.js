@@ -15,7 +15,7 @@ function pantryDeps() {
       return Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd");
     },
     dateLabel: function () {
-      return Utilities.formatDate(new Date(), "America/New_York", "MMMM d, yyyy");
+      return PantryDash.meatDateLabel(pantryNowParts());
     },
     readSetting: pantryReadSetting,
     readSaved: pantryReadSaved,
@@ -183,19 +183,46 @@ function pantryIsSignup(params) {
 
 function pantrySignupOk(params) {
   if (!pantryIsSignup(params)) return false;
-  var required = ["first_name", "last_name", "street", "city", "state", "zip", "household_size"];
-  for (var i = 0; i < required.length; i++) {
-    if (!String(params[required[i]] || "").trim()) return false;
+  return PantryDash.signupAccepts(params);
+}
+
+function pantrySignupBook() {
+  var url = pantryReadSetting("signup_sheet_url");
+  var match = String(url || "").match(/\/d\/([A-Za-z0-9_-]+)/);
+  if (!match) return null;
+  return SpreadsheetApp.openById(match[1]);
+}
+
+function pantryWriteSignupRow(params) {
+  var book = pantrySignupBook();
+  if (!book) return;
+  var sheet = book.getSheetByName("Sign-ups");
+  if (!sheet) {
+    sheet = book.insertSheet("Sign-ups");
   }
-  if (!/^[A-Za-z]{2}$/.test(String(params.state || "").trim())) return false;
-  var size = Number(params.household_size);
-  if (!(size >= 1 && size <= 30)) return false;
-  return true;
+  var rows = sheet.getDataRange().getValues();
+  var header = rows.length && String(rows[0][0] || "").trim() ? rows[0] : null;
+  var cols = PantryDash.signupColumns();
+  if (!header) {
+    header = cols;
+    if (rows.length === 1 && !String(rows[0][0] || "").trim()) {
+      sheet.getRange(1, 1, 1, cols.length).setValues([cols]);
+    } else {
+      sheet.appendRow(cols);
+    }
+  }
+  var values = PantryDash.signupValues(params, Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm"));
+  var byName = {};
+  for (var i = 0; i < cols.length; i++) byName[cols[i]] = PantryDash.sheetSafe(values[i] || "");
+  var row = [];
+  for (var c = 0; c < header.length; c++) row.push(byName[String(header[c])] || "");
+  sheet.appendRow(row);
 }
 
 function pantryRecordSignup(params) {
   if (!pantrySignupOk(params)) return false;
   pantryLogSignup();
+  try { pantryWriteSignupRow(params); } catch (error) { /* the time log still counts */ }
   return true;
 }
 
@@ -223,6 +250,7 @@ function pantryFillDoc(doc, lines, season) {
 
 function pantryWriteDoc(lines, season) {
   var today = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd");
+  var title = PantryDash.meatDocTitle(pantryNowParts());
   var savedUrl = pantryReadSetting("meats_doc_url");
   var savedDay = pantryReadSetting("meats_doc_date");
   var doc = null;
@@ -232,15 +260,12 @@ function pantryWriteDoc(lines, season) {
       try { doc = DocumentApp.openById(match[1]); } catch (error) { doc = null; }
     }
   }
-  if (doc) {
-    pantryFillDoc(doc, lines, season);
-    return doc.getUrl() || savedUrl;
-  }
-  doc = DocumentApp.create("Today's Meats");
+  if (!doc) doc = DocumentApp.create(title);
   pantryFillDoc(doc, lines, season);
   var folderId = PropertiesService.getScriptProperties().getProperty("MEATS_FOLDER_ID");
   var file = DriveApp.getFileById(doc.getId());
-  if (folderId) file.moveTo(DriveApp.getFolderById(folderId));
+  if (file && file.setName) file.setName(title);
+  if (folderId && file) file.moveTo(DriveApp.getFolderById(folderId));
   var url = doc.getUrl();
   pantryWriteSetting("meats_doc_url", url);
   pantryWriteSetting("meats_doc_date", today);

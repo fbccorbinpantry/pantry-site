@@ -89,7 +89,12 @@ function sheet(rows) {
 }
 
 const settings = {
-  Settings: sheet([["key", "value"], ["volunteer_code", "apple river chair"], ["meats_email_enabled", "no"]]),
+  Settings: sheet([
+    ["key", "value"],
+    ["volunteer_code", "apple river chair"],
+    ["meats_email_enabled", "no"],
+    ["signup_sheet_url", "https://docs.google.com/spreadsheets/d/signups/edit"]
+  ]),
   "Sign-up log": sheet([["time"]])
 };
 const help = {
@@ -102,7 +107,8 @@ const meats = {
   Today: sheet([["name", "out"]]),
   History: sheet([["date", "name", "out"]])
 };
-const books = { settings: settings, help: help, meats: meats };
+const signups = { "Sign-ups": sheet([]) };
+const books = { settings: settings, help: help, meats: meats, signups: signups };
 
 function bookApi(tabs) {
   return {
@@ -187,8 +193,9 @@ const sandbox = {
   DocumentApp: {
     ParagraphHeading: { HEADING1: "h1" },
     _doc: null,
-    create() {
+    create(name) {
       sandbox.docCreates += 1;
+      if (files.doc1 && name) files.doc1.name = name;
       const doc = {
         header: null,
         getId: () => "doc1",
@@ -270,8 +277,13 @@ const exampleSignup = {
   street: "1 Example St",
   city: "Corbin",
   state: "KY",
+  county: "Whitley",
   zip: "40701",
   household_size: "2",
+  ethnicity: "Prefer not to answer",
+  phone_type: "Cell",
+  email: "example@example.com",
+  snap: "Need SNAP Application Assistance",
   website: ""
 };
 const early = sandbox.pantryHookPost({ parameter: exampleSignup });
@@ -282,6 +294,11 @@ check(settings["Sign-up log"].rows.length === 1, "a sign-up is not counted befor
 check(sandbox.pantryRecordSignup({ form_version: "2", first_name: "Example" }) === false, "a failed sign-up is not counted");
 check(sandbox.pantryRecordSignup(Object.assign({}, exampleSignup, { website: "https://spam.example" })) === false, "a spam sign-up is not counted");
 check(sandbox.pantryRecordSignup(exampleSignup) === true, "an accepted sign-up is counted");
+const signupHeader = signups["Sign-ups"].rows[0];
+const signupRow = signups["Sign-ups"].rows[1];
+check(signupHeader.indexOf("county") > signupHeader.indexOf("state") && signupRow[signupHeader.indexOf("county")] === "Whitley", "the sign-up sheet stores the county with identification");
+check(signupHeader.indexOf("snap") > signupHeader.indexOf("income_monthly") && signupRow[signupHeader.indexOf("snap")] === "Need SNAP Application Assistance", "the sign-up sheet stores SNAP with income");
+check(signupRow[signupHeader.indexOf("ethnicity")] === "Prefer not to answer" && signupRow[signupHeader.indexOf("email")] === "example@example.com" && signupRow[signupHeader.indexOf("phone_type")] === "Cell", "the sign-up sheet stores ethnicity, email, and phone type");
 const logText = JSON.stringify(settings["Sign-up log"].rows);
 check(settings["Sign-up log"].rows.length === 2 && logText.indexOf("Example") === -1 && logText.indexOf("2026-12-06") !== -1, "the sign-up log stores only the time");
 const week = post({ action: "week_count" });
@@ -329,6 +346,7 @@ check(contactLog.indexOf("add contact") !== -1 && contactLog.indexOf("Example Te
 
 const printed = post({ action: "meats_done", meats: "Oxtail" });
 check(printed && printed.docUrl === "https://docs.google.com/document/d/example-test", "Done returns the Doc link");
+check(files.doc1.name === "Today's Meats - Thu Dec 3, 2026", "the meats doc is named with the date");
 check(images.length === 2 && images[0].bytes[0] === 137 && images[0].bytes[1] === 80, "the Doc art is a real PNG");
 const printedAgain = post({ action: "meats_done", meats: "Oxtail" });
 check(printedAgain && printedAgain.docUrl === printed.docUrl && sandbox.docCreates === 1, "Done again overwrites today's Doc");

@@ -233,6 +233,102 @@ var PantryDash = (function () {
     return lines;
   }
 
+  var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function meatDateLabel(parts) {
+    return WEEKDAYS[parts.weekday] + ", " + MONTHS[parts.month - 1] + " " + parts.day + ", " + parts.year;
+  }
+
+  function meatDocTitle(parts) {
+    return "Today's Meats - " + WEEKDAYS_SHORT[parts.weekday] + " " + MONTHS_SHORT[parts.month - 1] + " " + parts.day + ", " + parts.year;
+  }
+
+  var KY_COUNTIES = "Adair|Allen|Anderson|Ballard|Barren|Bath|Bell|Boone|Bourbon|Boyd|Boyle|Bracken|Breathitt|Breckinridge|Bullitt|Butler|Caldwell|Calloway|Campbell|Carlisle|Carroll|Carter|Casey|Christian|Clark|Clay|Clinton|Crittenden|Cumberland|Daviess|Edmonson|Elliott|Estill|Fayette|Fleming|Floyd|Franklin|Fulton|Gallatin|Garrard|Grant|Graves|Green|Greenup|Hancock|Hardin|Harlan|Harrison|Hart|Henderson|Henry|Hickman|Hopkins|Jackson|Jefferson|Jessamine|Johnson|Kenton|Knott|Knox|LaRue|Laurel|Lawrence|Lee|Leslie|Letcher|Lewis|Lincoln|Livingston|Logan|Lyon|Madison|Magoffin|Marion|Marshall|Martin|Mason|McCracken|McCreary|McLean|Meade|Menifee|Mercer|Metcalfe|Monroe|Montgomery|Morgan|Muhlenberg|Nelson|Nicholas|Ohio|Oldham|Owen|Owsley|Pendleton|Perry|Pike|Powell|Pulaski|Robertson|Rockcastle|Rowan|Russell|Scott|Shelby|Simpson|Spencer|Taylor|Todd|Trigg|Trimble|Union|Warren|Washington|Wayne|Webster|Whitley|Wolfe|Woodford".split("|");
+  var OUTSIDE_KY = "x Other State(s)";
+  var ETHNICITY = ["African American/Black", "Asian", "Caucasian/White", "Hispanic/Latino", "Middle Eastern", "Native American", "Pacific Islander", "North African", "Native Alaskan", "Native Hawaiian", "Other Multi-racial", "Prefer not to answer"];
+  var SNAP_VALUES = ["Yes", "No", "Need SNAP Application Assistance", "Prefer not to answer"];
+
+  function pipeListOk(value, allowed) {
+    var parts = String(value || "").split("|").map(function (part) { return part.trim(); }).filter(Boolean);
+    if (!parts.length) return false;
+    for (var i = 0; i < parts.length; i++) {
+      if (allowed.indexOf(parts[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function signupColumns() {
+    var cols = [
+      "time", "form_lang",
+      "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language",
+      "phone", "phone_type", "email",
+      "street", "apt", "city", "state", "county", "zip", "zip4", "mailing_address", "address_verified",
+      "household_size"
+    ];
+    for (var n = 1; n <= 10; n++) {
+      ["first", "last", "dob", "relationship", "gender", "ethnicity"].forEach(function (key) {
+        cols.push("member" + n + "_" + key);
+      });
+    }
+    cols.push(
+      "household_disability", "household_military",
+      "income_monthly", "certify_read", "snap", "benefits", "other_concerns",
+      "gender", "ethnicity", "marital_status", "education", "employment", "housing_type",
+      "dietary", "cooks_holiday_meals", "notes"
+    );
+    return cols;
+  }
+
+  function signupValues(params, time) {
+    var phoneType = String((params && params.phone_type) || "").trim() || "Cell";
+    var cols = signupColumns();
+    var values = [];
+    for (var i = 0; i < cols.length; i++) {
+      var key = cols[i];
+      if (key === "time") values.push(time || "");
+      else if (key === "phone_type") values.push(phoneType);
+      else values.push(String((params && params[key]) || "").trim());
+    }
+    return values;
+  }
+
+  function memberStarted(params, n) {
+    var keys = ["first", "last", "dob", "relationship", "gender", "ethnicity"];
+    for (var i = 0; i < keys.length; i++) {
+      if (String(params["member" + n + "_" + keys[i]] || "").trim()) return true;
+    }
+    return false;
+  }
+
+  function signupAccepts(params) {
+    if (!params) return false;
+    var required = ["first_name", "last_name", "street", "city", "state", "zip", "household_size", "county", "ethnicity"];
+    for (var i = 0; i < required.length; i++) {
+      if (!String(params[required[i]] || "").trim()) return false;
+    }
+    if (!/^[A-Za-z]{2}$/.test(String(params.state || "").trim())) return false;
+    var size = Number(params.household_size);
+    if (!(size >= 1 && size <= 30)) return false;
+    var county = String(params.county || "").trim();
+    if (KY_COUNTIES.indexOf(county) === -1 && county !== OUTSIDE_KY) return false;
+    if (!pipeListOk(params.ethnicity, ETHNICITY)) return false;
+    var snap = String(params.snap || "").trim();
+    if (snap && SNAP_VALUES.indexOf(snap) === -1) return false;
+    var phoneType = String(params.phone_type || "").trim();
+    if (phoneType && phoneType !== "Cell" && phoneType !== "Home") return false;
+    var email = String(params.email || "").trim();
+    if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return false;
+    for (var n = 1; n <= 10; n++) {
+      if (!memberStarted(params, n)) continue;
+      if (!String(params["member" + n + "_first"] || "").trim()) return false;
+      if (!pipeListOk(params["member" + n + "_ethnicity"], ETHNICITY)) return false;
+    }
+    return true;
+  }
+
   function countRecentTabs(names, todayYmd, days) {
     var span = typeof days === "number" ? days : 7;
     var today = new Date(todayYmd + "T00:00:00Z");
@@ -551,6 +647,15 @@ var PantryDash = (function () {
     deviceKey: deviceKey,
     lockState: lockState,
     docLines: docLines,
+    meatDateLabel: meatDateLabel,
+    meatDocTitle: meatDocTitle,
+    KY_COUNTIES: KY_COUNTIES,
+    OUTSIDE_KY: OUTSIDE_KY,
+    ETHNICITY: ETHNICITY,
+    SNAP_VALUES: SNAP_VALUES,
+    signupColumns: signupColumns,
+    signupValues: signupValues,
+    signupAccepts: signupAccepts,
     countRecentTabs: countRecentTabs,
     looksLikePantry: looksLikePantry,
     HELP_TOPICS: HELP_TOPICS,

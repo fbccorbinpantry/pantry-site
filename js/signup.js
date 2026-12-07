@@ -65,7 +65,7 @@
       var labels = document.querySelectorAll('label[for="' + ids[a] + '"], label[data-for="' + ids[a] + '"]');
       for (var b = 0; b < labels.length; b++) fillKeepingNote(labels[b], strings.labels[ids[a]]);
     }
-    ["household_disability", "benefits", "other_concerns", "dietary", "cooks_holiday_meals", "ethnicity"].forEach(function (id) {
+    ["household_disability", "benefits", "other_concerns", "dietary", "cooks_holiday_meals", "ethnicity", "phone_type", "snap"].forEach(function (id) {
       var group = document.getElementById(id + "-group");
       if (group && strings.labels[id]) fillKeepingNote(group.querySelector("legend"), strings.labels[id]);
     });
@@ -83,6 +83,8 @@
     var choices = document.querySelectorAll("#signup-form input[type='checkbox'][data-group], #signup-form input[type='radio']");
     for (var r = 0; r < choices.length; r++) {
       var choiceName = choices[r].getAttribute("data-group") || choices[r].name;
+      var memberChoice = /^member\d+_(.+)$/.exec(choiceName || "");
+      if (memberChoice) choiceName = memberChoice[1];
       var choiceDict = strings.options[choiceName];
       var choiceLabel = choices[r].nextElementSibling;
       if (choiceDict && choiceLabel && choiceDict[choices[r].value]) choiceLabel.textContent = choiceDict[choices[r].value];
@@ -107,7 +109,8 @@
     apt: 40,
     city: 80,
     mailing_address: 200,
-    notes: 500
+    notes: 500,
+    email: 120
   };
 
   var HINTS = {
@@ -116,12 +119,12 @@
     income_monthly: "income_monthly-hint"
   };
 
-  var MEMBER_KEYS = ["first", "last", "dob", "relationship", "gender"];
+  var MEMBER_KEYS = ["first", "last", "dob", "relationship", "gender", "ethnicity"];
   var TOP_FIELDS = [
-    "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone",
-    "street", "apt", "city", "state", "zip", "mailing_address", "address_verified", "zip4",
+    "first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone", "phone_type", "email",
+    "street", "apt", "city", "state", "county", "zip", "mailing_address", "address_verified", "zip4",
     "household_size", "household_disability", "household_military",
-    "income_monthly", "certify_read", "benefits", "other_concerns",
+    "income_monthly", "certify_read", "snap", "benefits", "other_concerns",
     "dietary", "cooks_holiday_meals",
     "gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"
   ];
@@ -362,9 +365,24 @@
     if (hidden) hidden.value = joinChecks(picked);
   }
 
+  function syncMemberEthnicity() {
+    var people = document.querySelectorAll("#member-list .member");
+    for (var i = 0; i < people.length; i++) {
+      var hidden = people[i].querySelector("input[type='hidden'][data-key='ethnicity']");
+      if (!hidden || !hidden.name) continue;
+      var boxes = people[i].querySelectorAll("input[type='checkbox'][data-group='" + hidden.name + "']");
+      var picked = [];
+      for (var b = 0; b < boxes.length; b++) {
+        if (boxes[b].checked) picked.push(boxes[b].value);
+      }
+      hidden.value = joinChecks(picked);
+    }
+  }
+
   function syncAllGroups() {
     var groups = ["benefits", "other_concerns", "dietary", "ethnicity"];
     for (var i = 0; i < groups.length; i++) syncGroup(groups[i]);
+    syncMemberEthnicity();
   }
 
   function renumberMembers() {
@@ -383,6 +401,12 @@
         if (label) label.htmlFor = name;
         var err = people[i].querySelector('[data-error="' + key + '"]');
         if (err) err.id = name + "-error";
+        if (key === "ethnicity") {
+          var ethnic = people[i].querySelector("[data-ethnicity]");
+          if (ethnic) ethnic.id = name + "-group";
+          var boxes = people[i].querySelectorAll("[data-ethnic-box]");
+          for (var box = 0; box < boxes.length; box++) boxes[box].setAttribute("data-group", name);
+        }
         var hint = people[i].querySelector('[data-hint="' + key + '"]');
         if (hint) {
           hint.id = name + "-hint";
@@ -431,6 +455,9 @@
       var dob = fieldValue("member" + n + "_dob");
       var dobText = dobMessage(dob);
       if (dob && dobText) errors.push({ name: "member" + n + "_dob", message: dobText });
+      if (!fieldValue("member" + n + "_ethnicity")) {
+        errors.push({ name: "member" + n + "_ethnicity", message: t().errors.memberEthnicity });
+      }
       ["first", "last"].forEach(function (key) {
         if (fieldValue("member" + n + "_" + key).length > 100) {
           errors.push({ name: "member" + n + "_" + key, message: t().errors.limit.replace("{n}", 100) });
@@ -442,7 +469,7 @@
   function validateNames(errors, names) {
     for (var i = 0; i < names.length; i++) {
       var name = names[i];
-      if (t().errors[name] && name !== "dob" && name !== "phone" && !fieldValue(name)) {
+      if (t().errors[name] && name !== "dob" && name !== "phone" && name !== "email" && !fieldValue(name)) {
         errors.push({ name: name, message: t().errors[name] });
         continue;
       }
@@ -463,6 +490,9 @@
       if (name === "phone" && !phoneOk(fieldValue(name))) {
         errors.push({ name: name, message: t().errors.phone });
       }
+      if (name === "email" && fieldValue(name) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fieldValue(name))) {
+        errors.push({ name: name, message: t().errors.email });
+      }
       if (name === "income_monthly" && !parseIncome(fieldValue(name)).ok) {
         errors.push({ name: name, message: t().errors.income });
       }
@@ -472,17 +502,17 @@
   }
 
   var STEP_FIELDS = [
-    ["first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone"],
-    ["street", "apt", "city", "state", "zip", "mailing_address"],
+    ["first_name", "middle_name", "last_name", "maiden_name", "nickname", "dob", "language", "phone", "phone_type", "email", "ethnicity"],
+    ["street", "apt", "city", "state", "county", "zip", "mailing_address"],
     ["household_size", "household_disability", "household_military"],
-    ["income_monthly", "certify_read", "benefits", "other_concerns"],
+    ["income_monthly", "certify_read", "snap", "benefits", "other_concerns"],
     ["dietary", "cooks_holiday_meals"],
-    ["gender", "ethnicity", "marital_status", "education", "employment", "housing_type", "notes"]
+    ["gender", "marital_status", "education", "employment", "housing_type", "notes"]
   ];
 
   function validateStep(step) {
-    syncAllGroups();
     renumberMembers();
+    syncAllGroups();
     var errors = [];
     validateNames(errors, STEP_FIELDS[step - 1]);
     if (step === 3) validateMembers(errors);
@@ -490,8 +520,8 @@
   }
 
   function validateAll() {
-    syncAllGroups();
     renumberMembers();
+    syncAllGroups();
     var errors = [];
     for (var i = 0; i < STEP_FIELDS.length; i++) validateNames(errors, STEP_FIELDS[i]);
     validateMembers(errors);
@@ -541,6 +571,14 @@
       error.textContent = item.message;
     }
     if (!el) return;
+    if (el.type === "hidden") {
+      var hiddenGroup = document.getElementById(item.name + "-group");
+      if (hiddenGroup) {
+        hiddenGroup.setAttribute("aria-invalid", "true");
+        hiddenGroup.setAttribute("aria-describedby", item.name + "-error");
+      }
+      return;
+    }
     if (isRadioList(el)) {
       var group = document.getElementById(item.name + "-group");
       if (group) {
@@ -562,6 +600,12 @@
   function focusField(name) {
     var el = form.elements[name];
     if (!el) return;
+    if (el.type === "hidden") {
+      var group = document.getElementById(name + "-group");
+      var box = group ? group.querySelector("input[type='checkbox'], input[type='radio']") : null;
+      if (box && box.focus) box.focus();
+      return;
+    }
     var node = isRadioList(el) ? el[0] : el;
     if (node && node.focus) node.focus();
   }
@@ -739,8 +783,8 @@
   }
 
   function buildPayload() {
-    syncAllGroups();
     renumberMembers();
+    syncAllGroups();
     var params = new URLSearchParams();
     params.append("form_version", "2");
     params.append("form_lang", currentLang);
@@ -773,13 +817,14 @@
     if (!box || box.type !== "checkbox" || !box.getAttribute("data-group")) return;
     var group = box.getAttribute("data-group");
     var boxes = form.querySelectorAll('input[type="checkbox"][data-group="' + group + '"]');
-    if (box.checked && box.value === "Prefer not to say") {
+    var optOut = box.value === "Prefer not to say" || box.value === "Prefer not to answer";
+    if (box.checked && optOut) {
       for (var i = 0; i < boxes.length; i++) {
         if (boxes[i] !== box) boxes[i].checked = false;
       }
     } else if (box.checked) {
       for (var j = 0; j < boxes.length; j++) {
-        if (boxes[j].value === "Prefer not to say") boxes[j].checked = false;
+        if (boxes[j].value === "Prefer not to say" || boxes[j].value === "Prefer not to answer") boxes[j].checked = false;
       }
     }
     syncGroup(group);

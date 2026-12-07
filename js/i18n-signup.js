@@ -32,6 +32,7 @@
       addPerson: "Add another person",
       remove: "Remove",
       otherPeople: "Other people in your home",
+      memberEthnicity: "Which of these describe this person? Pick all that apply.",
       incomeHeading: "Income",
       benefitsHeading: "Benefits and help",
       optionalBanner: "These questions are optional. You can skip them.",
@@ -51,6 +52,10 @@
         dob: "Birth date (MM/DD/YYYY)",
         language: "Language you speak best",
         phone: "Best phone number",
+        phone_type: "Is this a cell phone or a home phone?",
+        email: "Email",
+        county: "What county do you live in?",
+        snap: "Does your household get SNAP (food stamps)?",
         street: "Street address",
         apt: "Apartment or unit",
         city: "City",
@@ -95,6 +100,10 @@
         check: "Please check this answer.",
         limit: "Please use {n} characters or fewer.",
         memberFirst: "Please enter this person's first name.",
+        memberEthnicity: "Please pick at least one for this person. Prefer not to answer is okay.",
+        county: "Please choose your county.",
+        ethnicity: "Please pick at least one. Prefer not to answer is okay.",
+        email: "Please check the email address.",
         save: "We could not save your sign-up. Please try again. If it still does not work, call us and we will help you."
       },
       addressCheck: {
@@ -146,6 +155,7 @@
       addPerson: "Agregar a otra persona",
       remove: "Quitar",
       otherPeople: "Otras personas en su casa",
+      memberEthnicity: "¿Cuáles de estos describen a esta persona? Puede marcar todos los que apliquen.",
       incomeHeading: "Ingresos",
       benefitsHeading: "Beneficios y ayuda",
       optionalBanner: "Estas preguntas son opcionales. Puede saltarlas.",
@@ -165,6 +175,10 @@
         dob: "Fecha de nacimiento (MM/DD/AAAA)",
         language: "Idioma que mejor habla",
         phone: "Mejor número de teléfono",
+        phone_type: "¿Es un celular o un teléfono de casa?",
+        email: "Correo electrónico",
+        county: "¿En qué condado vive?",
+        snap: "¿Su hogar recibe SNAP (cupones de comida)?",
         street: "Dirección",
         apt: "Apartamento o unidad",
         city: "Ciudad",
@@ -209,6 +223,10 @@
         check: "Revise esta respuesta.",
         limit: "Use {n} caracteres o menos.",
         memberFirst: "Escriba el nombre de esta persona.",
+        memberEthnicity: "Elija al menos uno para esta persona. Puede elegir Prefiero no responder.",
+        county: "Elija su condado.",
+        ethnicity: "Elija al menos uno. Puede elegir Prefiero no responder.",
+        email: "Revise el correo electrónico.",
         save: "No pudimos guardar su inscripción. Inténtelo de nuevo. Si sigue sin funcionar, llámenos y le ayudamos."
       },
       addressCheck: {
@@ -391,8 +409,21 @@
     "North African": { en: "North African", es: "Del norte de África" },
     "Native Alaskan": { en: "Native Alaskan", es: "Nativo de Alaska" },
     "Native Hawaiian": { en: "Native Hawaiian", es: "Nativo de Hawái" },
-    "Other Multi Racial": { en: "Other Multi Racial", es: "Multirracial" },
-    "Prefer not to say": { en: "Prefer not to say", es: YESNO["Prefer not to say"] }
+    "Other Multi-racial": { en: "Other Multi-racial", es: "Multirracial" },
+    "Prefer not to answer": { en: "Prefer not to answer", es: "Prefiero no responder" }
+  });
+  copyOptions("phone_type", {
+    Cell: { en: "Cell", es: "Celular" },
+    Home: { en: "Home", es: "Casa" }
+  });
+  copyOptions("snap", {
+    Yes: { en: "Yes", es: "Sí" },
+    No: { en: "No", es: "No" },
+    "Need SNAP Application Assistance": { en: "I need help applying for SNAP", es: "Necesito ayuda para solicitar SNAP" },
+    "Prefer not to answer": { en: "Prefer not to answer", es: "Prefiero no responder" }
+  });
+  copyOptions("county", {
+    "x Other State(s)": { en: "I live outside Kentucky", es: "Vivo fuera de Kentucky" }
   });
   copyOptions("marital_status", {
     Single: { en: "Single", es: "Soltero" },

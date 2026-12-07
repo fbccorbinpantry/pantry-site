@@ -14,7 +14,11 @@ Do not put a real person's answers in this repo. Use example data only.
 
 ## Required
 
-`first_name`, `last_name`, `street`, `city`, `state`, `zip`, `household_size`.
+`first_name`, `last_name`, `street`, `city`, `state`, `county`, `zip`, `household_size`, `ethnicity`.
+
+`county` is a Kentucky county name. Whitley, Knox, Laurel, Bell, McCreary, and Clay are listed first. The rest of the Kentucky counties follow in alphabetical order. Grayson is not in the list. The last choice says "I live outside Kentucky" and stores `x Other State(s)`.
+
+`ethnicity` is required for the main person and for each household person who is listed. Pick at least one. The stored values are African American/Black, Asian, Caucasian/White, Hispanic/Latino, Middle Eastern, Native American, Pacific Islander, North African, Native Alaskan, Native Hawaiian, Other Multi-racial, and Prefer not to answer. "Did not ask" is not on the public form. Prefer not to answer clears the other boxes in that group.
 
 `state` is a two-letter code (`KY`, `TN`, and the other states, plus `DC`). City starts as Corbin. State starts as KY.
 
@@ -32,7 +36,9 @@ The lists are in `signup/index.html`.
 - `dietary`: Low sugar, Low sodium, Gluten-free, Dairy allergy, Peanut allergy, Tree nut allergy, Seafood allergy, Vegetarian, Vegan, Kosher, Soft diet, Halal, Infant formula, Infant food, Nutrition supplements, Prefer not to say, Other
 - `cooks_holiday_meals`: Yes, No, Prefer not to say
 - `gender` and `member{n}_gender`: Female, Male, Non-binary, Other, Prefer not to say
-- `ethnicity`: African American/Black, Asian, Caucasian/White, Hispanic/Latino, Middle Eastern, Native American, Pacific Islander, North African, Native Alaskan, Native Hawaiian, Other Multi Racial, Prefer not to say
+- `snap`: Yes, No, Need SNAP Application Assistance, Prefer not to answer. The question is "Does your household get SNAP (food stamps)?" The third choice is shown as "I need help applying for SNAP".
+- `phone_type`: Cell or Home. It starts as Cell.
+- `email`: optional. It must look like an email address when it is filled in.
 - `marital_status`: Single, Married, Living together, Common law, Separated, Divorced, Widowed, Prefer not to say
 - `education`: Grade 0-8, HS incomplete, HS/GED, Trade/Tech, College incomplete, 2-yr, 4-yr, Master's, PhD, Prefer not to say
 - `employment`: Employed full-time, Employed part-time, Self-employed, Unemployed, Retired, Unable to work, Student, Homemaker, Prefer not to say
@@ -41,7 +47,7 @@ The lists are in `signup/index.html`.
 
 ## Other fields
 
-`middle_name`, `maiden_name`, `nickname`, `dob`, `phone`, `apt`, `mailing_address`, `income_monthly`, `certify_read` (`yes` when checked), `notes`.
+`middle_name`, `maiden_name`, `nickname`, `dob`, `phone`, `phone_type`, `email`, `apt`, `mailing_address`, `income_monthly`, `snap`, `certify_read` (`yes` when checked), `notes`.
 
 `dob` and `member{n}_dob` are typed as `MM/DD/YYYY`. The page adds the slashes while someone types. A month that cannot start with that digit is written as two digits (typing 4 becomes 04/). The month must be 01 to 12. The day must exist in that month, including February 29 only in a leap year. The year must be 1900 through the current year, and the full date cannot be in the future. An empty date is allowed. A date that was started but is not finished, or is not a real day, blocks Next and Submit. The form sends `MM/DD/YYYY`, which is the format the intake script checks. With JavaScript off, the script also accepts `YYYY-MM-DD`. Only the client's own birth date uses `autocomplete="bday"`.
 
@@ -57,7 +63,11 @@ On the address step, Next asks the sign-up service to check the street, apartmen
 
 ## Household people
 
-After the household size, up to 10 people can be added. The person filling out the form is not one of those people. Names are `member1_first`, `member1_last`, `member1_dob`, `member1_relationship`, `member1_gender`, then `member2_...`. If any line for a person is filled in, the first name is required. Removing a person renumbers the rest.
+After the household size, up to 10 people can be added. The person filling out the form is not one of those people. Names are `member1_first`, `member1_last`, `member1_dob`, `member1_relationship`, `member1_gender`, `member1_ethnicity`, then `member2_...`. If any line for a person is filled in, the first name and at least one ethnicity box are required. Removing a person renumbers the rest.
+
+## Sheet order
+
+The Sign-ups tab is written in this order: Identification, then Income, then Demographics. Identification is the name, phone, phone type, email, address, county, and each household person (including that person's ethnicity). Income is the monthly amount, the statement checkbox, SNAP, benefits, and other concerns. Demographics is gender, ethnicity, marital status, school, work, housing, food needs, and notes. The same order is in `apps-script/signup-columns.gs` for the live Code.gs file. The privacy note does not change. Volunteers still use the answers only to sign the household up for food.
 
 ## Privacy
 

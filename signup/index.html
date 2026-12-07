@@ -112,11 +112,41 @@
               </select>
               <p id="language-error" class="field-error" hidden></p>
             </div>
-            <div class="field">
-              <label for="phone">Best phone number <span class="note" data-note="optional">(optional)</span></label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32">
-              <p id="phone-error" class="field-error" hidden></p>
+            <div class="phone-pair">
+              <div class="field">
+                <label for="phone">Best phone number <span class="note" data-note="optional">(optional)</span></label>
+                <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32">
+                <p id="phone-error" class="field-error" hidden></p>
+              </div>
+              <fieldset class="choices" id="phone_type-group">
+                <legend>Is this a cell phone or a home phone? <span class="note" data-note="optional">(optional)</span></legend>
+                <label class="choice"><input type="radio" name="phone_type" value="Cell" checked> <span>Cell</span></label>
+                <label class="choice"><input type="radio" name="phone_type" value="Home"> <span>Home</span></label>
+                <p id="phone_type-error" class="field-error" hidden></p>
+              </fieldset>
             </div>
+            <div class="field">
+              <label for="email">Email <span class="note" data-note="optional">(optional)</span></label>
+              <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120">
+              <p id="email-error" class="field-error" hidden></p>
+            </div>
+            <fieldset class="choices" id="ethnicity-group">
+              <legend>Which of these describe you? Pick all that apply. <span class="note" data-note="required">(required)</span></legend>
+              <input type="hidden" name="ethnicity" id="ethnicity" value="">
+              <label class="choice"><input type="checkbox" value="African American/Black" data-group="ethnicity"> <span>African American/Black</span></label>
+              <label class="choice"><input type="checkbox" value="Asian" data-group="ethnicity"> <span>Asian</span></label>
+              <label class="choice"><input type="checkbox" value="Caucasian/White" data-group="ethnicity"> <span>Caucasian/White</span></label>
+              <label class="choice"><input type="checkbox" value="Hispanic/Latino" data-group="ethnicity"> <span>Hispanic/Latino</span></label>
+              <label class="choice"><input type="checkbox" value="Middle Eastern" data-group="ethnicity"> <span>Middle Eastern</span></label>
+              <label class="choice"><input type="checkbox" value="Native American" data-group="ethnicity"> <span>Native American</span></label>
+              <label class="choice"><input type="checkbox" value="Pacific Islander" data-group="ethnicity"> <span>Pacific Islander</span></label>
+              <label class="choice"><input type="checkbox" value="North African" data-group="ethnicity"> <span>North African</span></label>
+              <label class="choice"><input type="checkbox" value="Native Alaskan" data-group="ethnicity"> <span>Native Alaskan</span></label>
+              <label class="choice"><input type="checkbox" value="Native Hawaiian" data-group="ethnicity"> <span>Native Hawaiian</span></label>
+              <label class="choice"><input type="checkbox" value="Other Multi-racial" data-group="ethnicity"> <span>Other Multi-racial</span></label>
+              <label class="choice"><input type="checkbox" value="Prefer not to answer" data-group="ethnicity"> <span>Prefer not to answer</span></label>
+              <p id="ethnicity-error" class="field-error" hidden></p>
+            </fieldset>
           </fieldset>
 
           <fieldset class="step" data-step="2" hidden>
@@ -194,6 +224,142 @@
               <p id="state-error" class="field-error" hidden></p>
             </div>
             <div class="field">
+              <label for="county">What county do you live in? <span class="note" data-note="required">(required)</span></label>
+              <select id="county" name="county" required>
+                <optgroup label="Nearby">
+                  <option value="Whitley" selected>Whitley</option>
+                  <option value="Knox">Knox</option>
+                  <option value="Laurel">Laurel</option>
+                  <option value="Bell">Bell</option>
+                  <option value="McCreary">McCreary</option>
+                  <option value="Clay">Clay</option>
+                </optgroup>
+                <optgroup label="All Kentucky counties" id="county-all">
+                  <option value="Adair">Adair</option>
+                  <option value="Allen">Allen</option>
+                  <option value="Anderson">Anderson</option>
+                  <option value="Ballard">Ballard</option>
+                  <option value="Barren">Barren</option>
+                  <option value="Bath">Bath</option>
+                  <option value="Bell">Bell</option>
+                  <option value="Boone">Boone</option>
+                  <option value="Bourbon">Bourbon</option>
+                  <option value="Boyd">Boyd</option>
+                  <option value="Boyle">Boyle</option>
+                  <option value="Bracken">Bracken</option>
+                  <option value="Breathitt">Breathitt</option>
+                  <option value="Breckinridge">Breckinridge</option>
+                  <option value="Bullitt">Bullitt</option>
+                  <option value="Butler">Butler</option>
+                  <option value="Caldwell">Caldwell</option>
+                  <option value="Calloway">Calloway</option>
+                  <option value="Campbell">Campbell</option>
+                  <option value="Carlisle">Carlisle</option>
+                  <option value="Carroll">Carroll</option>
+                  <option value="Carter">Carter</option>
+                  <option value="Casey">Casey</option>
+                  <option value="Christian">Christian</option>
+                  <option value="Clark">Clark</option>
+                  <option value="Clay">Clay</option>
+                  <option value="Clinton">Clinton</option>
+                  <option value="Crittenden">Crittenden</option>
+                  <option value="Cumberland">Cumberland</option>
+                  <option value="Daviess">Daviess</option>
+                  <option value="Edmonson">Edmonson</option>
+                  <option value="Elliott">Elliott</option>
+                  <option value="Estill">Estill</option>
+                  <option value="Fayette">Fayette</option>
+                  <option value="Fleming">Fleming</option>
+                  <option value="Floyd">Floyd</option>
+                  <option value="Franklin">Franklin</option>
+                  <option value="Fulton">Fulton</option>
+                  <option value="Gallatin">Gallatin</option>
+                  <option value="Garrard">Garrard</option>
+                  <option value="Grant">Grant</option>
+                  <option value="Graves">Graves</option>
+                  <option value="Green">Green</option>
+                  <option value="Greenup">Greenup</option>
+                  <option value="Hancock">Hancock</option>
+                  <option value="Hardin">Hardin</option>
+                  <option value="Harlan">Harlan</option>
+                  <option value="Harrison">Harrison</option>
+                  <option value="Hart">Hart</option>
+                  <option value="Henderson">Henderson</option>
+                  <option value="Henry">Henry</option>
+                  <option value="Hickman">Hickman</option>
+                  <option value="Hopkins">Hopkins</option>
+                  <option value="Jackson">Jackson</option>
+                  <option value="Jefferson">Jefferson</option>
+                  <option value="Jessamine">Jessamine</option>
+                  <option value="Johnson">Johnson</option>
+                  <option value="Kenton">Kenton</option>
+                  <option value="Knott">Knott</option>
+                  <option value="Knox">Knox</option>
+                  <option value="LaRue">LaRue</option>
+                  <option value="Laurel">Laurel</option>
+                  <option value="Lawrence">Lawrence</option>
+                  <option value="Lee">Lee</option>
+                  <option value="Leslie">Leslie</option>
+                  <option value="Letcher">Letcher</option>
+                  <option value="Lewis">Lewis</option>
+                  <option value="Lincoln">Lincoln</option>
+                  <option value="Livingston">Livingston</option>
+                  <option value="Logan">Logan</option>
+                  <option value="Lyon">Lyon</option>
+                  <option value="Madison">Madison</option>
+                  <option value="Magoffin">Magoffin</option>
+                  <option value="Marion">Marion</option>
+                  <option value="Marshall">Marshall</option>
+                  <option value="Martin">Martin</option>
+                  <option value="Mason">Mason</option>
+                  <option value="McCracken">McCracken</option>
+                  <option value="McCreary">McCreary</option>
+                  <option value="McLean">McLean</option>
+                  <option value="Meade">Meade</option>
+                  <option value="Menifee">Menifee</option>
+                  <option value="Mercer">Mercer</option>
+                  <option value="Metcalfe">Metcalfe</option>
+                  <option value="Monroe">Monroe</option>
+                  <option value="Montgomery">Montgomery</option>
+                  <option value="Morgan">Morgan</option>
+                  <option value="Muhlenberg">Muhlenberg</option>
+                  <option value="Nelson">Nelson</option>
+                  <option value="Nicholas">Nicholas</option>
+                  <option value="Ohio">Ohio</option>
+                  <option value="Oldham">Oldham</option>
+                  <option value="Owen">Owen</option>
+                  <option value="Owsley">Owsley</option>
+                  <option value="Pendleton">Pendleton</option>
+                  <option value="Perry">Perry</option>
+                  <option value="Pike">Pike</option>
+                  <option value="Powell">Powell</option>
+                  <option value="Pulaski">Pulaski</option>
+                  <option value="Robertson">Robertson</option>
+                  <option value="Rockcastle">Rockcastle</option>
+                  <option value="Rowan">Rowan</option>
+                  <option value="Russell">Russell</option>
+                  <option value="Scott">Scott</option>
+                  <option value="Shelby">Shelby</option>
+                  <option value="Simpson">Simpson</option>
+                  <option value="Spencer">Spencer</option>
+                  <option value="Taylor">Taylor</option>
+                  <option value="Todd">Todd</option>
+                  <option value="Trigg">Trigg</option>
+                  <option value="Trimble">Trimble</option>
+                  <option value="Union">Union</option>
+                  <option value="Warren">Warren</option>
+                  <option value="Washington">Washington</option>
+                  <option value="Wayne">Wayne</option>
+                  <option value="Webster">Webster</option>
+                  <option value="Whitley">Whitley</option>
+                  <option value="Wolfe">Wolfe</option>
+                  <option value="Woodford">Woodford</option>
+                </optgroup>
+                <option value="x Other State(s)">I live outside Kentucky</option>
+              </select>
+              <p id="county-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
               <label for="zip">ZIP code <span class="note" data-note="required">(required)</span></label>
               <input id="zip" name="zip" type="text" inputmode="numeric" autocomplete="postal-code" required maxlength="10">
               <p id="zip-error" class="field-error" hidden></p>
@@ -269,6 +435,15 @@
               <span class="choice-text" data-i18n="certify">I read the statement above.</span> <span class="note" data-note="optional">(optional)</span>
             </label>
 
+            <fieldset class="choices" id="snap-group">
+              <legend>Does your household get SNAP (food stamps)? <span class="note" data-note="optional">(optional)</span></legend>
+              <label class="choice"><input type="radio" name="snap" value="Yes"> <span>Yes</span></label>
+              <label class="choice"><input type="radio" name="snap" value="No"> <span>No</span></label>
+              <label class="choice"><input type="radio" name="snap" value="Need SNAP Application Assistance"> <span>I need help applying for SNAP</span></label>
+              <label class="choice"><input type="radio" name="snap" value="Prefer not to answer"> <span>Prefer not to answer</span></label>
+              <p id="snap-error" class="field-error" hidden></p>
+            </fieldset>
+
             <h3 data-i18n="benefitsHeading">Benefits and help</h3>
             <fieldset class="choices" id="benefits-group">
               <legend>Does anyone in your home get any of these? <span class="note" data-note="optional">(optional)</span></legend>
@@ -342,22 +517,6 @@
                 <option value="Prefer not to say">Prefer not to say</option>
               </select>
             </div>
-            <fieldset class="choices" id="ethnicity-group">
-              <legend>Which of these describe you? Pick all that apply. <span class="note" data-note="optional">(optional)</span></legend>
-              <input type="hidden" name="ethnicity" id="ethnicity" value="">
-              <label class="choice"><input type="checkbox" value="African American/Black" data-group="ethnicity"> <span>African American/Black</span></label>
-              <label class="choice"><input type="checkbox" value="Asian" data-group="ethnicity"> <span>Asian</span></label>
-              <label class="choice"><input type="checkbox" value="Caucasian/White" data-group="ethnicity"> <span>Caucasian/White</span></label>
-              <label class="choice"><input type="checkbox" value="Hispanic/Latino" data-group="ethnicity"> <span>Hispanic/Latino</span></label>
-              <label class="choice"><input type="checkbox" value="Middle Eastern" data-group="ethnicity"> <span>Middle Eastern</span></label>
-              <label class="choice"><input type="checkbox" value="Native American" data-group="ethnicity"> <span>Native American</span></label>
-              <label class="choice"><input type="checkbox" value="Pacific Islander" data-group="ethnicity"> <span>Pacific Islander</span></label>
-              <label class="choice"><input type="checkbox" value="North African" data-group="ethnicity"> <span>North African</span></label>
-              <label class="choice"><input type="checkbox" value="Native Alaskan" data-group="ethnicity"> <span>Native Alaskan</span></label>
-              <label class="choice"><input type="checkbox" value="Native Hawaiian" data-group="ethnicity"> <span>Native Hawaiian</span></label>
-              <label class="choice"><input type="checkbox" value="Other Multi Racial" data-group="ethnicity"> <span>Other Multi Racial</span></label>
-              <label class="choice"><input type="checkbox" value="Prefer not to say" data-group="ethnicity"> <span>Prefer not to say</span></label>
-            </fieldset>
             <div class="field">
               <label for="marital_status">Marital status <span class="note" data-note="optional">(optional)</span></label>
               <select id="marital_status" name="marital_status">
@@ -478,6 +637,23 @@
                   <option value="Prefer not to say">Prefer not to say</option>
                 </select>
               </div>
+              <fieldset class="choices" data-ethnicity="1">
+                <legend><span data-i18n="memberEthnicity">Which of these describe this person? Pick all that apply.</span> <span class="note" data-note="required">(required)</span></legend>
+                <label class="choice"><input type="checkbox" value="African American/Black" data-ethnic-box="1"> <span>African American/Black</span></label>
+                <label class="choice"><input type="checkbox" value="Asian" data-ethnic-box="1"> <span>Asian</span></label>
+                <label class="choice"><input type="checkbox" value="Caucasian/White" data-ethnic-box="1"> <span>Caucasian/White</span></label>
+                <label class="choice"><input type="checkbox" value="Hispanic/Latino" data-ethnic-box="1"> <span>Hispanic/Latino</span></label>
+                <label class="choice"><input type="checkbox" value="Middle Eastern" data-ethnic-box="1"> <span>Middle Eastern</span></label>
+                <label class="choice"><input type="checkbox" value="Native American" data-ethnic-box="1"> <span>Native American</span></label>
+                <label class="choice"><input type="checkbox" value="Pacific Islander" data-ethnic-box="1"> <span>Pacific Islander</span></label>
+                <label class="choice"><input type="checkbox" value="North African" data-ethnic-box="1"> <span>North African</span></label>
+                <label class="choice"><input type="checkbox" value="Native Alaskan" data-ethnic-box="1"> <span>Native Alaskan</span></label>
+                <label class="choice"><input type="checkbox" value="Native Hawaiian" data-ethnic-box="1"> <span>Native Hawaiian</span></label>
+                <label class="choice"><input type="checkbox" value="Other Multi-racial" data-ethnic-box="1"> <span>Other Multi-racial</span></label>
+                <label class="choice"><input type="checkbox" value="Prefer not to answer" data-ethnic-box="1"> <span>Prefer not to answer</span></label>
+                <input type="hidden" data-key="ethnicity" value="">
+                <p class="field-error" data-error="ethnicity" hidden></p>
+              </fieldset>
             </fieldset>
           </template>
 

@@ -67,7 +67,7 @@ Tab **History**, row 1 headers: `date` then `name` then `out`
 
 ## 3. Folder for the print page
 
-Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title is **Today's Meats**. It has the date, the list, and the line "While supplies last." Light gray line art sits in the header only.
+Create a Drive folder named **Today's Meats printouts**. The script makes a Google Doc there when a volunteer taps Done. The doc title includes the date, like **Today's Meats - Thu Dec 10, 2026**. The page and the Doc show the full date large at the top, like **Thursday, December 10, 2026**. The list and the line "While supplies last." stay. Light gray line art sits in the header only.
 
 ## 4. Script properties
 
@@ -85,10 +85,10 @@ In the Apps Script project, open Project Settings, then Script properties. Add:
 
 ## 5. Paste the script
 
-The file to paste is `apps-script/Code.gs` in this repo. It is plain text. It does **not** replace the sign-up or recipe code.
+Two files. Do not paste the dashboard file over the sign-up file.
 
-1. In the Apps Script editor, add a file named `Dashboard.gs`.
-2. Paste all of `apps-script/Code.gs` into that new file.
+1. Replace the whole **Dashboard.gs** file with `apps-script/Code.gs` from this repo. It is plain text. It does **not** replace the sign-up or recipe code in **Code.gs**.
+2. In **Code.gs**, replace the old sign-up column list with `apps-script/signup-columns.gs`. Paste that short file into Code.gs where the household columns are built, or add it as its own script file. Do not paste it into Dashboard.gs. Dashboard.gs already writes a **Sign-ups** tab in that order when `pantryRecordSignup` runs. The tab is on the spreadsheet in `signup_sheet_url`. Row 1 is the column names. Each accepted sign-up adds one row. The Sign-up log tab stays time only.
 3. Open the existing `doGet`. At the very top, before any other work, add:
 
 ```
@@ -111,7 +111,7 @@ The Sign-up log row is not written at the top of `doPost`. Failed and spam posts
 pantryRecordSignup(e.parameter);
 ```
 
-That writes one time-only row. A honeypot or a post missing a required answer does not.
+That writes one time-only row on the Sign-up log, and one full row on the Sign-ups tab. A honeypot or a post missing a required answer does not.
 
 The hook answers these actions:
 
