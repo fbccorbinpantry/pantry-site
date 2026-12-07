@@ -157,9 +157,9 @@ Tab **Change log**. Row 1 headers: `time, action, name`
 
 Import once:
 
-1. In this repo, open `data/more-help-links.csv`. It has the 67 listings that are on the site today.
+1. In this repo, open `data/more-help-links.csv`. It has the 66 listings that are on the site today.
 2. In the Links tab, File, Import, Upload, replace the current sheet.
-3. Check that row 2 is the SNAP listing and that the last rows are still there. You should have 67 listings under the header.
+3. Check that row 2 is the SNAP listing and that the last rows are still there. You should have 66 listings under the header. The 10:25 Closet is not on this list.
 
 Copy the spreadsheet ID into Script properties as `HELP_SHEET_ID`.
 

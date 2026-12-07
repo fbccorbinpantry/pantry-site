@@ -1791,7 +1791,7 @@ try {
   check(helpFacts.text.includes("Phone numbers were checked in December 2026."), "the checked date is on the page");
   check(helpFacts.text.includes("Call 211") && helpFacts.tel > 0, "phone numbers are tap-to-call links");
   check(!helpFacts.badTarget && !helpFacts.missingRel && !helpFacts.tracking, "outside links stay in this tab without tracking");
-  check((await moreHelp.page.locator("body").innerText()).includes("10:25 Closet"), "the clothing closet is still listed");
+  check(!(await moreHelp.page.locator("body").innerText()).includes("10:25 Closet") && !(await moreHelp.page.locator("body").innerText()).includes("First Church of God"), "the 10:25 Closet is not listed");
   await noOverflow(moreHelp.page, "more help 375");
   await fontAndTargets(moreHelp.page, "more help");
   await axe(moreHelp.page, "more help");

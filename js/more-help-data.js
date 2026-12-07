@@ -899,19 +899,6 @@ window.MORE_HELP = {
             "knox",
             "laurel"
           ]
-        },
-        {
-          "name": "The 10:25 Closet",
-          "text": "The 10:25 Closet at First Church of God gives free clothing and shoes to Whitley County families. It is open Thursdays, 10 AM to noon. It is also open the 1st and 3rd Wednesday of each month, 6:30 to 8 PM.",
-          "links": [
-            {
-              "label": "The 10:25 Closet",
-              "href": "https://fcog.church/1025closet"
-            }
-          ],
-          "counties": [
-            "whitley"
-          ]
         }
       ]
     },
