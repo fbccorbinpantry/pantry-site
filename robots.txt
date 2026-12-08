@@ -1,2 +1,13 @@
 User-agent: *
-Disallow: /
+Allow: /
+
+Disallow: /volunteer
+Disallow: /volunteer/meats/print
+Disallow: /volunteer/recipes/review
+Disallow: /volunteer/links
+Disallow: /volunteer/recipe
+Disallow: /volunteer/howto
+Disallow: /volunteer/contacts
+Disallow: /volunteer/hours
+
+Sitemap: https://fbccorbinpantry.org/sitemap.xml

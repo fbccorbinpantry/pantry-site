@@ -1,6 +1,6 @@
 # Volunteer dashboard: Google steps
 
-The website files are already on the review site. The form script is not. Do these steps in the pantry Google account. Use the same Apps Script project, **Pantry Sign-up Form**, and the same deployment:
+The website is live at https://fbccorbinpantry.org. The form script is separate. Do these steps in the pantry Google account. Use the same Apps Script project, **Pantry Sign-up Form**, and the same deployment:
 
 `AKfycbyXdVrgvfl1haU17w8I2jUh9Uw6aOzsRZAscHDC7a0oiChp2hvr7-SaiE5QuDtG2Ix1eg`
 
@@ -185,7 +185,7 @@ The dashboard tile "Recipes waiting for review" opens `/volunteer/recipes/review
 
 ## 10. Live checks (example data only)
 
-1. Open `/volunteer` on the review site. A wrong code shows "That code is not right." Five wrong tries on one phone lock that phone for 10 minutes. Other phones still work. One hundred wrong tries in an hour lock everyone for an hour.
+1. Open https://fbccorbinpantry.org/volunteer. A wrong code shows "That code is not right." Five wrong tries on one phone lock that phone for 10 minutes. Other phones still work. One hundred wrong tries in an hour lock everyone for an hour.
 2. Enter the three words from the settings sheet. The home tiles open. This week shows a count of sign-up times, not names.
 3. Check two meats, tap Done, then Print meat sheet. That opens `/volunteer/meats/print` and the print box. Print two copies. The Google Doc is only the saved copy.
 4. Tap Out on one meat. Within about a minute, `/meats` shows that item crossed off with the word Out.

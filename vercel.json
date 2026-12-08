@@ -4,6 +4,18 @@
   "cleanUrls": true,
   "headers": [
     {
+      "source": "/volunteer",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/volunteer/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
       "source": "/volunteer/contacts",
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" },

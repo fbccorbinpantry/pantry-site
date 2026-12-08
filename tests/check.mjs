@@ -581,12 +581,19 @@ try {
   const signupHtml = await readFile(path.join(root, "signup/index.html"), "utf8");
   const recipesHtml = await readFile(path.join(root, "recipes/index.html"), "utf8");
   const robots = await readFile(path.join(root, "robots.txt"), "utf8");
-  check(homeHtml.includes('content="noindex, nofollow"'), "home asks search engines to stay away");
-  check(signupHtml.includes('content="noindex, nofollow"'), "sign-up asks search engines to stay away");
-  check(recipesHtml.includes('content="noindex, nofollow"'), "recipes asks search engines to stay away");
   const moreHelpHtml = await readFile(path.join(root, "more-help/index.html"), "utf8");
-  check(moreHelpHtml.includes('content="noindex, nofollow"'), "more help asks search engines to stay away");
-  check(/Disallow:\s*\//.test(robots), "robots.txt disallows the whole site");
+  const meatsHtml = await readFile(path.join(root, "meats/index.html"), "utf8");
+  const volunteerHtml = await readFile(path.join(root, "volunteer/index.html"), "utf8");
+  const sitemap = await readFile(path.join(root, "sitemap.xml"), "utf8");
+  check(!homeHtml.includes('content="noindex, nofollow"') && homeHtml.includes('rel="canonical" href="https://fbccorbinpantry.org/"'), "home can be indexed and names its canonical page");
+  check(!signupHtml.includes('content="noindex, nofollow"') && signupHtml.includes('href="https://fbccorbinpantry.org/signup"'), "sign-up can be indexed and names its canonical page");
+  check(!recipesHtml.includes('content="noindex, nofollow"') && recipesHtml.includes('href="https://fbccorbinpantry.org/recipes"'), "recipes can be indexed and names its canonical page");
+  check(!moreHelpHtml.includes('content="noindex, nofollow"') && moreHelpHtml.includes('href="https://fbccorbinpantry.org/more-help"'), "more help can be indexed and names its canonical page");
+  check(!meatsHtml.includes('content="noindex, nofollow"') && meatsHtml.includes('href="https://fbccorbinpantry.org/meats"'), "today's meats can be indexed and names its canonical page");
+  check(volunteerHtml.includes('content="noindex, nofollow"'), "the volunteer page asks search engines to stay away");
+  check(robots.includes("Allow: /") && robots.includes("Sitemap: https://fbccorbinpantry.org/sitemap.xml") && robots.includes("Disallow: /volunteer"), "robots.txt allows the public site and blocks volunteer pages");
+  check(!/^Disallow:\s*\/\s*$/m.test(robots), "robots.txt does not block the whole site");
+  check(sitemap.includes("https://fbccorbinpantry.org/signup") && !sitemap.includes("/volunteer"), "the sitemap lists the public sign-up page only");
   check(!homeHtml.includes("Pictures of the pantry will be added here"), "photo placeholder is gone");
   check(homeHtml.includes("Inside the pantry"), "gallery heading is on the home page");
   check(homeHtml.includes("fetchpriority=\"high\""), "hero image loads first");
@@ -1352,7 +1359,7 @@ try {
   check(recipesJs.includes("PANTRY_API"), "recipes use the shared feed address");
   check(!/headers\s*:/.test(recipesJs), "recipe fetch sets no custom headers");
   const recipeHtml = await readFile(path.join(root, "recipe/index.html"), "utf8");
-  check(recipeHtml.includes('content="noindex, nofollow"'), "recipe page asks search engines to stay away");
+  check(!recipeHtml.includes('content="noindex, nofollow"') && recipeHtml.includes('href="https://fbccorbinpantry.org/recipe"'), "a recipe page can be indexed and names its canonical page");
   check(recipesHtml.includes('id="recipe-list" class="recipe-grid is-loading"'), "the recipe list reserves space while it loads");
 
   const emptyRecipes = await open("/recipes", "recipes-empty");

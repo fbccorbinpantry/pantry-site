@@ -71,7 +71,7 @@ More county offices, from official pages:
 
 ## Sign-up form
 
-The sign-up page is `/signup`. It has 6 steps. Answers go to a private Google Sheet for pantry volunteers. They are not saved in this project.
+The sign-up page is [https://fbccorbinpantry.org/signup](https://fbccorbinpantry.org/signup). It has 6 steps. Answers go to a private Google Sheet for pantry volunteers. They are not saved in this project. Use that address on QR codes and printed signs.
 
 Only pantry volunteers see the answers. They are used only to sign someone up for food. They are never sold. A person can skip any question that is not marked required.
 
@@ -102,14 +102,11 @@ To add or replace a photo:
 
 The two maps are `images/area-map.svg` (the wider area) and `images/map.svg` (parking and the door). The words under Getting here and Once you're inside are on the home page. Change those words only when the church says the directions or the visit steps have changed.
 
-## Before the site goes public
+## Search engines
 
-Church leaders still need to approve this site. Search engines are asked not to list it.
+The public site is live at [https://fbccorbinpantry.org](https://fbccorbinpantry.org). `robots.txt` allows crawling and points at `sitemap.xml`. Each public page has a canonical link.
 
-At launch, remove both of these:
-
-- The line `<meta name="robots" content="noindex, nofollow">` on every page (`index.html`, `signup/index.html`, `recipes/index.html`, and `recipe/index.html`)
-- The file `robots.txt` (it says `Disallow: /`)
+Volunteer pages stay out of search. They still have `<meta name="robots" content="noindex, nofollow">`, and `robots.txt` disallows `/volunteer`. Those pages are `/volunteer`, `/volunteer/meats/print`, `/volunteer/recipes/review`, `/volunteer/links`, `/volunteer/recipe`, `/volunteer/howto`, `/volunteer/contacts`, and `/volunteer/hours`.
 
 ## Pages
 
