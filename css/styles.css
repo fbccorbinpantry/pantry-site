@@ -539,6 +539,11 @@ a.button:hover {
   color: #ffffff;
 }
 
+a.button.signup-cta {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .button:disabled,
 .button:disabled:hover {
   background: #44403c;
