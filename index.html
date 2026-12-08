@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The food pantry of First Baptist Church in Corbin, Kentucky. See hours, the address, and how to sign up.">
+  <link rel="canonical" href="https://fbccorbinpantry.org/">
+  <meta name="theme-color" content="#974c8a">
+  <title>First Baptist Food Pantry | Corbin, KY</title>
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/"><img class="brand-logo" src="/images/church-cross.webp" width="44" height="48" alt="First Baptist Church of Corbin cross logo">First Baptist Food Pantry</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/" aria-current="page">Home</a>
+        <a href="/signup">Sign up</a>
+        <a href="/recipes">Recipes</a>
+        <a href="/more-help">More help</a>
+        <a href="/meats">Meats</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <noscript>
+        <p>Please turn on JavaScript. That is how this page shows our hours, address, and phone number.</p>
+      </noscript>
+      <h1>First Baptist Food Pantry</h1>
+      <p class="ministry">a ministry of <a data-pantry="church" href="http://www.corbinfbc.org/">First Baptist Church</a></p>
+      <p class="welcome">You are welcome here.</p>
+    </div>
+
+    <figure class="hero">
+      <picture>
+        <source
+          type="image/webp"
+          srcset="/images/produce-room-800.webp 800w, /images/produce-room-1600.webp 1600w"
+          sizes="100vw">
+        <img
+          src="/images/produce-room-800.jpg"
+          srcset="/images/produce-room-800.jpg 800w, /images/produce-room-1600.jpg 1600w"
+          sizes="100vw"
+          width="1200"
+          height="1600"
+          alt="Tables of fresh vegetables and fruit set out in the pantry room."
+          fetchpriority="high">
+      </picture>
+    </figure>
+
+    <div class="wrap">
+      <section id="next-service" aria-labelledby="next-service-heading">
+        <h2 id="next-service-heading" class="hours-big">Open most Thursdays, noon to 2 PM.</h2>
+        <p id="next-service-count"></p>
+        <div id="next-service-closed"></div>
+        <p id="next-service-status" class="next-status" aria-live="polite"></p>
+        <p id="next-service-regular" class="next-regular" hidden></p>
+      </section>
+
+      <section id="month-calendar" aria-labelledby="cal-heading">
+        <h2 id="cal-heading" class="visually-hidden">Calendar</h2>
+        <div class="cal-nav">
+          <button type="button" id="cal-prev" class="cal-nav-btn" aria-label="Previous month"><span aria-hidden="true">&lt;</span></button>
+          <p id="cal-caption" class="cal-month"></p>
+          <button type="button" id="cal-next" class="cal-nav-btn" aria-label="Next month"><span aria-hidden="true">&gt;</span></button>
+        </div>
+        <table class="month-cal">
+          <caption id="cal-table-caption" class="visually-hidden"></caption>
+          <thead>
+            <tr>
+              <th scope="col"><abbr title="Sunday">Sun</abbr></th>
+              <th scope="col"><abbr title="Monday">Mon</abbr></th>
+              <th scope="col"><abbr title="Tuesday">Tue</abbr></th>
+              <th scope="col"><abbr title="Wednesday">Wed</abbr></th>
+              <th scope="col"><abbr title="Thursday">Thu</abbr></th>
+              <th scope="col"><abbr title="Friday">Fri</abbr></th>
+              <th scope="col"><abbr title="Saturday">Sat</abbr></th>
+            </tr>
+          </thead>
+          <tbody id="cal-body"></tbody>
+        </table>
+        <ul id="cal-legend" class="cal-legend"></ul>
+        <p class="cal-invite">Everyone is welcome at the pantry, whether or not you attend church.</p>
+      </section>
+
+      <section id="where-we-are">
+        <h2>Where we are</h2>
+        <p class="easy-read" data-pantry="locationName"></p>
+        <p class="easy-read">
+          <span data-pantry="address"></span>
+          <a class="stack-link" data-pantry="maps" href="#map" referrerpolicy="no-referrer">Open this address in maps</a>
+        </p>
+      </section>
+
+      <section id="phone-block">
+        <h2>Phone</h2>
+        <p><a class="stack-link easy-read" data-pantry="phone" href="#phone"></a></p>
+      </section>
+
+      <p><a class="button" href="/signup">New here? Sign up</a></p>
+      <p>Need help with bills, rent, or health care? <a class="stack-link" href="/more-help">See More help.</a></p>
+      <p><a class="stack-link" href="/meats">Today's meats</a></p>
+
+      <section>
+        <h2>About us</h2>
+        <p>The pantry has served the Corbin community since 1990. Each year we serve about 1,100 families. That is about 2,000 people.</p>
+        <p>There is a Blessing Box on Laurel Avenue near the Family Life Center. Anyone can take what they need or give what they can.</p>
+        <div id="donate-slot" class="donate-slot">
+          <p class="donate-note">Gifts go through First Baptist Church.</p>
+          <a class="button" href="https://forms.ministryforms.net/viewForm.aspx?formid=be0382f8-d34b-4098-b5ba-e1b89a0f304e&amp;fundId=174151" target="_blank" rel="noopener noreferrer">Donate<span class="visually-hidden"> (opens in a new tab)</span></a>
+          <p class="donate-hint">The church's giving page starts on Recurring. Tap One-time to give just once.</p>
+        </div>
+      </section>
+
+      <section id="who-can-come">
+        <h2>Who can come</h2>
+        <p>You can come if you live in <span data-pantry="counties"></span> and you meet the income guidelines.</p>
+        <h3>TEFAP food</h3>
+        <p>You can get TEFAP food if your household makes this much or less. You just tell us your income. You don't need pay stubs. You must live in Kentucky.</p>
+        <div id="tefap-chart"></div>
+        <p>This chart is also posted at the pantry.</p>
+      </section>
+
+      <section id="getting-here">
+        <h2>Getting here</h2>
+        <p>Park in the lot at the end of N Bell Ave and walk across to the pantry door in the building just north of the church.</p>
+        <a class="map-link" href="/images/area-map.svg">
+          <img src="/images/area-map.svg" width="1000" height="841" alt="Area map of central Corbin, north up: red lines show three ways to drive to the pantry parking lot on N Bell Ave, from US 25W (which crosses over N Depot St and the railroad on a flyover) down N Laurel Ave, from N Main St north along Roy Kidd Ave, and from the east on Roy Kidd Ave; First Baptist Church is at N Laurel Ave and Roy Kidd Ave, and the Post Office is across the road." loading="lazy" decoding="async">
+          <span class="map-open">Tap to see this map bigger</span>
+        </a>
+        <a class="map-link" href="/images/map.svg">
+          <img src="/images/map.svg" width="1024" height="1740" alt="Overhead map, north up: from either direction on Roy Kidd Ave, turn north onto N Bell Ave (red lines) to the parking lot at the end of the street, then walk west across N Bell Ave (yellow dashes) to the pantry door on the south side of the Family Life Center, where the food pantry is. The Family Life Center is just north of First Baptist Church, across Roy Kidd Ave from the Post Office." loading="lazy" decoding="async">
+          <span class="map-open">Tap to see this map bigger</span>
+        </a>
+      </section>
+
+      <section>
+        <h2>What to bring</h2>
+        <p>Bring your pantry card if you have one. No card, or lost it? Come anyway. We can look you up.</p>
+      </section>
+
+      <section id="once-inside">
+        <h2>Once you're inside</h2>
+        <ol class="steps">
+          <li>Come in and take a number.</li>
+          <li>Have a seat in the waiting area. We'll call your number.</li>
+          <li>When we call your number, trade it for a ticket. Your ticket shows your order size: a regular order for 1 to 4 people, or a red dot for 5 or more.</li>
+          <li>Take your ticket to the service window. You'll get your bags, meat, milk, and more.</li>
+          <li>A volunteer will walk with you through the produce and bakery tables and help you get what you need.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>Contact</h2>
+        <p>Email us at <a class="stack-link" data-pantry="email" href="#email"></a></p>
+        <p>Or call <a class="stack-link" data-pantry="phone" href="#phone"></a></p>
+      </section>
+
+      <section>
+        <h2>Questions</h2>
+        <div class="faq">
+          <details>
+            <summary>When can I come?</summary>
+            <p id="hours-faq">Open Thursdays, Noon - 2 PM. Closed 5th Thursdays &amp; some holidays</p>
+          </details>
+          <details>
+            <summary>What if I do not have a card?</summary>
+            <p>No card, or lost it? Come anyway. We can look you up.</p>
+          </details>
+          <details>
+            <summary>Who can get food here?</summary>
+            <p>You can come if you live in <span data-pantry="counties"></span> and you meet the income guidelines.</p>
+          </details>
+          <details>
+            <summary>What is the Blessing Box?</summary>
+            <p>It is on Laurel Avenue near the Family Life Center. Anyone can take what they need or give what they can.</p>
+          </details>
+        </div>
+      </section>
+
+      <p><a class="button" href="/signup">New here? Sign up</a></p>
+
+      <section class="gallery" aria-labelledby="gallery-heading">
+        <h2 id="gallery-heading">Inside the pantry</h2>
+        <ul class="gallery-list">
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/grocery-bags-800.webp 800w, /images/grocery-bags-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/grocery-bags-800.jpg" srcset="/images/grocery-bags-800.jpg 800w, /images/grocery-bags-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="Rows of packed paper grocery bags on wooden carts, ready to hand out." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/milk-fridge-800.webp 800w, /images/milk-fridge-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/milk-fridge-800.jpg" srcset="/images/milk-fridge-800.jpg 800w, /images/milk-fridge-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="An open fridge full of gallons of white and chocolate milk." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/bread-table-800.webp 800w, /images/bread-table-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/bread-table-800.jpg" srcset="/images/bread-table-800.jpg 800w, /images/bread-table-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1026" height="1600" alt="A table of bread, rolls, and baked goods, with shelves and a big steel fridge behind it." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/walk-in-fridge-800.webp 800w, /images/walk-in-fridge-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/walk-in-fridge-800.jpg" srcset="/images/walk-in-fridge-800.jpg 800w, /images/walk-in-fridge-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="A large steel fridge with two doors that keeps food cold." loading="lazy" decoding="async">
+            </picture>
+          </li>
+          <li>
+            <picture>
+              <source type="image/webp" srcset="/images/carts-room-800.webp 800w, /images/carts-room-1600.webp 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw">
+              <img src="/images/carts-room-800.jpg" srcset="/images/carts-room-800.jpg 800w, /images/carts-room-1600.jpg 1600w" sizes="(min-width: 60rem) 33vw, (min-width: 40rem) 50vw, 100vw" width="1200" height="1600" alt="Shopping carts lined up next to carts of grocery bags and shelves of food." loading="lazy" decoding="async">
+            </picture>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <address>
+        <p>First Baptist Food Pantry is a ministry of <a data-pantry="church" href="http://www.corbinfbc.org/">First Baptist Church</a>.</p>
+        <p><a class="stack-link" href="/more-help">More help</a></p>
+        <p><a class="stack-link" href="/volunteer">Volunteers</a></p>
+        <p><a class="stack-link" data-pantry="phone" href="#phone"></a></p>
+        <p><a class="stack-link" data-pantry="email" href="#email"></a></p>
+      </address>
+    </div>
+  </footer>
+  <script src="/js/pantry-data.js"></script>
+  <script src="/js/config.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/schedule.js"></script>
+</body>
+</html>

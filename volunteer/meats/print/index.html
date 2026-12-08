@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="theme-color" content="#974c8a">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Today's Meats</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main id="main" class="wrap">
+    <p id="print-locked" class="no-print">Sign in on the volunteer page first. <a class="stack-link" href="/volunteer">Volunteers</a></p>
+    <p id="print-status" class="no-print" hidden>The meat sheet did not load. Go back and try again.</p>
+    <p class="no-print"><a class="stack-link" href="/volunteer">Back to volunteers</a></p>
+    <article id="print-sheet" class="print-sheet" hidden>
+      <div id="print-copies"></div>
+      <p class="no-print"><button type="button" class="button" id="print-now">Print 4 copies</button></p>
+      <p id="print-doc" class="no-print" hidden></p>
+    </article>
+  </main>
+  <script src="/js/config.js"></script>
+  <script src="/js/volunteer-device.js"></script>
+  <script src="/js/meats-print.js"></script>
+</body>
+</html>

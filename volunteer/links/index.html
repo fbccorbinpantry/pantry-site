@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="theme-color" content="#974c8a">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>More help links | Volunteers</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <main id="main" class="wrap">
+    <h1>More help links</h1>
+    <p id="links-locked">Sign in on the volunteer page first. <a class="stack-link" href="/volunteer">Volunteers</a></p>
+    <section id="links-app" hidden>
+      <p><a class="stack-link" href="/volunteer">Back to volunteers</a></p>
+      <div class="county-toggle" id="topic-filter" role="group" aria-label="Topic"></div>
+      <form id="add-link">
+        <div class="hp" aria-hidden="true">
+          <label for="website">Website</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <label for="link-url">Paste a link</label>
+        <input id="link-url" type="url" inputmode="url" spellcheck="false" autocomplete="off">
+        <button type="submit" class="button">Add</button>
+        <button type="button" class="button button-secondary" id="type-link">Type it in myself</button>
+      </form>
+      <p id="link-error" class="field-error" role="alert" hidden></p>
+      <form id="check-link" hidden>
+        <h2>Check this before saving</h2>
+        <p id="link-ai-note" hidden>Filled in by AI. Please check it.</p>
+        <label for="link-name">Name</label>
+        <input id="link-name" required>
+        <label for="link-text">What it is</label>
+        <textarea id="link-text" rows="3" required></textarea>
+        <label for="link-phones">Phone numbers</label>
+        <input id="link-phones">
+        <label for="link-site">Website</label>
+        <input id="link-site" type="url">
+        <label for="link-topic">Topic</label>
+        <select id="link-topic"></select>
+        <fieldset>
+          <legend>Counties</legend>
+          <label><input type="checkbox" name="county" value="all"> All</label>
+          <label><input type="checkbox" name="county" value="whitley"> Whitley</label>
+          <label><input type="checkbox" name="county" value="knox"> Knox</label>
+          <label><input type="checkbox" name="county" value="laurel"> Laurel</label>
+        </fieldset>
+        <button type="submit" class="button">Save</button>
+        <button type="button" class="button button-secondary" id="link-cancel">Cancel</button>
+      </form>
+      <div id="link-cards"></div>
+      <h2>Removed</h2>
+      <div id="removed-cards"></div>
+    </section>
+  </main>
+  <script src="/js/config.js"></script>
+  <script src="/js/volunteer-device.js"></script>
+  <script src="/js/help-admin.js"></script>
+</body>
+</html>
