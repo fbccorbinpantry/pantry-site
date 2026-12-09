@@ -709,6 +709,7 @@ try {
   check(homeFacts.phone === "606-528-4738", "phone comes from the data file");
   check(homeFacts.email === "fbccorbinpantry@gmail.com", "email comes from the data file");
   check(homeFacts.counties === "Knox, Whitley, and Laurel counties", "counties come from the data file");
+  check(homeHtml.includes("401 N. Laurel Ave, Corbin, KY 40701") && homeHtml.includes("606-528-4738") && homeHtml.includes("Knox, Whitley, and Laurel counties") && homeHtml.includes("fbccorbinpantry@gmail.com"), "address, phone, email, and counties are in the page itself");
   check(
     homeFacts.maps === "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(homeFacts.address),
     "maps link is a plain Google Maps search"

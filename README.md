@@ -39,6 +39,8 @@ counties: ["Knox", "Whitley", "Laurel"]
 
 Do not edit below the line that says STOP.
 
+The same address, phone number, email, and county words are also written in the HTML. That way they show when JavaScript is off, and search engines can read them. `js/pantry-data.js` is still the file the live page reads. If you change one of those facts, change it in both places. The tests check that they match. Hours stay in `js/pantry-data.js`. The home page already shows the regular hours in the page itself.
+
 ## Change recipes
 
 To add a recipe, save it in the Pantry Recipes Drive folder in Alice's format. The recipes page keeps a cached copy and shows it right away. A new recipe shows up within about an hour.
