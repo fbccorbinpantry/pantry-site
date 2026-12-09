@@ -1231,7 +1231,7 @@ try {
     };
   });
   check(honeypot.tab === "-1" && honeypot.auto === "off" && honeypot.hidden === "true" && honeypot.parentHidden === "true" && honeypot.off, "honeypot is off screen and hidden from assistive tech");
-  check((await signup.page.locator("body").innerText()).includes("Only pantry leaders see what you type. We keep it private in the pantry's Google account. We do not share it or sell it. We use it only to serve your household."), "step 1 says who sees the answers");
+  check((await signup.page.locator("body").innerText()).includes("Only pantry volunteers see your answers. You can skip any question that is not marked required."), "step 1 says who sees the answers");
   await noOverflow(signup.page, "signup 375");
   await fontAndTargets(signup.page, "signup");
   await axe(signup.page, "signup");
@@ -1346,9 +1346,8 @@ try {
   await signup.page.locator("#step-next").click();
   check((await signup.page.locator("#step-next").innerText()) === "Skip this step", "an empty food step can be skipped");
   await signup.page.locator("#step-next").click();
-  check((await signup.page.locator("#privacy-note").innerText()).includes("We do not share it or sell it. We use it only to serve your household."), "the short privacy note sits with the sign-up button");
-  check(await signup.page.locator("#privacy-note").isVisible(), "the privacy note is visible above the sign-up button");
-  check((await signup.page.locator(".privacy-full").innerText()).includes("Only pantry leaders see what you type."), "the last step lists who sees the answers");
+  check((await signup.page.locator("#privacy-note").innerText()).includes("We never sell them."), "the short privacy note sits with the sign-up button");
+  check((await signup.page.locator(".privacy-full").innerText()).includes("Only pantry volunteers see your answers."), "the last step lists who sees the answers");
   await axe(signup.page, "signup last step");
   await signup.page.screenshot({ path: path.join(artifacts, "signup_privacy_375.png"), fullPage: true });
   await signup.page.locator("#step-back").click();

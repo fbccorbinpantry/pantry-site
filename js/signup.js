@@ -654,6 +654,8 @@
     }
     if (nextButton) nextButton.hidden = n === 6;
     if (button) button.hidden = n !== 6;
+    var note = document.getElementById("privacy-note");
+    if (note) note.hidden = n !== 6;
     updateSkip();
     if (focusHeading) {
       var heading = form.querySelector('.step[data-step="' + n + '"] .step-heading');
