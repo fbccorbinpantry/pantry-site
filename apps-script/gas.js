@@ -171,7 +171,12 @@ function pantrySignupStamps() {
   if (!sheet) return [];
   var rows = sheet.getDataRange().getValues();
   var stamps = [];
-  for (var i = 1; i < rows.length; i++) if (rows[i][0]) stamps.push(String(rows[i][0]));
+  for (var i = 1; i < rows.length; i++) {
+    var v = rows[i][0];
+    if (!v) continue;
+    if (v instanceof Date) stamps.push(Utilities.formatDate(v, "America/New_York", "yyyy-MM-dd HH:mm"));
+    else stamps.push(String(v));
+  }
   return stamps;
 }
 
@@ -196,7 +201,10 @@ function pantryLogSignup() {
       sheet = book.insertSheet("Sign-up log");
       sheet.appendRow(["time"]);
     }
-    sheet.appendRow([Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm")]);
+    var stamp = Utilities.formatDate(new Date(), "America/New_York", "yyyy-MM-dd HH:mm");
+    var cell = sheet.getRange(sheet.getLastRow() + 1, 1);
+    cell.setNumberFormat("@");
+    cell.setValue(stamp);
   } catch (error) { /* a missed log must not stop the sign-up */ }
 }
 

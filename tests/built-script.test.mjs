@@ -123,7 +123,7 @@ const art = JSON.parse(src.match(/var PANTRY_ART = (\{.*?\});/)[1]);
 });
 
 function sheet(rows) {
-  return {
+  const tab = {
     rows,
     getLastRow() { return this.rows.length; },
     getLastColumn() { return this.rows.reduce((max, row) => Math.max(max, row.length), 1); },
@@ -143,11 +143,17 @@ function sheet(rows) {
       }
       return {
         getValues: () => values,
-        setValue: (value) => { this.rows[row - 1][col - 1] = value; },
+        setNumberFormat: (format) => { this.numberFormats[row + "," + col] = format; },
+        setValue: (value) => {
+          while (this.rows.length < row) this.rows.push([]);
+          this.rows[row - 1][col - 1] = value;
+        },
         setValues: (vals) => { vals.forEach((value, i) => { this.rows[row - 1 + i] = value.slice(); }); }
       };
     }
   };
+  Object.defineProperty(tab, "numberFormats", { value: {} });
+  return tab;
 }
 
 const settings = {
@@ -401,11 +407,55 @@ check(sandbox.pantryRecordSignup(exampleSignup) === true, "an accepted sign-up i
 const logRows = settings["Sign-up log"].rows;
 const added = logRows[logRows.length - 1];
 check(logRows.length === 2 && added.length === 1 && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(added[0]), "a valid sign-up writes exactly one timestamp");
+check(settings["Sign-up log"].numberFormats["2,1"] === "@", "a new sign-up time is stored as plain text");
 const after = JSON.parse(JSON.stringify(books));
 after.settings["Sign-up log"].rows = JSON.parse(beforeSheets).settings["Sign-up log"].rows;
 check(JSON.stringify(after) === beforeSheets, "no other sheet or tab is written");
 const week = post({ action: "week_count" });
 check(week && week.count === 1, "this week counts those times");
+
+function easternStamp(date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(date);
+  const bit = (type) => parts.find((part) => part.type === type).value;
+  return bit("year") + "-" + bit("month") + "-" + bit("day") + " " + bit("hour") + ":" + bit("minute");
+}
+
+const savedFormat = sandbox.Utilities.formatDate;
+sandbox.Utilities.formatDate = (date, zone, format) => {
+  if (format === "yyyy-MM-dd HH:mm" && Object.prototype.toString.call(date) === "[object Date]") return easternStamp(date);
+  return savedFormat(date, zone, format);
+};
+function scriptDate(iso) {
+  return vm.runInContext("new Date(" + JSON.stringify(iso) + ")", sandbox);
+}
+settings["Sign-up log"].rows = [
+  ["time"],
+  [scriptDate("2026-12-07T03:00:00Z")],
+  [scriptDate("2026-12-07T04:30:00Z")],
+  ["2026-12-01 09:00"],
+  ["2026-11-30 08:00"],
+  [scriptDate("2026-11-30T04:00:00Z")],
+  ["2026-11-29 12:00"],
+  ["2026-12-07 01:00"],
+  ["Thu Dec 10 2026 15:00:00 GMT-0500 (Eastern Standard Time)"],
+  [""],
+  [scriptDate("2026-11-01T15:00:00Z")]
+];
+const mixedWeek = post({ action: "week_count" });
+const mixedStamps = sandbox.pantrySignupStamps();
+check(mixedWeek && mixedWeek.count === 4, "sheet dates and text times count in the 7-day Eastern window");
+check(mixedStamps.indexOf("") === -1 && mixedStamps.indexOf("2026-12-06 22:00") !== -1 && mixedStamps.indexOf("2026-12-06 23:30") !== -1 && mixedStamps.indexOf("2026-11-29 23:00") !== -1, "a sheet date is read as Eastern time");
+check(mixedStamps.indexOf("2026-12-07 03:00") === -1 && mixedStamps.indexOf("2026-11-30 04:00") === -1, "a sheet date is not read as UTC");
+sandbox.Utilities.formatDate = savedFormat;
+settings["Sign-up log"].rows = logRows;
 meats["Saved meats"].rows = [["name"], ["Oxtail"], ["Shrimp"], ["Rotisserie Chicken"], ["Fish Fillets"], ["Frozen Beef and Potatoes"], ["Mild Sausage"]];
 meats.Today.rows = [["name", "out"]];
 const emptyToday = post({ action: "meats_state" });
