@@ -125,6 +125,18 @@ function scheduleMock(mode) {
       ]
     };
   }
+  if (mode === "schedule-after-eve") {
+    return {
+      tz: "America/New_York",
+      generated: "2026-12-31T10:23:48-05:00",
+      calendar: true,
+      days: [
+        { date: "2026-12-31", open: true },
+        { date: "2027-01-07", open: true },
+        { date: "2027-01-14", open: true }
+      ]
+    };
+  }
   if (mode === "schedule-next") return LIVE_SCHEDULE;
   if (mode === "schedule-nocal") {
     return {
@@ -982,6 +994,13 @@ try {
         calendar: true,
         days: [{ date: "2026-12-24", open: false, reason: "Christmas Eve" }]
       }, new Date("2026-12-04T23:57:19-05:00"), "10:30 AM"),
+      pastMonth: api.buildMonth(2026, 12, {
+        calendar: true,
+        days: [
+          { date: "2026-12-31", open: true },
+          { date: "2027-01-07", open: true }
+        ]
+      }, new Date("2026-12-31T15:00:00Z"), "10:30 AM"),
       clocks: api.formatClock("12:00") + "|" + api.formatClock("14:00") + "|" + api.formatClock("09:30"),
       regular: api.regularLine("12:00", "14:00"),
       regularLater: api.regularLine("13:30", "15:00"),
@@ -1032,6 +1051,14 @@ try {
   }));
   check(openedFifth["2026-12-31"].kind === "open" && openedFifth["2026-12-31"].label === "Thursday, December 31: open", "a feed open:true makes a 5th Thursday open");
   check(openedFifth["2026-12-24"].kind === "closed" && openedFifth["2026-12-24"].reason === "Christmas Eve", "Christmas Eve stays closed beside an open 5th Thursday");
+  const pastDays = {};
+  scheduleCases.pastMonth.weeks.forEach((week) => week.forEach((cell) => {
+    if (cell) pastDays[cell.ymd] = cell;
+  }));
+  check(pastDays["2026-12-24"].kind === "closed" && pastDays["2026-12-24"].reason === "Christmas Eve", "a past Thursday missing from the feed uses the pastDays override");
+  check(pastDays["2026-12-24"].label === "Thursday, December 24: closed, Christmas Eve", "the past Christmas Eve label stays closed");
+  check(pastDays["2026-12-31"].kind === "open" && pastDays["2026-12-31"].label === "Thursday, December 31: open", "December 31 stays open from the feed");
+  check(pastDays["2026-12-10"].kind === "open", "a past Thursday with no override still follows the Thursday rule");
   const firstView = initialFiles.filter((file) => !/\/images\/(grocery-bags|milk-fridge|bread-table|walk-in-fridge|carts-room)-/.test(file.path));
   const weight = firstView.reduce((sum, file) => sum + file.bytes, 0);
   console.log("first-view bytes:", weight);
@@ -1073,6 +1100,20 @@ try {
   await openFifth.page.screenshot({ path: path.join(artifacts, "calendar_dec_open_fifth_390.png"), fullPage: false });
   await axe(openFifth.page, "open fifth Thursday");
   await openFifth.page.close();
+  const afterEve = await open("/", "schedule-after-eve", "2026-12-31T15:00:00Z");
+  await afterEve.page.setViewportSize({ width: 390, height: 844 });
+  await afterEve.page.locator("#next-service-heading").getByText("Thursday, Dec 31").waitFor();
+  check((await afterEve.page.locator("td.cal-closed").filter({ hasText: "Thursday, December 24: closed, Christmas Eve" }).count()) === 1, "December 24 stays closed after the feed drops it");
+  check((await afterEve.page.locator("td").filter({ hasText: "Thursday, December 24: open" }).count()) === 0, "December 24 is not shown open after it has gone by");
+  check((await afterEve.page.locator("td.cal-open").filter({ hasText: "Thursday, December 31: open" }).count()) === 1, "December 31 still shows the open check");
+  await afterEve.page.locator("#month-calendar").scrollIntoViewIfNeeded();
+  await afterEve.page.screenshot({ path: path.join(artifacts, "calendar_dec_after_eve_390.png"), fullPage: false });
+  await afterEve.page.setViewportSize({ width: 320, height: 700 });
+  await noOverflow(afterEve.page, "after Christmas Eve calendar 320");
+  await afterEve.page.setViewportSize({ width: 1280, height: 800 });
+  await afterEve.page.locator("#month-calendar").screenshot({ path: path.join(artifacts, "calendar_dec_after_eve_1280.png") });
+  await axe(afterEve.page, "past Christmas Eve calendar");
+  await afterEve.page.close();
   check((await nextService.page.locator("td").filter({ hasText: "Sunday, December 6: worship 10:30 AM" }).count()) === 1, "December 6 is labeled for worship");
   check((await nextService.page.locator("#cal-closed").count()) === 0, "the calendar has no closed-days list");
   check((await nextService.page.locator("#month-calendar").innerText()).includes("Dec 31: closed") === false, "the closed reason is not repeated under the grid");
