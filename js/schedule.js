@@ -1,5 +1,6 @@
 /* Next service block. Closures come from ?schedule=next.
-   Open and close times come only from js/pantry-data.js. */
+   Open and close times come only from js/pantry-data.js.
+   Past dates missing from the feed use PANTRY.pastDays. */
 
 (function () {
   var CACHE_KEY = "pantrySchedule";
@@ -221,10 +222,21 @@
     return spoken;
   }
 
-  function buildMonth(year, month, feed, now, worship) {
+  function daysByDate(feed) {
     var byDate = {};
     var days = cleanDays(feed);
     for (var i = 0; i < days.length; i++) byDate[days[i].date] = days[i];
+    /* Feed wins. pastDays only fills dates the live feed no longer returns. */
+    var local = window.PANTRY && Array.isArray(window.PANTRY.pastDays) ? window.PANTRY.pastDays : [];
+    var extra = cleanDays({ days: local });
+    for (var j = 0; j < extra.length; j++) {
+      if (!byDate[extra[j].date]) byDate[extra[j].date] = extra[j];
+    }
+    return byDate;
+  }
+
+  function buildMonth(year, month, feed, now, worship) {
+    var byDate = daysByDate(feed);
     var count = new Date(Date.UTC(year, month, 0)).getUTCDate();
     var pad = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
     var today = easternParts(now).ymd;
@@ -551,10 +563,7 @@
   }
 
   function serviceDay(year, month, day, feed) {
-    var byDate = {};
-    var days = cleanDays(feed || {});
-    for (var i = 0; i < days.length; i++) byDate[days[i].date] = days[i];
-    return dayKind(Number(year), Number(month), Number(day), byDate);
+    return dayKind(Number(year), Number(month), Number(day), daysByDate(feed || {}));
   }
 
   window.PantrySchedule = {

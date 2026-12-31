@@ -19,6 +19,12 @@ window.PANTRY = {
   counties: ["Knox", "Whitley", "Laurel"],
   donateUrl: "https://forms.ministryforms.net/viewForm.aspx?formid=be0382f8-d34b-4098-b5ba-e1b89a0f304e&fundId=174151",
   donateHint: "The church's giving page starts on Recurring. Tap One-time to give just once.",
+  /* Past Thursdays the live schedule feed no longer lists.
+     The calendar uses these only when a date is missing from the feed.
+     date is YYYY-MM-DD. open is true or false. reason is optional words for a closed day. */
+  pastDays: [
+    { date: "2026-12-24", open: false, reason: "Christmas Eve" }
+  ],
   /* Yearly TEFAP chart. Change these when Kentucky posts a new handbook. */
   tefapYear: 2026,
   tefapSource: "Kentucky Department of Agriculture, 2026 The Emergency Food Assistance Program handbook, Appendix I, Income Guidelines",
